@@ -1,0 +1,83 @@
+@php
+    use App\Enums\DatePrecision;
+    use App\Enums\Visibility;
+
+    $locale = app()->getLocale();
+    $place = collect([
+        $memorial->village ? __('memorial.village', ['village' => $memorial->village]) : null,
+        $memorial->upazila?->name,
+        $memorial->district?->name,
+    ])->filter()->implode(', ');
+    /* Full dates only where the day is known; years already show above. */
+    $dates = collect([
+        'born' => $memorial->birth_precision === DatePrecision::Day ? $memorial->birth_date : null,
+        'died' => $memorial->death_precision === DatePrecision::Day ? $memorial->death_date : null,
+    ])->filter()->map(fn ($date, $event) => __("memorial.$event", ['date' => $date->locale($locale)->translatedFormat('j F Y')]))->implode(' · ');
+    $paragraphs = preg_split('/\R\s*\R/u', trim((string) $memorial->story), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $shareText = __('memorial.share_text', ['name' => $memorial->name]).' '.$pageUrl;
+@endphp
+<x-layouts.app :title="$memorial->name" :noindex="$memorial->visibility !== Visibility::Public">
+    <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
+        <div class="flex w-full max-w-280 min-w-0 flex-col gap-10 md:grid md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-x-18 md:gap-y-6">
+            {{-- Portrait, name, years, place, sharing --}}
+            <div class="flex flex-col gap-5 md:col-start-1 md:row-start-1 md:gap-6">
+                <x-portrait-placeholder class="w-72.5 self-center rounded-[20px] shadow-raised md:w-full md:self-start md:rounded-panel" />
+
+                <div class="flex flex-col items-center gap-1 text-center md:items-start md:text-left">
+                    <h1 class="font-serif text-[31px] leading-normal font-medium text-ink md:text-4xl">{{ $memorial->name }}</h1>
+                    <x-life-years :memorial="$memorial" class="font-serif text-[21px] leading-normal tracking-[0.03em] text-gold md:text-[23px]" />
+                    @if ($place !== '')
+                        <p class="mt-1 flex items-center gap-1.5 text-ui leading-[1.6]">
+                            <x-icon name="pin" class="size-4.5 text-sage" />
+                            <span>{{ $place }}</span>
+                        </p>
+                    @endif
+                    @if ($dates !== '')
+                        <p class="text-[15px] leading-[1.6] text-muted">@digits($dates)</p>
+                    @endif
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <p class="text-center text-[15px] leading-[1.6] text-muted md:text-left">{{ __('memorial.share') }}</p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <a href="https://wa.me/?text={{ rawurlencode($shareText) }}" target="_blank" rel="noopener noreferrer"
+                            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] border border-sage-mid px-5 text-ui font-medium text-sage hover:bg-sage-tint">
+                            <x-icon name="share" class="size-4.5" />{{ __('memorial.whatsapp') }}
+                        </a>
+                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($pageUrl) }}" target="_blank" rel="noopener noreferrer"
+                            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] border border-sage-mid px-5 text-ui font-medium text-sage hover:bg-sage-tint">
+                            <x-icon name="share" class="size-4.5" />{{ __('memorial.facebook') }}
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Story (photos, messages and family come in later tasks) --}}
+            @if ($paragraphs !== [])
+                <div class="flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
+                    <section aria-labelledby="story-heading" class="flex flex-col gap-3.5">
+                        <h2 id="story-heading" class="text-2xl md:text-3xl">{{ __('memorial.story') }}</h2>
+                        <div class="flex max-w-[70ch] flex-col gap-3.5 text-md md:text-lg">
+                            @foreach ($paragraphs as $paragraph)
+                                <p class="leading-[1.85]">{!! nl2br(e($paragraph), false) !!}</p>
+                            @endforeach
+                        </div>
+                    </section>
+                </div>
+            @endif
+
+            {{-- Funded until, and the contribute option every page carries --}}
+            <aside class="flex flex-col gap-2.5 rounded-card bg-sage-tint p-5 md:col-start-1 md:row-start-2">
+                @if ($memorial->funded_until !== null)
+                    <p class="flex items-start gap-2.5 font-serif text-lg leading-[1.65] text-ink">
+                        <x-icon name="leaf" class="mt-1 size-5.5 text-sage" />
+                        <span>@digits(__('memorial.funded_until', ['year' => $memorial->funded_until]))</span>
+                    </p>
+                @endif
+                <p class="text-meta leading-[1.7]">{{ __('memorial.contribute_text') }}</p>
+                <a href="{{ route('contribute') }}"
+                    class="inline-flex min-h-12 items-center justify-center self-start rounded-[14px] border border-sage bg-bg px-6 text-ui font-medium text-sage hover:bg-surface-raised">{{ __('memorial.contribute') }}</a>
+            </aside>
+        </div>
+    </div>
+</x-layouts.app>

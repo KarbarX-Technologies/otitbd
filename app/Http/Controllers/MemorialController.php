@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Visibility;
+use App\Models\Memorial;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+
+class MemorialController extends Controller
+{
+    /**
+     * A memorial page. A page the visitor may not open answers "not found", never "forbidden",
+     * so nobody can tell that a private page exists.
+     */
+    public function show(Request $request, Memorial $memorial): View
+    {
+        $key = $request->query('key');
+
+        if (Gate::denies('view', [$memorial, is_string($key) ? $key : null])) {
+            abort(404);
+        }
+
+        $memorial->load(['district', 'upazila', 'union']);
+
+        return view('memorial', [
+            'memorial' => $memorial,
+            'pageUrl' => $memorial->visibility === Visibility::Link
+                ? route('memorials.show', [$memorial, 'key' => $memorial->link_token])
+                : route('memorials.show', $memorial),
+        ]);
+    }
+}

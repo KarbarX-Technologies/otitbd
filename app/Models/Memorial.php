@@ -33,6 +33,8 @@ use Illuminate\Support\Str;
  * @property int|null $upazila_id
  * @property int|null $union_id
  * @property string|null $village
+ * @property string|null $story
+ * @property int|null $funded_until
  * @property Visibility $visibility
  * @property string $link_token
  * @property bool $is_living
@@ -82,6 +84,18 @@ class Memorial extends Model
         return Attribute::get(fn (): string => app()->getLocale() === 'en' && filled($this->name_en) ? $this->name_en : $this->name_bn);
     }
 
+    /** May anyone find and open this page? The same rule as scopePubliclyListed(). */
+    public function isPubliclyListed(): bool
+    {
+        return $this->visibility === Visibility::Public && (! $this->is_living || $this->living_consent_at !== null);
+    }
+
+    /** Pages are addressed by their slug: /m/{slug}. */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
     /** @return BelongsTo<District, $this> */
     public function district(): BelongsTo
     {
@@ -125,6 +139,7 @@ class Memorial extends Model
             'visibility' => Visibility::class,
             'is_living' => 'boolean',
             'living_consent_at' => 'datetime',
+            'funded_until' => 'integer',
         ];
     }
 }
