@@ -127,3 +127,17 @@ Placeholders until Laravel is installed (Phase 5):
 
 Local URL: `http://otitbd.test` from the Windows browser (WSL2; nginx vhost
 via `sudo sync-vhosts && sudo update-win-hosts` once `public/` exists).
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/` (created lazily), plus `docs/decisions.md`. See `docs/agents/domain.md`.
