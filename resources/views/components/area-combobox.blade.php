@@ -1,4 +1,4 @@
-@props(['level', 'options', 'selected' => null, 'disabledHint' => null])
+@props(['level', 'options', 'selected' => null, 'disabledHint' => null, 'emptyLabel' => null])
 @php
     $items = $options->map(fn ($area) => [
         'id' => $area->id,
@@ -8,9 +8,10 @@
     $selectedName = $options->firstWhere('id', $selected)?->name;
     $isDisabled = $disabledHint !== null;
     $listId = "filter-{$level}-list";
+    $emptyLabel ??= __("search.all_$level");
 @endphp
 <div {{ $attributes->merge(['class' => 'relative flex min-w-0 flex-col gap-1']) }}
-    x-data="areaCombobox({ level: @js($level), options: @js($items), selected: @js($selected), allLabel: @js(__("search.all_$level")) })"
+    x-data="areaCombobox({ level: @js($level), options: @js($items), selected: @js($selected), allLabel: @js($emptyLabel) })"
     x-on:click.outside="open && close()">
     <label for="filter-{{ $level }}" class="text-label leading-[1.4] text-muted">{{ __("search.$level") }}</label>
 
@@ -22,7 +23,7 @@
             x-bind:aria-expanded="open.toString()"
             x-bind:aria-activedescendant="open && shown.length ? optionId(active) : null"
             value="{{ $selectedName }}" x-model="term"
-            placeholder="{{ __("search.all_$level") }}" @disabled($isDisabled)
+            placeholder="{{ $emptyLabel }}" @disabled($isDisabled)
             @if ($isDisabled) aria-describedby="filter-{{ $level }}-hint" title="{{ $disabledHint }}" @endif
             x-on:focus="show()" x-on:click="open || show()" x-on:input="open = true; active = 0"
             x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)"

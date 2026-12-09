@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
  *
  * @property int $id
  * @property string $slug
+ * @property int|null $owner_id
  * @property string $name_bn
  * @property string|null $name_en
  * @property Carbon|null $birth_date
@@ -94,6 +95,16 @@ class Memorial extends Model
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /**
+     * The person who looks after this page; null when nobody does.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
     }
 
     /** @return BelongsTo<District, $this> */

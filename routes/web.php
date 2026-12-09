@@ -43,6 +43,10 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
     Route::delete('/users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
+    Route::get('/memorials', [Admin\MemorialController::class, 'index'])->name('memorials.index');
+    Route::get('/memorials/create', [Admin\MemorialController::class, 'create'])->name('memorials.create');
+    Route::get('/memorials/{memorial}/edit', [Admin\MemorialController::class, 'edit'])->name('memorials.edit');
+    Route::delete('/memorials/{memorial}', [Admin\MemorialController::class, 'destroy'])->name('memorials.destroy');
     Route::get('/otp', Admin\OtpLogController::class)->name('otp');
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
 });

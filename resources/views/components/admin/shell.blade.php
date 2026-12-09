@@ -3,6 +3,7 @@
     $links = [
         'admin.dashboard' => 'admin.nav.dashboard',
         'admin.users.index' => 'admin.nav.users',
+        'admin.memorials.*' => 'admin.nav.memorials',
         'admin.otp' => 'admin.nav.otp',
         'admin.sms-log' => 'admin.nav.sms_log',
     ];
@@ -15,7 +16,7 @@
                     @foreach ($links as $route => $label)
                         @php($isCurrent = request()->routeIs($route))
                         <li>
-                            <a href="{{ route($route) }}" @if ($isCurrent) aria-current="page" @endif
+                            <a href="{{ route(str_replace('*', 'index', $route)) }}" @if ($isCurrent) aria-current="page" @endif
                                 @class(['-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-ui whitespace-nowrap', 'border-sage font-medium text-ink' => $isCurrent, 'border-transparent text-muted hover:text-sage' => ! $isCurrent])>{{ __($label) }}</a>
                         </li>
                     @endforeach
