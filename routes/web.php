@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocaleController;
@@ -36,3 +37,12 @@ Route::middleware('guest')->controller(OtpLoginController::class)->group(functio
     Route::post('/login/code', 'verify')->middleware('throttle:10,1')->name('login.verify');
 });
 Route::post('/logout', [OtpLoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+// Admin pages: signed in, and made admin from the server (`php artisan otitbd:admin`).
+Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+    Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+    Route::delete('/users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
+    Route::get('/otp', Admin\OtpLogController::class)->name('otp');
+    Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
+});

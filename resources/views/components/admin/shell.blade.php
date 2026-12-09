@@ -1,0 +1,34 @@
+@props(['title'])
+@php
+    $links = [
+        'admin.dashboard' => 'admin.nav.dashboard',
+        'admin.users.index' => 'admin.nav.users',
+        'admin.otp' => 'admin.nav.otp',
+        'admin.sms-log' => 'admin.nav.sms_log',
+    ];
+@endphp
+<x-layouts.app :title="$title.' · '.__('admin.title')" :noindex="true">
+    <div class="flex grow justify-center px-5 pt-4 pb-16 md:px-10 md:pt-8">
+        <div class="flex w-full max-w-280 min-w-0 flex-col gap-6">
+            <nav aria-label="{{ __('admin.menu') }}" class="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
+                <ul class="flex gap-1.5 border-b border-line">
+                    @foreach ($links as $route => $label)
+                        @php($isCurrent = request()->routeIs($route))
+                        <li>
+                            <a href="{{ route($route) }}" @if ($isCurrent) aria-current="page" @endif
+                                @class(['-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-ui whitespace-nowrap', 'border-sage font-medium text-ink' => $isCurrent, 'border-transparent text-muted hover:text-sage' => ! $isCurrent])>{{ __($label) }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
+
+            <h1 class="text-display">{{ $title }}</h1>
+
+            @if (session('status'))
+                <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">@digits(session('status'))</p>
+            @endif
+
+            {{ $slot }}
+        </div>
+    </div>
+</x-layouts.app>

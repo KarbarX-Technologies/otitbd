@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\OtpCode;
 use App\Support\SmsSender;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +46,9 @@ class IssueOtp
             'code_hash' => Hash::make($code),
             'expires_at' => now()->addMinutes(self::TTL_MINUTES),
             'ip' => $ip,
+            // Readable in the admin log only on a developer's machine: on the live site an
+            // admin who could read codes could sign in as anyone.
+            'code_encrypted' => app()->isLocal() ? Crypt::encryptString($code) : null,
         ]);
 
         SmsSender::send($phoneE164, $this->message($code), 'otp');

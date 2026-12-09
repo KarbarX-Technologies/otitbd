@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property Carbon|null $phone_verified_at
  * @property string|null $name
+ * @property bool $is_admin
+ * @property Carbon|null $created_at
  */
 class User extends Authenticatable
 {
@@ -37,6 +40,17 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
+    }
+
+    /**
+     * Memorial pages this person looks after.
+     *
+     * @return HasMany<Memorial, $this>
+     */
+    public function memorials(): HasMany
+    {
+        return $this->hasMany(Memorial::class, 'owner_id');
     }
 }

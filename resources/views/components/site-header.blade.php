@@ -17,6 +17,9 @@
                 @endforeach
             </div>
 
+            @can('admin')
+                <a href="{{ route('admin.dashboard') }}" class="hidden min-h-11 items-center px-1 text-meta font-medium whitespace-nowrap md:inline-flex">{{ __('admin.title') }}</a>
+            @endcan
             @auth
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
