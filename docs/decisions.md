@@ -90,6 +90,9 @@ the owner answers it; then move it to Decided with the date.
   ago", "age around 50"); "around" means ±5 years.
 - A minimal `memorials` table is built with search; dates store how exact
   they are (full date, year, about a year). Only `public` pages are searched.
+  A date known only "about" a year matches searches within 5 years of it; a
+  search already "around" a year is not widened again. A new page is
+  `family` until the family chooses otherwise.
 - "আমার এলাকা" is a button the visitor taps, never automatic; the position is
   used once and never stored. Upazila borders: geoBoundaries (CC BY 3.0 IGO),
   credited in the footer.

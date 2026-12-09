@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\DatePrecision;
+use App\Enums\Visibility;
+use App\Support\Search\SoundKey;
+use Database\Factories\MemorialFactory;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/**
+ * A memorial page for someone who has passed away.
+ *
+ * @property int $id
+ * @property string $slug
+ * @property string $name_bn
+ * @property string|null $name_en
+ * @property Carbon|null $birth_date
+ * @property DatePrecision|null $birth_precision
+ * @property int|null $birth_year
+ * @property Carbon|null $death_date
+ * @property DatePrecision|null $death_precision
+ * @property int|null $death_year
+ * @property int|null $district_id
+ * @property int|null $upazila_id
+ * @property int|null $union_id
+ * @property string|null $village
+ * @property Visibility $visibility
+ * @property string $link_token
+ * @property bool $is_living
+ * @property Carbon|null $living_consent_at
+ */
+#[Unguarded]
+#[Hidden(['link_token', 'name_words', 'name_sounds', 'village_words', 'village_sounds'])]
+class Memorial extends Model
+{
+    /** @use HasFactory<MemorialFactory> */
+    use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Memorial $memorial): void {
+            $memorial->slug ??= Str::lower((string) Str::ulid());
+            $memorial->link_token ??= Str::random(40);
+        });
+
+        static::saving(function (Memorial $memorial): void {
+            [$memorial->name_words, $memorial->name_sounds] = self::searchText($memorial->name_bn.' '.$memorial->name_en);
+            [$memorial->village_words, $memorial->village_sounds] = self::searchText((string) $memorial->village);
+        });
+    }
+
+    /**
+     * Pages anyone may find: public, and never a living person without their consent.
+     * Search, "আজ স্মরণে" and sitemaps start here.
+     *
+     * @param  Builder<Memorial>  $query
+     * @return Builder<Memorial>
+     */
+    public function scopePubliclyListed(Builder $query): Builder
+    {
+        return $query->where('visibility', Visibility::Public)
+            ->where(fn (Builder $query) => $query->where('is_living', false)->orWhereNotNull('living_consent_at'));
+    }
+
+    /** @return BelongsTo<District, $this> */
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
+    }
+
+    /** @return BelongsTo<Upazila, $this> */
+    public function upazila(): BelongsTo
+    {
+        return $this->belongsTo(Upazila::class);
+    }
+
+    /** @return BelongsTo<Union, $this> */
+    public function union(): BelongsTo
+    {
+        return $this->belongsTo(Union::class);
+    }
+
+    /**
+     * A text's words and their bare sounds, each list wrapped in spaces so a search can ask
+     * for a word that begins with what was typed (" krim").
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function searchText(string $text): array
+    {
+        $words = array_values(array_unique(array_filter(SoundKey::words($text), fn (string $w): bool => ! ctype_digit($w))));
+        $sounds = array_values(array_unique(array_filter(array_map(SoundKey::bare(...), $words), fn (string $s): bool => strlen($s) >= 2)));
+
+        return [' '.implode(' ', $words).' ', ' '.implode(' ', $sounds).' '];
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'birth_date' => 'date',
+            'birth_precision' => DatePrecision::class,
+            'death_date' => 'date',
+            'death_precision' => DatePrecision::class,
+            'visibility' => Visibility::class,
+            'is_living' => 'boolean',
+            'living_consent_at' => 'datetime',
+        ];
+    }
+}
