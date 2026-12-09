@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\District;
 use App\Models\Union;
 use App\Models\Upazila;
+use App\Support\Areas\NearestArea;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -34,6 +35,28 @@ class SearchForm extends Component
     public function updatedUpazila(): void
     {
         $this->union = null;
+    }
+
+    /**
+     * The "my area" button: fill district, upazila and union from the phone's position.
+     * The position is used for this one lookup and never stored or logged.
+     */
+    public function useLocation(mixed $lat, mixed $lng, NearestArea $nearest): bool
+    {
+        if (! is_numeric($lat) || ! is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
+            return false;
+        }
+
+        $area = $nearest->find((float) $lat, (float) $lng);
+
+        if ($area === null) {
+            return false;
+        }
+
+        [$this->district, $this->upazila, $this->union] = [$area['district'], $area['upazila'], $area['union']];
+        $this->dispatch('area-located', district: $area['district']);
+
+        return true;
     }
 
     public function render(): View

@@ -16,6 +16,14 @@ export default ({ level, options, selected, allLabel }) => ({
 
     init() {
         this.term = this.selectedName();
+
+        /* The "my area" button chose a district: show it (lower levels are drawn afresh). */
+        if (level === 'district') {
+            window.addEventListener('area-located', (event) => {
+                this.selectedId = event.detail.district;
+                this.term = this.selectedName();
+            });
+        }
     },
 
     selectedName() {

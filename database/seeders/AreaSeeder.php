@@ -55,7 +55,38 @@ class AreaSeeder extends Seeder
             }
 
             $this->addNewUpazilas();
+            $this->loadOutlines();
         });
+    }
+
+    /** Upazila borders (database/data/upazila_outlines.json), matched by outline_key. */
+    private function loadOutlines(): void
+    {
+        /** @var array{upazilas: array<string, list<list<list<array{0: float, 1: float}>>>>} $file */
+        $file = json_decode((string) file_get_contents(database_path('data/upazila_outlines.json')), true, flags: JSON_THROW_ON_ERROR);
+        $ids = Upazila::query()->whereNotNull('outline_key')->pluck('id', 'outline_key');
+        $rows = [];
+
+        foreach ($file['upazilas'] as $key => $polygons) {
+            if (! isset($ids[$key])) {
+                continue;
+            }
+
+            $outer = array_merge(...array_map(fn (array $rings): array => $rings[0], $polygons));
+            $lngs = array_column($outer, 0);
+            $lats = array_column($outer, 1);
+
+            $rows[] = [
+                'upazila_id' => $ids[$key],
+                'min_lat' => min($lats), 'max_lat' => max($lats),
+                'min_lng' => min($lngs), 'max_lng' => max($lngs),
+                'polygons' => json_encode($polygons, JSON_THROW_ON_ERROR),
+            ];
+        }
+
+        foreach (array_chunk($rows, 50) as $chunk) {
+            DB::table('upazila_outlines')->upsert($chunk, ['upazila_id'], ['min_lat', 'max_lat', 'min_lng', 'max_lng', 'polygons']);
+        }
     }
 
     /**

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * An upazila, or a city thana (a thana has no unions).
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $slug
  * @property string $name_en
  * @property string $name_bn
+ * @property float|null $lat
+ * @property float|null $lng
  * @property-read string $name
  */
 #[Table(timestamps: false)]
@@ -38,6 +41,12 @@ class Upazila extends Model
     public function unions(): HasMany
     {
         return $this->hasMany(Union::class);
+    }
+
+    /** @return HasOne<UpazilaOutline, $this> */
+    public function outline(): HasOne
+    {
+        return $this->hasOne(UpazilaOutline::class);
     }
 
     /** @return array<string, string> */

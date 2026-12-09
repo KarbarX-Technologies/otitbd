@@ -4,7 +4,10 @@ use App\Livewire\SearchForm;
 use App\Models\District;
 use App\Models\Union;
 use App\Models\Upazila;
+use Database\Seeders\AreaSeeder;
 use Livewire\Livewire;
+
+use function Pest\Laravel\seed;
 
 /**
  * Two districts, one upazila in each, one union in Bakerganj.
@@ -94,4 +97,29 @@ it('renders the chosen area without JavaScript', function () {
     Livewire::test(SearchForm::class, ['district' => $a['barishal']->id])
         ->assertSeeHtml('name="district" value="'.$a['barishal']->id.'"')
         ->assertSeeHtml('value="বরিশাল"');
+});
+
+it('fills district, upazila and union from the phone position', function () {
+    seed(AreaSeeder::class);
+    $charadi = Union::where('name_bn', 'চরাদি')->sole();
+
+    Livewire::test(SearchForm::class)
+        ->call('useLocation', 22.6093, 90.4117)
+        ->assertReturned(true)
+        ->assertSet('district', $charadi->upazila->district_id)
+        ->assertSet('upazila', $charadi->upazila_id)
+        ->assertSet('union', $charadi->id)
+        ->assertDispatched('area-located', district: $charadi->upazila->district_id);
+});
+
+it('leaves the filters alone for a position abroad or a bad one', function () {
+    seed(AreaSeeder::class);
+
+    Livewire::test(SearchForm::class)
+        ->call('useLocation', 28.6, 77.2)
+        ->assertReturned(false)
+        ->call('useLocation', 'x', 999)
+        ->assertReturned(false)
+        ->assertSet('district', null)
+        ->assertNotDispatched('area-located');
 });

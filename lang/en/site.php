@@ -10,6 +10,7 @@ return [
     'ledger' => 'Cost ledger',
     'privacy' => 'Privacy',
     'contact' => 'Contact',
+    'boundary_credit' => 'Upazila borders: BBS and OCHA ROAP (CC BY 3.0 IGO)',
     'nonprofit' => 'OtitBD is a non-profit project.',
     'place' => 'Village :village, :district',
     'coming_soon_title' => 'This page is coming soon',

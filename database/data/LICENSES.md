@@ -30,3 +30,11 @@ SOFTWARE.
 ```
 
 Extra names (aliases), city thanas and outline keys come from the owner's KarbarX gazetteer.
+
+## upazila_outlines.json
+
+Upazila borders from geoBoundaries gbOpen BGD ADM3: Bangladesh Bureau of
+Statistics (BBS) and OCHA ROAP (2015), under CC BY 3.0 IGO
+(https://data.humdata.org/dataset/administrative-boundaries-of-bangladesh-as-of-2015).
+The licence asks for a credit; the site footer carries it. Keys are
+`district-slug/upazila-slug` and match `outline` in bd_areas.php.

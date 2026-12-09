@@ -1,4 +1,6 @@
-<form method="get" action="{{ route('search') }}" role="search" class="flex flex-col gap-5.5 md:gap-7">
+<form method="get" action="{{ route('search') }}" role="search" class="flex flex-col gap-5.5 md:gap-7"
+    data-locating="{{ __('search.locating') }}" data-found="{{ __('search.location_found') }}"
+    data-outside="{{ __('search.location_outside') }}" data-denied="{{ __('search.location_denied') }}">
     <div class="flex w-full items-center gap-2.5 rounded-card border-[1.5px] border-sage-line bg-surface-raised py-1.5 pr-1.5 pl-4 shadow-raised focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold md:pl-6">
         <x-icon name="search" class="size-5.5 text-sage" />
         <input type="search" name="q" value="{{ $query }}" wire:model="query" aria-label="{{ __('search.name_label') }}" placeholder="{{ __('search.placeholder') }}"
@@ -7,7 +9,17 @@
     </div>
 
     <fieldset class="min-w-0">
-        <legend class="mb-2.5 text-meta leading-[1.6]">{{ __('search.area_hint') }}</legend>
+        <legend class="sr-only">{{ __('search.area_hint') }}</legend>
+        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1" x-data="myArea">
+            <p class="text-meta leading-[1.6]" aria-hidden="true">{{ __('search.area_hint') }}</p>
+            <button type="button" x-show="supported" x-cloak x-on:click="locate()" x-bind:disabled="busy"
+                class="-mx-2 -my-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-button px-2 text-label font-medium text-sage hover:bg-sage-tint disabled:cursor-wait">
+                <x-icon name="locate" class="size-4.5" x-bind:class="busy && 'animate-pulse'" />
+                <span x-text="busy ? @js(__('search.locating')) : @js(__('search.use_location'))">{{ __('search.use_location') }}</span>
+            </button>
+        </div>
+        <p role="status" class="sr-only" x-data x-text="$store.myArea?.message ?? ''"></p>
+        <p x-data x-cloak x-show="$store.myArea?.problem" x-text="$store.myArea?.message" class="mb-2.5 rounded-field bg-gold-tint px-3.5 py-2.5 text-label leading-[1.6] text-ink"></p>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
             <x-area-combobox level="district" :options="$districts" :selected="$district" wire:key="district" />
             <x-area-combobox level="upazila" :options="$upazilas" :selected="$upazila" wire:key="upazila-{{ $district }}"

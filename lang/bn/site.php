@@ -10,6 +10,7 @@ return [
     'ledger' => 'খরচের খাতা',
     'privacy' => 'গোপনীয়তা',
     'contact' => 'যোগাযোগ',
+    'boundary_credit' => 'উপজেলার সীমানা: BBS ও OCHA ROAP (CC BY 3.0 IGO)',
     'nonprofit' => 'OtitBD একটি অলাভজনক উদ্যোগ।',
     'place' => 'গ্রাম :village, :district',
     'coming_soon_title' => 'এই পাতাটি শীঘ্রই আসছে',

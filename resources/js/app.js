@@ -1,6 +1,9 @@
 import areaCombobox from './area-combobox.js';
+import myArea from './my-area.js';
 
 /* Alpine ships inside Livewire; register before it starts. */
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('areaCombobox', areaCombobox);
+    window.Alpine.store('myArea', { message: '', problem: false });
+    window.Alpine.data('myArea', myArea);
 });
