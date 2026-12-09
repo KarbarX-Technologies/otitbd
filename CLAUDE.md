@@ -117,16 +117,16 @@ Read before touching a feature:
 
 ## Commands
 
-Placeholders until Laravel is installed (Phase 5):
+Laravel 13, Livewire 4, PostgreSQL 16, PHP 8.4-FPM (web) / 8.5 (CLI).
 
-- Dev server: `TODO`
-- Tests: `TODO`
-- Format: `TODO`
-- Static analysis: `TODO`
-- Build assets: `TODO`
-
-Local URL: `http://otitbd.test` from the Windows browser (WSL2; nginx vhost
-via `sudo sync-vhosts && sudo update-win-hosts` once `public/` exists).
+- Site: `http://otitbd.test` (nginx serves it; no `artisan serve` needed)
+- Dev (queue, logs, Vite): `composer dev`
+- Tests: `php artisan test --compact` (PostgreSQL `otitbd_test`, never SQLite)
+- Format: `vendor/bin/pint --dirty`
+- Static analysis: `TODO` (not installed yet)
+- Build assets: `npm run build`
+- New vhost / hosts entry (WSL2 mirrored mode): `sudo sync-vhosts` then
+  `update-wsl-hosts` (the old `update-win-hosts` fails in mirrored mode)
 
 ## Agent skills
 
