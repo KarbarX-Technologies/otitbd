@@ -12,5 +12,5 @@ return [
     'all_district' => 'সব জেলা',
     'all_upazila' => 'সব উপজেলা',
     'all_union' => 'সব ইউনিয়ন',
-    'all_village' => 'সব গ্রাম',
+    'village_placeholder' => 'গ্রামের নাম লিখুন',
 ];

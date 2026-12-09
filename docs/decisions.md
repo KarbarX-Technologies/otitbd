@@ -77,6 +77,23 @@ the owner answers it; then move it to Decided with the date.
   the route, all text in `lang/bn` and `lang/en`. Models and Livewire search
   come later. Built one screen at a time, mobile first.
 
+## Decided (2026-12-09, search and areas)
+
+- Areas: district > upazila (or city thana) > union, Bangla and English, in
+  `database/data/bd_areas.php` (nuhil/bangladesh-geocode, MIT, plus the
+  owner's KarbarX aliases and city thanas). Loaded by `AreaSeeder`; run it in
+  every environment. Villages are typed by people, not a fixed list.
+- Upazilas created in 2026 (not yet in any dataset) are added by hand from
+  the government notifications.
+- Search is guptodhan-style: Bangla, English and Banglish names by sound,
+  rough village match, and vague phrases ("died around 1950", "20 years
+  ago", "age around 50"); "around" means ±5 years.
+- A minimal `memorials` table is built with search; dates store how exact
+  they are (full date, year, about a year). Only `public` pages are searched.
+- "আমার এলাকা" is a button the visitor taps, never automatic; the position is
+  used once and never stored. Upazila borders: geoBoundaries (CC BY 3.0 IGO),
+  credited in the footer.
+
 ## OPEN (owner to answer)
 
 1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never

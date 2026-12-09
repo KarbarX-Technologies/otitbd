@@ -12,5 +12,5 @@ return [
     'all_district' => 'All districts',
     'all_upazila' => 'All upazilas',
     'all_union' => 'All unions',
-    'all_village' => 'All villages',
+    'village_placeholder' => 'Type the village',
 ];

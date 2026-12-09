@@ -9,7 +9,7 @@
                 <p class="md:text-xl">{{ __('home.intro') }}</p>
             </div>
 
-            <x-search-form />
+            <livewire:search-form />
         </div>
     </section>
 
