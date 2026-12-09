@@ -1,0 +1,35 @@
+# Laravel (matches the laravel/laravel skeleton)
+/.phpunit.cache
+/bootstrap/ssr
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+.phpactor.json
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/auth.json
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+.DS_Store
+Thumbs.db
+
+# Claude Code: personal settings and local tool output
+.claude/settings.local.json
+graphify-out/

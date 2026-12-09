@@ -1,0 +1,75 @@
+# Decisions
+
+Newest at the bottom of each list. An OPEN item must not be built on until
+the owner answers it; then move it to Decided with the date.
+
+## Decided (2026-12-09, project setup)
+
+**Product**
+- OtitBD is a non-profit digital memorial for Bangladesh: families keep
+  photos, videos and stories of loved ones who have passed away.
+- No profit. A public cost ledger shows every cost (storage, server, domain,
+  SMS, payment fees) and the cost per memorial.
+- Every page shows "funded until <year>" with a Contribute option.
+- Users: family member, visitor, donor.
+- Home page: one large name search with District > Upazila > Union > Village
+  filters, and "আজ স্মরণে" showing today's birth and death anniversaries,
+  only for people whose family turned the public setting on.
+- Families can opt in to a yearly reminder on the death anniversary and the
+  birthday (details OPEN below).
+
+**Stack**
+- Latest stable Laravel, PostgreSQL, Blade + Livewire, Redis queues.
+- Cloudflare R2 with direct browser uploads; Cloudflare CDN in front.
+- Images to WebP; video to 720p with FFmpeg.
+- Phone OTP login.
+- Local dev in WSL2 at `otitbd.test` (nginx vhost + Windows hosts via
+  `sync-vhosts` / `update-win-hosts`).
+
+**Privacy**
+- Page visibility: public, family only, or link only.
+- Living people are never shown publicly without consent.
+- Visitor messages appear only after the family approves them.
+
+**Data**
+- Family links: a graph with two relation types only, `parent_of` and
+  `spouse_of`. A link needs approval from the page owner.
+- Duplicate-merge requests supported.
+- Built into the schema from day one, behind a feature flag that stays off
+  at launch.
+
+**Language and design**
+- Bangla first with Bengali numerals; English second.
+- Serene, garden-like look: warm off-white, muted sage green, soft grey text,
+  small muted gold accent; Noto Serif Bengali headings, Hind Siliguri body.
+- No religious symbols of any faith. Mobile first at 390px. Light pages.
+
+**Working rules**
+- Plan first and wait for approval; smallest possible change; small commits;
+  no new dependency without asking; tests for money, privacy and permission
+  logic; never commit `.env` or secrets.
+- Skill precedence as in `CLAUDE.md` (karpathy-guidelines always;
+  Superpowers default workflow; Matt Pocock only by name; ui-ux-pro-max once
+  for the design system, then `DESIGN.md`; Impeccable for critique/polish).
+
+**Tooling**
+- Project-level plugin: `mattpocock-skills` (claude-plugins-official).
+- User-level and shared with other projects: superpowers, ui-ux-pro-max,
+  impeccable, andrej-karpathy-skills (karpathy-guidelines; installed at
+  user scope on 2026-12-09, not project scope).
+
+## OPEN (owner to answer)
+
+1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never
+   searchable, never shown, and who may see it.
+2. **Famous people.** Policy for pages of public figures: who may create
+   them, how disputes between families or the public are handled, whether
+   they can be locked.
+3. **Donations.** Pay once (fund N years up front) versus ongoing
+   (monthly/yearly) contributions, or both.
+4. **Funding runs out.** What happens to a page when its "funded until" year
+   passes: stays up from the general fund, goes read-only, media moved to
+   cheaper storage, family notified first, never deleted?
+5. **Yearly reminders** (requested 2026-12-09). Channel (SMS, whose cost goes
+   in the public cost ledger; email; push), opt-in per family member, sent on
+   the day or the day before, the Bangla text, and how to stop them.
