@@ -4,10 +4,10 @@
 @endphp
 <x-layouts.app :title="$text !== '' ? $text : __('search.page_title')" noindex>
     <section class="flex justify-center px-5 pt-3 pb-12 md:px-10 md:pt-6 md:pb-18">
-        <div class="flex w-full max-w-280 min-w-0 flex-col gap-7 md:grid md:grid-cols-[300px_minmax(0,1fr)] md:items-start md:gap-x-12 md:gap-y-10">
+        <div class="flex w-full max-w-280 min-w-0 flex-col gap-7 md:grid md:grid-cols-[300px_minmax(0,1fr)] md:items-start md:gap-x-12 md:gap-y-8">
             <livewire:search-form layout="results" :query="$text" :district="$district?->id" :upazila="$upazila?->id" :union="$union?->id" :village="$village" />
 
-            <div class="flex min-w-0 flex-col gap-2.5">
+            <div class="flex min-w-0 flex-col gap-2.5 md:col-start-2 md:row-start-2">
                 @if (! $asked)
                     <div class="flex flex-col items-center gap-3.5 px-2 pt-5 pb-2 text-center md:px-6 md:pt-8">
                         <x-branch class="h-15 w-30" />
