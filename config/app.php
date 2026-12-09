@@ -68,6 +68,12 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Times are stored in UTC and shown to people in Bangladesh time.
+    */
+
+    'display_timezone' => 'Asia/Dhaka',
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

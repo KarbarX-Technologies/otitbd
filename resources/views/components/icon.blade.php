@@ -1,0 +1,11 @@
+@props(['name'])
+@php
+    $paths = [
+        'search' => '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
+        'chevron-right' => '<path d="M9 6l6 6-6 6"/>',
+        'chevron-down' => '<path d="M6 9l6 6 6-6"/>',
+        'arrow-right' => '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
+        'leaf' => '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/>',
+    ];
+@endphp
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" {{ $attributes->merge(['class' => 'block shrink-0']) }}>{!! $paths[$name] !!}</svg>

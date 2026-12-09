@@ -1,0 +1,18 @@
+<?php
+
+return [
+    'main_menu' => 'প্রধান মেনু',
+    'language' => 'ভাষা',
+    'languages' => ['bn' => 'বাংলা', 'en' => 'English'],
+    'login' => 'লগ ইন',
+    'footer_menu' => 'ফুটার',
+    'about' => 'আমাদের কথা',
+    'ledger' => 'খরচের খাতা',
+    'privacy' => 'গোপনীয়তা',
+    'contact' => 'যোগাযোগ',
+    'nonprofit' => 'OtitBD একটি অলাভজনক উদ্যোগ।',
+    'place' => 'গ্রাম :village, :district',
+    'coming_soon_title' => 'এই পাতাটি শীঘ্রই আসছে',
+    'coming_soon_text' => 'আমরা যত্ন নিয়ে পাতাটি তৈরি করছি।',
+    'back_home' => 'প্রথম পাতায় ফিরুন',
+];

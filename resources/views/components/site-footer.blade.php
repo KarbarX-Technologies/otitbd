@@ -1,0 +1,16 @@
+<footer class="flex justify-center border-t border-line px-5 pt-7 pb-9 md:px-10 md:pt-8 md:pb-10">
+    <div class="flex w-full max-w-280 flex-col gap-3.5 md:grid md:grid-cols-[1fr_auto] md:items-center md:gap-x-10 md:gap-y-1.5">
+        <div class="flex items-center gap-2.5 text-sage">
+            <x-logo class="h-[29px] w-6.5" />
+            <span lang="en" class="font-serif text-[19px] leading-[1.4] font-medium tracking-[0.01em]">OtitBD</span>
+        </div>
+
+        <nav aria-label="{{ __('site.footer_menu') }}" class="grid grid-cols-2 gap-x-3 md:row-span-2 md:flex md:flex-wrap md:gap-x-8">
+            @foreach (['about', 'ledger', 'privacy', 'contact'] as $page)
+                <a href="{{ route($page) }}" class="inline-flex min-h-11 items-center text-base text-body hover:text-sage">{{ __("site.$page") }}</a>
+            @endforeach
+        </nav>
+
+        <p class="text-[15px] leading-[1.6] text-muted">{{ __('site.nonprofit') }}</p>
+    </div>
+</footer>

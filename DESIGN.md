@@ -23,7 +23,7 @@ Exact values: to be set by the ui-ux-pro-max draft and the mockup below.
 ## Type
 
 - **Headings:** Noto Serif Bengali
-- **Body:** Hind Siliguri
+- **Body:** Noto Sans Bengali (replaced Hind Siliguri, 2026-12-09)
 - Bengali numerals in Bangla text.
 - Fonts self-hosted, Bengali subset, `font-display: swap`.
 
@@ -90,16 +90,19 @@ Checked contrast: ink 9.8, text 6.6, muted 4.9, sage 5.3, gold 5.2 on `bg`;
 
 | Element | Font | Mobile | Desktop |
 |---|---|---|---|
-| Body | Hind Siliguri 400, line-height 1.75 | 17px | 18px |
-| Small / meta | Hind Siliguri | 14.5–16.5px | same |
+| Body | Noto Sans Bengali 400, line-height 1.75 | 17px | 18px |
+| Small / meta | Noto Sans Bengali | 14.5–16.5px | same |
 | h1 home | Noto Serif Bengali 500, line-height 1.5 | 29px | 44px |
 | h1 memorial | Noto Serif Bengali 500 | 31px | 36px |
 | h1 search / no results | Noto Serif Bengali 500 | 21–23px | 26–30px |
 | h2 section | Noto Serif Bengali 500 | 22–24px | 24–30px |
-| Logo | Noto Serif Bengali 600 | 21px | same |
+| Logo | Noto Serif Bengali 500 | 21px | 24px |
 
-Weights used: 400, 500, 600 only. Fonts self-hosted from `public/fonts`
-(woff2, Bengali + Latin subsets, `font-display: swap`); no Google Fonts.
+Weights: body 400–600 (one variable file); headings serif 500 only, to keep
+the serif file small (about 70 KB instead of 190 KB). Fonts are downloaded at
+build time by `laravel-vite-plugin` (`google()` in `vite.config.js`) and
+served from `public/build`, Bengali + Latin subsets, `font-display: swap`.
+No request to Google from visitors' browsers.
 
 ### Shape, depth, layout
 

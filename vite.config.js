@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { google } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
@@ -9,8 +9,15 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
+                google('Noto Sans Bengali', {
                     weights: [400, 500, 600],
+                    subsets: ['bengali', 'latin'],
+                    preload: [{ weight: 400 }],
+                }),
+                google('Noto Serif Bengali', {
+                    weights: [500],
+                    subsets: ['bengali', 'latin'],
+                    preload: [{ weight: 500 }],
                 }),
             ],
         }),

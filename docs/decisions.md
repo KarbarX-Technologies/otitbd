@@ -41,7 +41,8 @@ the owner answers it; then move it to Decided with the date.
 **Language and design**
 - Bangla first with Bengali numerals; English second.
 - Serene, garden-like look: warm off-white, muted sage green, soft grey text,
-  small muted gold accent; Noto Serif Bengali headings, Hind Siliguri body.
+  small muted gold accent; Noto Serif Bengali headings, Hind Siliguri body (body changed to Noto Sans
+  Bengali on 2026-12-09, see below).
 - No religious symbols of any faith. Mobile first at 390px. Light pages.
 
 **Working rules**
@@ -68,8 +69,10 @@ the owner answers it; then move it to Decided with the date.
   launch, so hidden.
 - "অবদান রাখুন" links to a placeholder page until donations (OPEN 3) are
   decided.
-- Fonts self-hosted in `public/fonts` (woff2), no Google Fonts, no new
-  package.
+- Body font is Noto Sans Bengali, not Hind Siliguri. Fonts are self-hosted:
+  `laravel-vite-plugin` (already installed) downloads them at build time into
+  `public/build`; visitors never call Google. Headings use serif weight 500
+  only, to keep pages light.
 - First front-end pass: Blade views and components with sample data from
   the route, all text in `lang/bn` and `lang/en`. Models and Livewire search
   come later. Built one screen at a time, mobile first.
