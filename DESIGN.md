@@ -39,7 +39,82 @@ Exact values: to be set by the ui-ux-pro-max draft and the mockup below.
 
 ## From the Claude Design mockup
 
-<!-- To be filled in by the owner from the "OtitBD Mockup" canvas:
-     https://claude.ai/artifact/UnYoTNoaopVjMLUjBWaJj7
-     Artboards: Home (mobile + desktop), Remembered today empty,
-     Search results, No results, Memorial page. -->
+Approved mockup: `design/otitbd-mockup/` (open `index.html`; canvas at
+https://claude.ai/artifact/UnYoTNoaopVjMLUjBWaJj7). It is the visual
+reference for colour, type, spacing, copy and layout. Screens: Home,
+আজ স্মরণে empty day, Search results, No results, Memorial page; each at
+390px and 1440px.
+
+The one-time ui-ux-pro-max draft (2026-12-09) proposed a generic blue/orange
+palette, Lora/Raleway and GSAP motion. Those were rejected: the mockup wins.
+Kept from it: the accessibility checks, visible focus, reduced motion, and
+the contrast fixes below.
+
+### Colour tokens
+
+| Token | Hex | Use |
+|---|---|---|
+| `bg` | `#F7F3EA` | Page background |
+| `surface` | `#FDFBF5` | Cards, selects, panels |
+| `surface-raised` | `#FFFEFA` | Search input; text on sage |
+| `line` | `#E3DDCF` | Hairlines and card borders (decorative only) |
+| `field` | `#8E8879` | Borders of inputs, selects, textareas (≥3:1) |
+| `sage` | `#4F6B55` | Primary buttons, links, icons |
+| `sage-dark` | `#3D5543` | Hover on sage |
+| `sage-line` | `#77917B` | Search box border (≥3:1) |
+| `sage-mid` | `#8FA691` | Outline-button border, decorative branch |
+| `sage-tint` | `#E6ECE1` | Tint panels |
+| `ink` | `#3F3D38` | Headings |
+| `text` | `#5A564E` | Body text |
+| `muted` | `#6E6A61` | Labels, captions, placeholder |
+| `gold` | `#7D6229` | Gold text (dates, funded-until), focus ring |
+| `gold-tint` | `#F3EAD6` | Gold panel |
+| `gold-soft` | `#DCC694` | Sun dot and small decorative accents |
+
+Leaf and photo-placeholder fills (`#BFCDBC`, `#C9D6C6`, `#B5C6B3`,
+`#D5DFD1`, `#D6C7AB`, `#EADFCB`, `#CBC5B8`, `#BFCBC8`, `#DCE3E1`,
+`#B8975A`) are for SVG art only, never for text or borders.
+
+Checked contrast: ink 9.8, text 6.6, muted 4.9, sage 5.3, gold 5.2 on `bg`;
+`surface-raised` on sage 5.8; gold on `gold-tint` 4.8.
+
+### Contrast fixes to the mockup
+
+- Field borders use `field` (`#8E8879`), not `line` (`#E3DDCF`, 1.2:1).
+- Search box border uses `sage-line` (`#77917B`), not `sage-mid` (2.4:1).
+- `muted` text never sits on `sage-tint` (4.48:1); use `text` there.
+- **Focus:** every link, button and field shows `2px solid gold` with a
+  `2px` offset on `:focus-visible`. The mockup had no focus style.
+
+### Type
+
+| Element | Font | Mobile | Desktop |
+|---|---|---|---|
+| Body | Hind Siliguri 400, line-height 1.75 | 17px | 18px |
+| Small / meta | Hind Siliguri | 14.5–16.5px | same |
+| h1 home | Noto Serif Bengali 500, line-height 1.5 | 29px | 44px |
+| h1 memorial | Noto Serif Bengali 500 | 31px | 36px |
+| h1 search / no results | Noto Serif Bengali 500 | 21–23px | 26–30px |
+| h2 section | Noto Serif Bengali 500 | 22–24px | 24–30px |
+| Logo | Noto Serif Bengali 600 | 21px | same |
+
+Weights used: 400, 500, 600 only. Fonts self-hosted from `public/fonts`
+(woff2, Bengali + Latin subsets, `font-display: swap`); no Google Fonts.
+
+### Shape, depth, layout
+
+- Radius: 12px fields, 16px buttons, 18px cards and search box, 999px pills.
+- Shadow: card `0 2px 10px rgba(92,84,66,.06)`; search box
+  `0 6px 20px rgba(92,84,66,.10)`. Nothing deeper.
+- Container max 1120px; mobile side padding 20px; reading width 760px
+  (story), 520px (short text).
+- Spacing on a 4px grid; sections breathe (28–36px apart on mobile, more on
+  desktop). Grids collapse with `auto-fit, minmax(...)` rather than many
+  breakpoints.
+- Touch targets ≥44px; primary button 56px tall (52px inside search box).
+
+### Motion
+
+Colour, border and shadow transitions only, `.6s ease`. No transforms on
+hover, no scroll reveals, no animation library. All transitions off under
+`prefers-reduced-motion: reduce`.

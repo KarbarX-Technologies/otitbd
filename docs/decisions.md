@@ -58,6 +58,22 @@ the owner answers it; then move it to Decided with the date.
   impeccable, andrej-karpathy-skills (karpathy-guidelines; installed at
   user scope on 2026-12-09, not project scope).
 
+## Decided (2026-12-09, front-end mockup)
+
+- The approved mockup in `design/otitbd-mockup/` is the visual reference;
+  its tokens and contrast fixes are in `DESIGN.md`. ui-ux-pro-max has run
+  its one time; its generic palette and fonts were not used.
+- Memorial page "পরিবার" section: shown only when the family-graph flag is
+  on, and then lists only people who have died or who gave consent. Off at
+  launch, so hidden.
+- "অবদান রাখুন" links to a placeholder page until donations (OPEN 3) are
+  decided.
+- Fonts self-hosted in `public/fonts` (woff2), no Google Fonts, no new
+  package.
+- First front-end pass: Blade views and components with sample data from
+  the route, all text in `lang/bn` and `lang/en`. Models and Livewire search
+  come later. Built one screen at a time, mobile first.
+
 ## OPEN (owner to answer)
 
 1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never
