@@ -1,15 +1,17 @@
 @php($today_date = now(config('app.display_timezone'))->locale(app()->getLocale()))
 <x-layouts.app :title="__('home.title')">
     {{-- Hero and search --}}
-    {{-- The search box sits in the middle of the screen: three rows (title, box, filters) with
-         equal space above and below the box, and extra padding under them as tall as the header
-         (4.25rem, 5rem from md) so the middle is the screen's, not the space under the header. --}}
-    <section class="flex justify-center px-5 md:px-10">
-        <div class="grid min-h-[calc(100svh-4.25rem)] w-full max-w-190 min-w-0 grid-rows-[1fr_auto_1fr] gap-5.5 pt-7 pb-[calc(4.25rem+1.75rem)] md:min-h-[calc(100svh-5rem)] md:gap-7 md:pt-6 md:pb-[calc(5rem+1.5rem)]">
-            <div class="flex flex-col gap-2.5 self-end md:items-center md:gap-3.5 md:text-center">
+    {{-- Sized by its content, as in the mockup: the search box lands a little above the middle
+         (where the eye reads "centre") and the top of আজ স্মরণে shows on the first screen, so
+         the page never looks as if it ends under the filters. --}}
+    <section class="flex justify-center px-5 pt-7 pb-6 md:px-10 md:pt-12 md:pb-6">
+        <div class="flex w-full max-w-190 min-w-0 flex-col gap-5.5 md:gap-7">
+            <div class="flex flex-col gap-2.5 md:items-center md:gap-3.5 md:text-center">
                 <x-branch class="h-12 w-24 md:h-15 md:w-30" />
                 <h1 class="text-display md:text-display-lg">{{ __('home.title') }}</h1>
-                <p class="md:text-xl">{{ __('home.intro') }}</p>
+                <p class="md:text-xl">{{ __('home.intro') }}
+                    <a href="{{ route('memorials.create') }}" class="inline-flex min-h-11 items-center font-medium whitespace-nowrap text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('home.hero_create') }}</a>
+                </p>
             </div>
 
             <livewire:search-form />
@@ -17,7 +19,7 @@
     </section>
 
     {{-- আজ স্মরণে: only public pages whose family agreed (enforced in the query once models exist) --}}
-    <section aria-labelledby="today-heading" class="flex justify-center py-11 md:px-10 md:py-18">
+    <section aria-labelledby="today-heading" class="flex justify-center pt-11 pb-11 md:px-10 md:pt-14 md:pb-18">
         <div class="flex w-full max-w-280 min-w-0 flex-col gap-4 md:gap-7">
             <div class="flex flex-col gap-0.5 px-5 md:px-0">
                 <p class="flex items-center gap-2 text-meta leading-[1.6] text-gold">
@@ -43,7 +45,7 @@
                 </div>
             @endif
 
-            <p class="px-5 text-[15px] leading-[1.6] text-muted md:px-0">{{ __('home.today_consent') }}</p>
+            <p class="px-5 text-[15px] leading-[1.6] text-pretty text-muted md:px-0">{{ __('home.today_consent') }}</p>
         </div>
     </section>
 

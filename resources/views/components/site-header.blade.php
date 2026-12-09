@@ -13,7 +13,7 @@
                     @endif
                     @php($isCurrent = app()->getLocale() === $code)
                     <a href="{{ route('locale.switch', $code) }}" lang="{{ $code }}" hreflang="{{ $code }}" @if ($isCurrent) aria-current="true" @endif
-                        @class(['inline-flex min-h-11 items-center px-1', 'font-semibold text-ink' => $isCurrent, 'text-muted' => ! $isCurrent])>{{ $label }}</a>
+                        @class(['inline-flex min-h-11 min-w-11 items-center justify-center px-1', 'font-semibold text-ink' => $isCurrent, 'text-muted' => ! $isCurrent])>{{ $label }}</a>
                 @endforeach
             </div>
 

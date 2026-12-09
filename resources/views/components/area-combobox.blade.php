@@ -22,19 +22,24 @@
             x-bind:aria-expanded="open.toString()"
             x-bind:aria-activedescendant="open && shown.length ? optionId(active) : null"
             value="{{ $selectedName }}" x-model="term"
-            placeholder="{{ $disabledHint ?? __("search.all_$level") }}" @disabled($isDisabled)
+            placeholder="{{ __("search.all_$level") }}" @disabled($isDisabled)
+            @if ($isDisabled) aria-describedby="filter-{{ $level }}-hint" title="{{ $disabledHint }}" @endif
             x-on:focus="show()" x-on:click="open || show()" x-on:input="open = true; active = 0"
             x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)"
             x-on:keydown.enter="enter($event)" x-on:keydown.escape="close()" x-on:keydown.tab="open && close()"
             @class([
                 'peer h-12 w-full truncate rounded-field border bg-surface pr-9 pl-3.5 text-ui text-ink',
-                'hover:border-sage-mid disabled:cursor-not-allowed disabled:border-line disabled:bg-bg disabled:pr-3.5 disabled:text-muted',
+                'hover:border-sage-mid disabled:cursor-not-allowed disabled:border-line disabled:text-muted',
                 'border-sage-line' => $selected !== null,
                 'border-field' => $selected === null,
             ])>
-        <x-icon name="chevron-down" class="pointer-events-none absolute top-3.75 right-3 size-4.5 text-muted transition-transform duration-300 peer-disabled:hidden"
+        <x-icon name="chevron-down" class="pointer-events-none absolute top-3.75 right-3 size-4.5 text-muted transition-transform duration-300 peer-disabled:opacity-50"
             x-bind:class="open && 'rotate-180'" />
     </div>
+
+    @if ($isDisabled)
+        <span id="filter-{{ $level }}-hint" class="sr-only">{{ $disabledHint }}</span>
+    @endif
 
     <ul id="{{ $listId }}" role="listbox" aria-label="{{ __("search.$level") }}" x-cloak x-show="open"
         x-transition:enter="transition duration-150 ease-out" x-transition:enter-start="-translate-y-1 opacity-0"

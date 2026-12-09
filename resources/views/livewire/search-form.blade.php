@@ -1,4 +1,4 @@
-<form method="get" action="{{ route('search') }}" role="search" @class(['contents' => $layout === 'home', 'flex flex-col gap-5.5 md:contents' => $layout === 'results'])
+<form method="get" action="{{ route('search') }}" role="search" @class(['flex flex-col gap-5.5', 'md:gap-7' => $layout === 'home', 'md:contents' => $layout === 'results'])
     data-locating="{{ __('search.locating') }}" data-found="{{ __('search.location_found') }}"
     data-outside="{{ __('search.location_outside') }}" data-denied="{{ __('search.location_denied') }}">
     <div @class(['flex w-full items-center gap-2.5 rounded-card border-[1.5px] border-sage-line bg-surface-raised py-1.5 pr-1.5 pl-4 shadow-raised focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold md:pl-6', 'md:col-start-2 md:row-start-1' => $layout === 'results'])>
@@ -8,8 +8,7 @@
         <button type="submit" class="inline-flex h-13 shrink-0 cursor-pointer items-center justify-center rounded-[13px] bg-sage px-4.5 text-md font-medium text-surface-raised hover:bg-sage-dark md:h-15 md:px-8.5 md:text-[19px]">{{ __('search.submit') }}</button>
     </div>
 
-    <fieldset @class(['min-w-0', 'self-start' => $layout === 'home',
-        'md:col-start-1 md:row-span-2 md:row-start-1 md:self-start md:rounded-card md:border md:border-line md:bg-surface md:p-6' => $layout === 'results'])>
+    <fieldset @class(['min-w-0', 'md:col-start-1 md:row-span-2 md:row-start-1 md:self-start md:rounded-card md:border md:border-line md:bg-surface md:p-6' => $layout === 'results'])>
         <legend class="sr-only">{{ __('search.area_hint') }}</legend>
         <div class="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1" x-data="myArea">
             <p class="text-meta leading-[1.6]" aria-hidden="true">{{ __('search.area_hint') }}</p>

@@ -24,6 +24,7 @@ return [
     'transparency_title' => 'This service makes no profit.',
     'transparency_text' => 'What it costs to run each memorial is written in an open ledger for everyone to see.',
     'ledger_link' => 'See the cost ledger',
+    'hero_create' => 'Start a new memorial',
     'cta_title' => 'Keep the memory of your loved one with care',
     'cta_text' => 'There is no rush. Start today and add memories slowly, over time.',
     'cta_button' => 'Create a memorial',

@@ -15,6 +15,6 @@
 
         {{-- The upazila borders (CC BY 3.0 IGO) ask for a credit. --}}
         <a href="https://data.humdata.org/dataset/administrative-boundaries-of-bangladesh-as-of-2015" target="_blank" rel="noopener"
-            class="text-label leading-[1.6] text-muted underline-offset-4 hover:text-sage hover:underline md:col-span-2">{{ __('site.boundary_credit') }}</a>
+            class="inline-flex min-h-11 items-center text-label leading-[1.6] text-muted underline-offset-4 hover:text-sage hover:underline md:col-span-2">{{ __('site.boundary_credit') }}</a>
     </div>
 </footer>
