@@ -53,6 +53,70 @@ class AreaSeeder extends Seeder
                     DB::table('unions')->upsert($rows, ['upazila_id', 'slug'], ['name_en', 'name_bn', 'lat', 'lng']);
                 }
             }
+
+            $this->addNewUpazilas();
         });
+    }
+
+    /**
+     * Upazilas created in 2026 (database/data/bd_areas_2026.php): create each one and move its
+     * unions out of the parent. The base load above puts those unions back under the parent on
+     * every run, so moving them again here keeps a re-run correct.
+     */
+    private function addNewUpazilas(): void
+    {
+        /** @var list<array{district: string, parent: string, slug: string, name_en: string, name_bn: string, unions: list<string>, new_unions: list<array{0: string, 1: string}>}> $patches */
+        $patches = require database_path('data/bd_areas_2026.php');
+
+        foreach ($patches as $patch) {
+            $district = District::query()->where('slug', $patch['district'])->sole();
+            $parent = $district->upazilas()->where('slug', $patch['parent'])->sole();
+
+            $upazila = Upazila::query()->updateOrCreate(['district_id' => $district->id, 'slug' => $patch['slug']], [
+                'name_en' => $patch['name_en'],
+                'name_bn' => $patch['name_bn'],
+                'aliases' => [],
+            ]);
+
+            $parentUnions = DB::table('unions')->where('upazila_id', $parent->id)->get(['id', 'slug', 'name_bn'])
+                ->keyBy(fn (object $union): string => self::same($union->name_bn));
+
+            foreach ($patch['unions'] as $name) {
+                $moving = $parentUnions->get(self::same($name));
+
+                if ($moving === null) {
+                    continue; /* already moved on an earlier run */
+                }
+
+                DB::table('unions')->where('upazila_id', $upazila->id)->where('slug', $moving->slug)->delete();
+                DB::table('unions')->where('id', $moving->id)->update(['upazila_id' => $upazila->id]);
+            }
+
+            foreach ($patch['new_unions'] as [$nameEn, $nameBn]) {
+                DB::table('unions')->upsert([[
+                    'upazila_id' => $upazila->id, 'slug' => Str::slug($nameEn), 'name_en' => $nameEn, 'name_bn' => $nameBn,
+                ]], ['upazila_id', 'slug'], ['name_en', 'name_bn']);
+            }
+
+            $missing = array_diff(
+                array_map(self::same(...), $patch['unions']),
+                DB::table('unions')->where('upazila_id', $upazila->id)->pluck('name_bn')->map(self::same(...))->all(),
+            );
+
+            if ($missing !== []) {
+                throw new \RuntimeException("{$patch['name_en']}: unions not found under {$patch['parent']}: ".implode(', ', $missing));
+            }
+
+            /* Its centre: the middle of its unions' points, for the "near me" fallback. */
+            $centre = DB::table('unions')->where('upazila_id', $upazila->id)->whereNotNull('lat')
+                ->selectRaw('avg(lat) as lat, avg(lng) as lng')->first();
+            $upazila->update(['lat' => $centre?->lat, 'lng' => $centre?->lng]);
+        }
+    }
+
+    /** One spelling for comparing Bangla names: য়, ড় and ঢ় are saved both as one sign and as letter + dot. */
+    private static function same(string $name): string
+    {
+        return (string) \Normalizer::normalize(trim($name), \Normalizer::FORM_C);
     }
 }
