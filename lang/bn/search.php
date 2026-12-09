@@ -12,5 +12,8 @@ return [
     'all_district' => 'সব জেলা',
     'all_upazila' => 'সব উপজেলা',
     'all_union' => 'সব ইউনিয়ন',
+    'district_first' => 'আগে জেলা বাছুন',
+    'upazila_first' => 'আগে উপজেলা বাছুন',
+    'no_area_match' => 'এই নামে কিছু পাওয়া যায়নি',
     'village_placeholder' => 'গ্রামের নাম লিখুন',
 ];

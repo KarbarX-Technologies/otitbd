@@ -74,6 +74,14 @@
         @apply outline-2 outline-offset-2 outline-gold;
     }
 
+    ::selection {
+        @apply bg-sage-tint text-ink;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
     ::placeholder {
         @apply text-muted opacity-100;
     }
@@ -90,4 +98,10 @@
             animation: none !important;
         }
     }
+}
+
+/* The open list of an area picker. */
+.area-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-sage-mid) transparent;
 }

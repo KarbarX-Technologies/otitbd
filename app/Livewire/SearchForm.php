@@ -38,9 +38,9 @@ class SearchForm extends Component
 
     public function render(): View
     {
-        $districts = District::query()->orderByName()->get(['id', 'name_bn', 'name_en']);
+        $districts = District::query()->orderByName()->get(['id', 'name_bn', 'name_en', 'aliases']);
         $upazilas = $this->district === null ? new Collection
-            : Upazila::query()->where('district_id', $this->district)->orderByName()->get(['id', 'name_bn', 'name_en']);
+            : Upazila::query()->where('district_id', $this->district)->orderByName()->get(['id', 'name_bn', 'name_en', 'aliases']);
         $unions = $this->upazila === null ? new Collection
             : Union::query()->where('upazila_id', $this->upazila)->orderByName()->get(['id', 'name_bn', 'name_en']);
 

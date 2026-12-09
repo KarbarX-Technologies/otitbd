@@ -12,5 +12,8 @@ return [
     'all_district' => 'All districts',
     'all_upazila' => 'All upazilas',
     'all_union' => 'All unions',
+    'district_first' => 'District first',
+    'upazila_first' => 'Upazila first',
+    'no_area_match' => 'Nothing matches that name',
     'village_placeholder' => 'Type the village',
 ];

@@ -5,6 +5,7 @@
         'chevron-right' => '<path d="M9 6l6 6-6 6"/>',
         'chevron-down' => '<path d="M6 9l6 6 6-6"/>',
         'arrow-right' => '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
+        'check' => '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
         'leaf' => '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14z"/><path d="M5 19l8-8"/>',
     ];
 @endphp

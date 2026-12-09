@@ -79,3 +79,19 @@ it('shows area names in English when English is chosen', function () {
         ->assertSee('Barishal')
         ->assertSee('Bakerganj');
 });
+
+it('lets the pickers match old spellings and the other language', function () {
+    District::factory()->create(['name_en' => 'Cumilla', 'name_bn' => 'কুমিল্লা', 'aliases' => ['Comilla']]);
+
+    Livewire::test(SearchForm::class)
+        ->assertSeeHtml('Comilla')
+        ->assertSeeHtml('Cumilla');
+});
+
+it('renders the chosen area without JavaScript', function () {
+    $a = areas();
+
+    Livewire::test(SearchForm::class, ['district' => $a['barishal']->id])
+        ->assertSeeHtml('name="district" value="'.$a['barishal']->id.'"')
+        ->assertSeeHtml('value="বরিশাল"');
+});

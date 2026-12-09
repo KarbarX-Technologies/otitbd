@@ -9,26 +9,16 @@
     <fieldset class="min-w-0">
         <legend class="mb-2.5 text-meta leading-[1.6]">{{ __('search.area_hint') }}</legend>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
-            @foreach (['district' => $districts, 'upazila' => $upazilas, 'union' => $unions] as $level => $options)
-                <div class="flex min-w-0 flex-col gap-1">
-                    <label for="filter-{{ $level }}" class="text-label leading-[1.4] text-muted">{{ __("search.$level") }}</label>
-                    <div class="relative">
-                        <select id="filter-{{ $level }}" name="{{ $level }}" wire:model.live="{{ $level }}" @disabled($level !== 'district' && $options->isEmpty())
-                            class="h-12 w-full cursor-pointer rounded-field border border-field bg-surface pr-9 pl-3.5 text-ui text-body disabled:cursor-default disabled:opacity-60">
-                            <option value="">{{ __("search.all_$level") }}</option>
-                            @foreach ($options as $option)
-                                <option value="{{ $option->id }}" @selected($option->id === $this->{$level}) wire:key="{{ $level }}-{{ $option->id }}">{{ $option->name }}</option>
-                            @endforeach
-                        </select>
-                        <x-icon name="chevron-down" class="pointer-events-none absolute top-3.75 right-3 size-4.5 text-muted" />
-                    </div>
-                </div>
-            @endforeach
+            <x-area-combobox level="district" :options="$districts" :selected="$district" wire:key="district" />
+            <x-area-combobox level="upazila" :options="$upazilas" :selected="$upazila" wire:key="upazila-{{ $district }}"
+                :disabled-hint="$district === null ? __('search.district_first') : null" />
+            <x-area-combobox level="union" :options="$unions" :selected="$union" wire:key="union-{{ $upazila }}"
+                :disabled-hint="$upazila === null ? __('search.upazila_first') : null" />
 
             <div class="flex min-w-0 flex-col gap-1">
                 <label for="filter-village" class="text-label leading-[1.4] text-muted">{{ __('search.village') }}</label>
                 <input id="filter-village" type="text" name="village" value="{{ $village }}" wire:model="village" placeholder="{{ __('search.village_placeholder') }}" autocomplete="off"
-                    class="h-12 w-full rounded-field border border-field bg-surface px-3.5 text-ui text-body">
+                    class="h-12 w-full rounded-field border border-field bg-surface px-3.5 text-ui text-ink not-placeholder-shown:border-sage-line hover:border-sage-mid">
             </div>
         </div>
     </fieldset>
