@@ -11,6 +11,12 @@ class Numerals
 
     private const BENGALI = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
+    /** Bengali digits back to 0–9, for reading what people type. */
+    public static function toWestern(string $value): string
+    {
+        return str_replace(self::BENGALI, self::WESTERN, $value);
+    }
+
     public static function localize(string|int $value, string $locale): string
     {
         $value = (string) $value;

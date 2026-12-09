@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MemorialController;
@@ -21,9 +22,17 @@ Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
 Route::view('/memorials/create', 'coming-soon')->name('memorials.create');
 Route::view('/districts', 'coming-soon')->name('districts.index');
-Route::view('/login', 'coming-soon')->name('login');
 Route::view('/about', 'coming-soon')->name('about');
 Route::view('/ledger', 'coming-soon')->name('ledger');
 Route::view('/privacy', 'coming-soon')->name('privacy');
 Route::view('/contact', 'coming-soon')->name('contact');
 Route::view('/contribute', 'coming-soon')->name('contribute');
+
+// Sign in with a code sent by SMS; a new number becomes a new account.
+Route::middleware('guest')->controller(OtpLoginController::class)->group(function () {
+    Route::get('/login', 'create')->name('login');
+    Route::post('/login', 'send')->middleware('throttle:10,1')->name('login.send');
+    Route::get('/login/code', 'codeForm')->name('login.code');
+    Route::post('/login/code', 'verify')->middleware('throttle:10,1')->name('login.verify');
+});
+Route::post('/logout', [OtpLoginController::class, 'destroy'])->middleware('auth')->name('logout');

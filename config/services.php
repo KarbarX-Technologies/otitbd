@@ -14,6 +14,11 @@ return [
     |
     */
 
+    /* SMS for sign-in codes. Only "log" exists until a gateway is chosen. */
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

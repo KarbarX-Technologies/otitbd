@@ -17,7 +17,14 @@
                 @endforeach
             </div>
 
-            <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('site.login') }}</a>
+            @auth
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('auth.logout') }}</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('site.login') }}</a>
+            @endauth
         </nav>
     </div>
 </header>
