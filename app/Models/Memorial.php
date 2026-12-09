@@ -9,6 +9,7 @@ use Database\Factories\MemorialFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,7 @@ use Illuminate\Support\Str;
  * @property string $link_token
  * @property bool $is_living
  * @property Carbon|null $living_consent_at
+ * @property-read string $name
  */
 #[Unguarded]
 #[Hidden(['link_token', 'name_words', 'name_sounds', 'village_words', 'village_sounds'])]
@@ -68,6 +70,16 @@ class Memorial extends Model
     {
         return $query->where('visibility', Visibility::Public)
             ->where(fn (Builder $query) => $query->where('is_living', false)->orWhereNotNull('living_consent_at'));
+    }
+
+    /**
+     * The name in the visitor's language; Bangla when there is no English name.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::get(fn (): string => app()->getLocale() === 'en' && filled($this->name_en) ? $this->name_en : $this->name_bn);
     }
 
     /** @return BelongsTo<District, $this> */

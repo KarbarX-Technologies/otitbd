@@ -8,6 +8,7 @@ use App\Models\Upazila;
 use App\Support\Areas\NearestArea;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -25,6 +26,10 @@ class SearchForm extends Component
     public ?int $union = null;
 
     public string $village = '';
+
+    /** "home": filters in a row under the search box; "results": filters in a column beside the results. */
+    #[Locked]
+    public string $layout = 'home';
 
     public function updatedDistrict(): void
     {
