@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\OtpLoginController;
+use App\Http\Controllers\DistrictController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\LocaleController;
@@ -23,7 +24,7 @@ Route::get('/locale/{locale}', LocaleController::class)
 */
 Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
-Route::view('/districts', 'coming-soon')->name('districts.index');
+Route::get('/districts', DistrictController::class)->name('districts.index');
 Route::view('/about', 'coming-soon')->name('about');
 Route::get('/ledger', LedgerController::class)->name('ledger');
 Route::view('/privacy', 'coming-soon')->name('privacy');
