@@ -17,6 +17,8 @@ return [
     /* SMS for sign-in codes. Only "log" exists until a gateway is chosen. */
     'sms' => [
         'driver' => env('SMS_DRIVER', 'log'),
+        // What one SMS costs, in whole paisa (e.g. 35 for ৳0.35). Shown in the public cost ledger.
+        'cost_paisa' => (int) env('SMS_COST_PAISA', 0),
     ],
 
     'postmark' => [

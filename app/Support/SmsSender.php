@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * Sends SMS. Only the "log" driver exists for now: it writes the message to the app log,
  * so it works on a developer's machine and is refused on the live site until a real
- * SMS gateway is chosen and added. Every message is recorded with its cost.
+ * SMS gateway is chosen and added. Every message is recorded with its cost: the rate set in
+ * SMS_COST_PAISA until a gateway reports the real cost of each message.
  */
 class SmsSender
 {
@@ -25,7 +26,13 @@ class SmsSender
             'phone' => $phoneE164,
             'event' => $event,
             'status' => 'logged',
-            'cost_paisa' => 0,
+            'cost_paisa' => self::costPaisa(),
         ]);
+    }
+
+    /** The cost of one SMS in whole paisa; a missing or negative rate counts as 0. */
+    public static function costPaisa(): int
+    {
+        return max(0, (int) config('services.sms.cost_paisa'));
     }
 }
