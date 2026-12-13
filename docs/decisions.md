@@ -137,6 +137,12 @@ the owner answers it; then move it to Decided with the date.
   when the gateway accepts; a daily cap stops bots running up the bill. The
   gateway's full answer is not stored (it can hold the phone number). R2 keys
   will be entered the same way.
+- R2 and backups (2026-12-14): one R2 key, two buckets, saved on the admin
+  panel: `otitbd-media` (public through `media.otitbd.com`) and
+  `otitbd-backups` (private, no domain; the media bucket is refused for
+  backups). Backups cover the database only (media stay in R2), go to the
+  server, R2 and Dropbox, on a schedule set on the admin panel. Restore only
+  from the server command line after a confirmation, never from a button.
 
 ## OPEN (owner to answer)
 
