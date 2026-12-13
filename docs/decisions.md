@@ -97,6 +97,20 @@ the owner answers it; then move it to Decided with the date.
   used once and never stored. Upazila borders: geoBoundaries (CC BY 3.0 IGO),
   credited in the footer.
 
+## Decided (2026-12-14, ledger, districts, about)
+
+- Cost ledger: admins enter each bill in paisa; SMS cost comes from the SMS
+  log (never entered by hand). Cost per memorial = this year's total ÷ all
+  pages, whatever their visibility (a count only).
+- Districts page counts only publicly listed pages.
+- OtitBD is run by **KarbarX Technologies** for now; not a registered NGO.
+  Ready to hand it over to a suitable non-profit. Said on the About page.
+- Consent wording: nobody's name or photo is shown publicly without consent,
+  living or passed away (the family's for the dead, the person's own for
+  the living).
+- The About page says a way to prepare your own page while alive is being
+  built. Its details stay OPEN (item 6).
+
 ## OPEN (owner to answer)
 
 1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never

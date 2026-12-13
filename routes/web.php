@@ -25,7 +25,7 @@ Route::get('/locale/{locale}', LocaleController::class)
 Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
 Route::get('/districts', DistrictController::class)->name('districts.index');
-Route::view('/about', 'coming-soon')->name('about');
+Route::view('/about', 'about')->name('about');
 Route::get('/ledger', LedgerController::class)->name('ledger');
 Route::view('/privacy', 'coming-soon')->name('privacy');
 Route::view('/contact', 'coming-soon')->name('contact');
