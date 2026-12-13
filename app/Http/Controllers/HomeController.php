@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\District;
 use Illuminate\View\View;
 
 /**
@@ -26,8 +27,21 @@ class HomeController extends Controller
                 $this->person('shafiqur-rahman-khan-1958', 'শফিকুর রহমান খান', 'নীলকমলপুর', 'ফরিদপুর', 1958, 2024),
                 $this->person('maya-rani-barua-1947', 'মায়া রানী বড়ুয়া', 'চন্দনবাড়ি', 'চট্টগ্রাম', 1947, 2017),
             ],
-            'districts' => ['বরিশাল', 'কুমিল্লা', 'রংপুর', 'সিলেট', 'যশোর', 'ময়মনসিংহ', 'পাবনা', 'চট্টগ্রাম'],
+            'districts' => $this->featuredDistricts(),
         ]);
+    }
+
+    /**
+     * A few districts to start from, in this order; search filters by their id.
+     *
+     * @return list<District>
+     */
+    private function featuredDistricts(): array
+    {
+        $slugs = ['barishal', 'cumilla', 'rangpur', 'sylhet', 'jashore', 'mymensingh', 'pabna', 'chattogram'];
+        $districts = District::query()->whereIn('slug', $slugs)->get()->keyBy('slug');
+
+        return array_values(array_filter(array_map(fn (string $slug): ?District => $districts->get($slug), $slugs)));
     }
 
     /**

@@ -62,8 +62,8 @@
                     <ul class="grid grid-cols-2 gap-2.5 md:grid-cols-[repeat(auto-fit,minmax(min(130px,100%),1fr))]">
                         @foreach ($districts as $district)
                             <li>
-                                <a href="{{ route('search', ['district' => $district]) }}" class="flex min-h-12 items-center justify-between gap-2 rounded-field border border-line bg-surface pr-3.5 pl-4 text-ui text-body hover:border-sage-mid">
-                                    {{ $district }}
+                                <a href="{{ route('search', ['district' => $district->id]) }}" class="flex min-h-12 items-center justify-between gap-2 rounded-field border border-line bg-surface pr-3.5 pl-4 text-ui text-body hover:border-sage-mid">
+                                    {{ $district->name }}
                                     <x-icon name="chevron-right" class="size-4 text-muted" />
                                 </a>
                             </li>

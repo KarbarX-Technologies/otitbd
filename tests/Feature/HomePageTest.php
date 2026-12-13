@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\District;
+
 use function Pest\Laravel\get;
 use function Pest\Laravel\withSession;
 
@@ -39,4 +41,14 @@ it('shows a quiet message on a day with no anniversaries', function () {
         ->toContain('পরিবার প্রকাশ্যে দেখাতে সম্মতি দিলে তবেই এখানে দেখানো হয়।');
 
     expect(str_contains($html, 'রহিমা খাতুন'))->toBeFalse();
+});
+
+it('links each featured district to search by its id, so the filter applies', function () {
+    $cumilla = District::factory()->create(['slug' => 'cumilla', 'name_bn' => 'কুমিল্লা']);
+    $barishal = District::factory()->create(['slug' => 'barishal', 'name_bn' => 'বরিশাল']);
+
+    get(route('home'))->assertOk()
+        ->assertSeeInOrder(['বরিশাল', 'কুমিল্লা'])
+        ->assertSee(route('search', ['district' => $cumilla->id]), false)
+        ->assertSee(route('search', ['district' => $barishal->id]), false);
 });
