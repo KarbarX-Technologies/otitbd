@@ -21,7 +21,6 @@ Route::get('/locale/{locale}', LocaleController::class)
 */
 Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
-Route::view('/memorials/create', 'coming-soon')->name('memorials.create');
 Route::view('/districts', 'coming-soon')->name('districts.index');
 Route::view('/about', 'coming-soon')->name('about');
 Route::view('/ledger', 'coming-soon')->name('ledger');
@@ -36,6 +35,12 @@ Route::middleware('guest')->controller(OtpLoginController::class)->group(functio
     Route::get('/login/code', 'codeForm')->name('login.code');
     Route::post('/login/code', 'verify')->middleware('throttle:10,1')->name('login.verify');
 });
+// A family member makes and edits their own pages.
+Route::middleware('auth')->controller(MemorialController::class)->group(function () {
+    Route::get('/memorials/create', 'create')->name('memorials.create');
+    Route::get('/m/{memorial}/edit', 'edit')->name('memorials.edit');
+});
+
 Route::post('/logout', [OtpLoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
 // Admin pages: signed in, and made admin from the server (`php artisan otitbd:admin`).

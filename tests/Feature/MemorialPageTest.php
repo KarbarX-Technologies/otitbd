@@ -3,7 +3,9 @@
 use App\Enums\DatePrecision;
 use App\Models\Memorial;
 use App\Models\Union;
+use App\Models\User;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\withSession;
 
@@ -42,6 +44,26 @@ describe('who may open a page', function () {
 
     it('shows a living person who consented', function () {
         get(route('memorials.show', Memorial::factory()->living(consented: true)->create()))->assertOk();
+    });
+
+    it('shows a family-only or link-only page to its owner, and to no other signed-in person', function () {
+        $owner = User::factory()->create();
+        $family = Memorial::factory()->familyOnly()->create(['owner_id' => $owner->id]);
+        $link = Memorial::factory()->linkOnly()->create(['owner_id' => $owner->id]);
+
+        actingAs(User::factory()->create());
+        get(route('memorials.show', $family))->assertNotFound();
+        get(route('memorials.show', $link))->assertNotFound();
+
+        actingAs($owner);
+        get(route('memorials.show', $family))->assertOk()->assertSee(route('memorials.edit', $family));
+        get(route('memorials.show', $link))->assertOk();
+    });
+
+    it('shows the edit link to the owner only', function () {
+        $memorial = Memorial::factory()->create(['owner_id' => User::factory()->create()->id]);
+
+        get(route('memorials.show', $memorial))->assertOk()->assertDontSee(route('memorials.edit', $memorial));
     });
 
     it('does not put the secret key on a public page', function () {

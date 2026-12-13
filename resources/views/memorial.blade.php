@@ -21,6 +21,13 @@
         <div class="flex w-full max-w-280 min-w-0 flex-col gap-10 md:grid md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-x-18 md:gap-y-6">
             {{-- Portrait, name, years, place, sharing --}}
             <div class="flex flex-col gap-5 md:col-start-1 md:row-start-1 md:gap-6">
+                @if (session('status'))
+                    <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
+                @endif
+                @can('update', $memorial)
+                    <a href="{{ route('memorials.edit', $memorial) }}"
+                        class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('editor.edit') }}</a>
+                @endcan
                 <x-portrait-placeholder class="w-72.5 self-center rounded-[20px] shadow-raised md:w-full md:self-start md:rounded-panel" />
 
                 <div class="flex flex-col items-center gap-1 text-center md:items-start md:text-left">

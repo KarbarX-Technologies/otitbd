@@ -31,4 +31,19 @@ class MemorialController extends Controller
                 : route('memorials.show', $memorial),
         ]);
     }
+
+    public function create(): View
+    {
+        return view('memorial-editor', ['memorial' => null]);
+    }
+
+    /** Only the owner may edit; anyone else is told the page does not exist, as on show(). */
+    public function edit(Memorial $memorial): View
+    {
+        if (Gate::denies('update', $memorial)) {
+            abort(404);
+        }
+
+        return view('memorial-editor', ['memorial' => $memorial]);
+    }
 }
