@@ -14,3 +14,6 @@ Schedule::command('model:prune', ['--model' => [OtpCode::class]])->daily();
 
 // The phone number on an SMS record is forgotten after 90 days; the cost stays for the ledger.
 Schedule::command('otitbd:forget-sms-phones')->daily();
+
+// Repeating bills (server, domain...) are added to the public cost ledger on their due date.
+Schedule::command('otitbd:add-recurring-costs')->daily();

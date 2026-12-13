@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount_paisa
  * @property Carbon $spent_on
  * @property string|null $note
+ * @property int|null $recurring_cost_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -24,7 +25,7 @@ class Cost extends Model
     /** @use HasFactory<CostFactory> */
     use HasFactory;
 
-    protected $fillable = ['category', 'amount_paisa', 'spent_on', 'note'];
+    protected $fillable = ['category', 'amount_paisa', 'spent_on', 'note', 'recurring_cost_id'];
 
     protected function casts(): array
     {

@@ -58,6 +58,9 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::delete('/memorials/{memorial}', [Admin\MemorialController::class, 'destroy'])->name('memorials.destroy');
     Route::get('/costs', [Admin\CostController::class, 'index'])->name('costs.index');
     Route::get('/costs/create', [Admin\CostController::class, 'create'])->name('costs.create');
+    Route::get('/costs/recurring/create', [Admin\CostController::class, 'createRecurring'])->name('costs.recurring.create');
+    Route::get('/costs/recurring/{recurringCost}/edit', [Admin\CostController::class, 'editRecurring'])->name('costs.recurring.edit');
+    Route::delete('/costs/recurring/{recurringCost}', [Admin\CostController::class, 'destroyRecurring'])->name('costs.recurring.destroy');
     Route::get('/costs/{cost}/edit', [Admin\CostController::class, 'edit'])->name('costs.edit');
     Route::delete('/costs/{cost}', [Admin\CostController::class, 'destroy'])->name('costs.destroy');
     Route::get('/otp', Admin\OtpLogController::class)->name('otp');

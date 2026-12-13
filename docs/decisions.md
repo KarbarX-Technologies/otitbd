@@ -116,6 +116,11 @@ the owner answers it; then move it to Decided with the date.
   own page yet; they ask us. A page made without consent is taken out of
   public view quickly on request. The owner accepts the text without a
   legal review for now.
+- Repeating bills (2026-12-14): server, domain and other monthly or yearly
+  bills are entered once and added to the ledger by a daily job on each due
+  date (day 1 to 28). A new amount (for example after a RAM upgrade) applies
+  from the next bill; past entries stay. Rates such as per SMS and per GB go
+  in `.env`. Storage used is measured once media uploads exist.
 
 ## OPEN (owner to answer)
 
