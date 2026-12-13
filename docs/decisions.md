@@ -112,3 +112,11 @@ the owner answers it; then move it to Decided with the date.
 5. **Yearly reminders** (requested 2026-12-09). Channel (SMS, whose cost goes
    in the public cost ledger; email; push), opt-in per family member, sent on
    the day or the day before, the Bangla text, and how to stop them.
+6. **Prepare my own page while alive** (requested 2026-12-13). A living
+   person writes their own story and adds photos and videos; after they die
+   the family makes the page public. To decide: how the owner names heirs
+   (by phone); who may mark the death and how it is checked (one heir is
+   not safe: a false report would expose a living person; two heirs, or an
+   admin with a death certificate?); whether the owner may share the page by
+   link or make it public on their own consent while alive. Needs media
+   uploads first.
