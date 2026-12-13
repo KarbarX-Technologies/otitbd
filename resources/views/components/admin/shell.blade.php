@@ -8,6 +8,7 @@
         'admin.otp' => 'admin.nav.otp',
         'admin.sms-log' => 'admin.nav.sms_log',
         'admin.integrations' => 'admin.nav.integrations',
+        'admin.backups' => 'admin.nav.backups',
         'admin.settings' => 'admin.nav.settings',
     ];
 @endphp

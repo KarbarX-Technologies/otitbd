@@ -66,5 +66,6 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/otp', Admin\OtpLogController::class)->name('otp');
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
     Route::view('/integrations', 'admin.integrations')->name('integrations');
+    Route::view('/backups', 'admin.backups')->name('backups');
     Route::view('/settings', 'admin.settings')->name('settings');
 });
