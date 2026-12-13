@@ -201,7 +201,7 @@ describe('signing in', function () {
     it('signs out', function () {
         actingAs(User::factory()->create());
 
-        get(route('home'))->assertSee('লগ আউট');
+        get(route('my.memorials'))->assertSee('লগ আউট');
         post(route('logout'))->assertRedirect(route('home'));
         assertGuest();
     });

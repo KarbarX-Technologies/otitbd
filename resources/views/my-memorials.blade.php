@@ -1,0 +1,42 @@
+<x-layouts.app :title="__('editor.mine')" :noindex="true">
+    <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
+        <div class="flex w-full max-w-190 min-w-0 flex-col gap-6">
+            <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                <div class="flex flex-col gap-2">
+                    <h1 class="font-serif text-[28px] leading-normal font-medium text-ink md:text-4xl">{{ __('editor.mine') }}</h1>
+                    <p class="max-w-[60ch] leading-[1.7]">{{ __('editor.mine_intro') }}</p>
+                </div>
+                <a href="{{ route('memorials.create') }}"
+                    class="inline-flex min-h-12 shrink-0 items-center justify-center rounded-button bg-sage px-6 text-ui font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('editor.new') }}</a>
+            </div>
+
+            @if ($memorials->isEmpty())
+                <p class="rounded-card border border-line bg-surface p-5 leading-[1.7]">{{ __('editor.mine_empty') }}</p>
+            @else
+                <ul class="flex flex-col divide-y divide-line border-y border-line">
+                    @foreach ($memorials as $memorial)
+                        <li class="flex flex-col gap-2 py-4 md:flex-row md:items-center md:justify-between md:gap-6">
+                            <div class="flex min-w-0 flex-col gap-0.5">
+                                <span class="font-serif text-lg font-medium text-ink">{{ $memorial->name }}</span>
+                                <span class="flex flex-wrap items-center gap-x-3 text-meta text-muted">
+                                    <x-life-years :memorial="$memorial" />
+                                    <span>{{ __('admin.memorial.visibility_short.'.$memorial->visibility->value) }}</span>
+                                </span>
+                            </div>
+                            <div class="flex shrink-0 gap-5">
+                                <a href="{{ route('memorials.show', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
+                                <a href="{{ route('memorials.edit', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.edit_short') }}</a>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+                <x-admin.pager :paginator="$memorials" />
+            @endif
+
+            <form method="POST" action="{{ route('logout') }}" class="border-t border-line pt-6">
+                @csrf
+                <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-sage-mid px-5.5 text-meta font-medium hover:border-sage">{{ __('auth.logout') }}</button>
+            </form>
+        </div>
+    </div>
+</x-layouts.app>

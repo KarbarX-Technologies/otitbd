@@ -21,10 +21,7 @@
                 <a href="{{ route('admin.dashboard') }}" class="hidden min-h-11 items-center px-1 text-meta font-medium whitespace-nowrap md:inline-flex">{{ __('admin.title') }}</a>
             @endcan
             @auth
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('auth.logout') }}</button>
-                </form>
+                <a href="{{ route('my.memorials') }}" class="inline-flex min-h-11 items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('editor.mine') }}</a>
             @else
                 <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('site.login') }}</a>
             @endauth

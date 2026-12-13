@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MemorialController;
+use App\Http\Controllers\MyMemorialsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -36,9 +37,10 @@ Route::middleware('guest')->controller(OtpLoginController::class)->group(functio
     Route::post('/login/code', 'verify')->middleware('throttle:10,1')->name('login.verify');
 });
 // A family member makes and edits their own pages.
-Route::middleware('auth')->controller(MemorialController::class)->group(function () {
-    Route::get('/memorials/create', 'create')->name('memorials.create');
-    Route::get('/m/{memorial}/edit', 'edit')->name('memorials.edit');
+Route::middleware('auth')->group(function () {
+    Route::get('/my/memorials', MyMemorialsController::class)->name('my.memorials');
+    Route::get('/memorials/create', [MemorialController::class, 'create'])->name('memorials.create');
+    Route::get('/m/{memorial}/edit', [MemorialController::class, 'edit'])->name('memorials.edit');
 });
 
 Route::post('/logout', [OtpLoginController::class, 'destroy'])->middleware('auth')->name('logout');

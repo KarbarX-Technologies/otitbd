@@ -9,4 +9,10 @@ return [
     'saved' => 'The page was saved.',
     'edit' => 'Edit this page',
     'consent_needed' => 'A living person\'s page cannot be public without their consent. Choose family only or link.',
+    'mine' => 'My pages',
+    'mine_intro' => 'The pages you look after. Family-only and link pages cannot be found by others.',
+    'mine_empty' => 'You have no pages yet.',
+    'new' => 'New memorial',
+    'view' => 'View',
+    'edit_short' => 'Edit',
 ];
