@@ -1,2 +1,15 @@
 *
 !.gitignore
+# AI tools: local config and output, not committed
+.claude/
+.impeccable/
+.ai/
+.cursor/
+.codex/
+.gemini/
+.windsurf/
+.scratch/
+design-system/
+graphify-out/
+*.skill
+ROADMAP*.md
