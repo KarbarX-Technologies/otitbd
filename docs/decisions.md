@@ -111,6 +111,12 @@ the owner answers it; then move it to Decided with the date.
 - The About page says a way to prepare your own page while alive is being
   built. Its details stay OPEN (item 6).
 
+- Privacy page (2026-12-14): SMS records lose their phone number after 90
+  days (reason and cost stay for the ledger). Families cannot delete their
+  own page yet; they ask us. A page made without consent is taken out of
+  public view quickly on request. The owner accepts the text without a
+  legal review for now.
+
 ## OPEN (owner to answer)
 
 1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never

@@ -27,7 +27,7 @@ Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorial
 Route::get('/districts', DistrictController::class)->name('districts.index');
 Route::view('/about', 'about')->name('about');
 Route::get('/ledger', LedgerController::class)->name('ledger');
-Route::view('/privacy', 'coming-soon')->name('privacy');
+Route::view('/privacy', 'privacy')->name('privacy');
 Route::view('/contact', 'coming-soon')->name('contact');
 Route::view('/contribute', 'coming-soon')->name('contribute');
 
