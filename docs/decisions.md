@@ -127,7 +127,7 @@ the owner answers it; then move it to Decided with the date.
   page that was never public never exposes its file names. Originals are not
   kept: photos become WebP (1600px and 480px, EXIF and location removed),
   videos 720p MP4. Limits are set on the admin panel (defaults: photo 20 MB,
-  video 300 MB and 10 minutes, 300 photos and 20 videos per page). Each item
+  video 1000 MB and 30 minutes, 300 photos and 20 videos per page). Each item
   may have a short public caption. Only the page owner uploads for now.
   `league/flysystem-aws-s3-v3` is approved for the switch to R2.
 - Integrations (2026-12-14): like Guptodhan, settings and credentials are

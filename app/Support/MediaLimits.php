@@ -17,8 +17,8 @@ class MediaLimits
      */
     public const FIELDS = [
         'photo_max_mb' => ['default' => 20, 'min' => 1, 'max' => 50],
-        'video_max_mb' => ['default' => 300, 'min' => 1, 'max' => 2000],
-        'video_max_minutes' => ['default' => 10, 'min' => 1, 'max' => 60],
+        'video_max_mb' => ['default' => 1000, 'min' => 1, 'max' => 2000],
+        'video_max_minutes' => ['default' => 30, 'min' => 1, 'max' => 60],
         'photos_per_page' => ['default' => 300, 'min' => 1, 'max' => 2000],
         'videos_per_page' => ['default' => 20, 'min' => 1, 'max' => 500],
     ];

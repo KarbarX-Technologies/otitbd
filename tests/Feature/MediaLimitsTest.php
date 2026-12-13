@@ -16,13 +16,13 @@ function signInAsSettingsAdmin(): void
 it('uses the defaults until an admin changes them', function () {
     expect(MediaLimits::all())->toBe([
         'photo_max_mb' => 20,
-        'video_max_mb' => 300,
-        'video_max_minutes' => 10,
+        'video_max_mb' => 1000,
+        'video_max_minutes' => 30,
         'photos_per_page' => 300,
         'videos_per_page' => 20,
     ])
         ->and(MediaLimits::photoMaxBytes())->toBe(20 * 1024 * 1024)
-        ->and(MediaLimits::videoMaxSeconds())->toBe(600);
+        ->and(MediaLimits::videoMaxSeconds())->toBe(1800);
 });
 
 it('lets an admin change a limit, typed in Bengali digits, with effect at once', function () {
