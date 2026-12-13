@@ -4,6 +4,7 @@
         'admin.dashboard' => 'admin.nav.dashboard',
         'admin.users.index' => 'admin.nav.users',
         'admin.memorials.*' => 'admin.nav.memorials',
+        'admin.costs.*' => 'admin.nav.costs',
         'admin.otp' => 'admin.nav.otp',
         'admin.sms-log' => 'admin.nav.sms_log',
     ];

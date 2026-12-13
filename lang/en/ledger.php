@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'title' => 'Cost ledger',
+    'intro' => 'OtitBD is non-profit. Every taka it costs to keep the memorial pages running is written here for everyone to see.',
+    'year_total' => 'Total cost in :year',
+    'all_time_total' => 'Total cost since the start',
+    'per_memorial' => 'Cost per memorial page (:year)',
+    'per_memorial_note' => 'This year\'s cost ÷ :count pages',
+    'per_memorial_none' => 'There are no memorial pages yet.',
+    'taka' => '৳:amount',
+    'by_category' => 'Cost by category',
+    'col_category' => 'Category',
+    'col_year' => ':year',
+    'col_all' => 'Since the start',
+    'col_total' => 'Total',
+    'col_date' => 'Date',
+    'col_amount' => 'Amount',
+    'col_note' => 'Details',
+    'category' => [
+        'storage' => 'Photo and video storage',
+        'server' => 'Server',
+        'domain' => 'Domain',
+        'sms' => 'SMS',
+        'payment_fees' => 'Payment fees',
+        'other' => 'Other',
+    ],
+    'sms_note' => 'SMS cost is added automatically from every message sent.',
+    'entries' => 'Every cost',
+    'empty' => 'No costs have been recorded yet.',
+];

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MemorialController;
 use App\Http\Controllers\MyMemorialsController;
@@ -24,7 +25,7 @@ Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
 Route::view('/districts', 'coming-soon')->name('districts.index');
 Route::view('/about', 'coming-soon')->name('about');
-Route::view('/ledger', 'coming-soon')->name('ledger');
+Route::get('/ledger', LedgerController::class)->name('ledger');
 Route::view('/privacy', 'coming-soon')->name('privacy');
 Route::view('/contact', 'coming-soon')->name('contact');
 Route::view('/contribute', 'coming-soon')->name('contribute');
@@ -54,6 +55,10 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/memorials/create', [Admin\MemorialController::class, 'create'])->name('memorials.create');
     Route::get('/memorials/{memorial}/edit', [Admin\MemorialController::class, 'edit'])->name('memorials.edit');
     Route::delete('/memorials/{memorial}', [Admin\MemorialController::class, 'destroy'])->name('memorials.destroy');
+    Route::get('/costs', [Admin\CostController::class, 'index'])->name('costs.index');
+    Route::get('/costs/create', [Admin\CostController::class, 'create'])->name('costs.create');
+    Route::get('/costs/{cost}/edit', [Admin\CostController::class, 'edit'])->name('costs.edit');
+    Route::delete('/costs/{cost}', [Admin\CostController::class, 'destroy'])->name('costs.destroy');
     Route::get('/otp', Admin\OtpLogController::class)->name('otp');
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
 });
