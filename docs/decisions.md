@@ -130,6 +130,13 @@ the owner answers it; then move it to Decided with the date.
   video 300 MB and 10 minutes, 300 photos and 20 videos per page). Each item
   may have a short public caption. Only the page owner uploads for now.
   `league/flysystem-aws-s3-v3` is approved for the switch to R2.
+- Integrations (2026-12-14): like Guptodhan, settings and credentials are
+  entered on the admin panel (ইন্টিগ্রেশন), secrets encrypted with the app key
+  and never shown back; not in `.env`. SMS through `xenon/laravelbdsms`
+  (approved), sent by a queued job; the cost per SMS (paisa) is counted only
+  when the gateway accepts; a daily cap stops bots running up the bill. The
+  gateway's full answer is not stored (it can hold the phone number). R2 keys
+  will be entered the same way.
 
 ## OPEN (owner to answer)
 

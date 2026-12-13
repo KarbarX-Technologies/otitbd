@@ -22,7 +22,12 @@
                     <td class="whitespace-nowrap">@digits($message->created_at?->timezone($tz)->format('Y-m-d H:i') ?? '')</td>
                     <td class="whitespace-nowrap text-ink">@if ($message->phone !== null) @digits(Phone::local($message->phone)) @else <span class="text-muted">{{ __('admin.phone_forgotten') }}</span> @endif</td>
                     <td class="whitespace-nowrap">{{ $label('sms_event', $message->event) }}</td>
-                    <td class="whitespace-nowrap">{{ $label('sms_status', $message->status) }}</td>
+                    <td>
+                        <span class="whitespace-nowrap">{{ $label('sms_status', $message->status) }}</span>
+                        @if ($message->error)
+                            <span class="block text-meta text-muted">{{ $message->error }}</span>
+                        @endif
+                    </td>
                     <td class="whitespace-nowrap">@digits(__('admin.taka', ['amount' => number_format($message->cost_paisa / 100, 2)]))</td>
                 </tr>
             @endforeach

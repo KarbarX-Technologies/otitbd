@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string $event
  * @property string $status
  * @property int $cost_paisa
+ * @property string|null $error
  * @property Carbon|null $created_at
  */
 class SmsMessage extends Model
