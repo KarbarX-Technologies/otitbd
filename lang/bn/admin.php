@@ -36,6 +36,7 @@ return [
         'owner' => 'মালিক',
         'actions' => 'কাজ',
     ],
+    'phone_forgotten' => '৯০ দিন পর মুছে ফেলা হয়েছে',
     'admin_badge' => 'অ্যাডমিন',
     'unnamed' => 'নাম নেই',
     'search_label' => 'মোবাইল নম্বর বা নাম দিয়ে খুঁজুন',

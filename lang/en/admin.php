@@ -36,6 +36,7 @@ return [
         'owner' => 'Owner',
         'actions' => 'Actions',
     ],
+    'phone_forgotten' => 'Removed after 90 days',
     'admin_badge' => 'Admin',
     'unnamed' => 'No name',
     'search_label' => 'Search by mobile number or name',
