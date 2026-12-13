@@ -7,6 +7,7 @@
         'admin.costs.*' => 'admin.nav.costs',
         'admin.otp' => 'admin.nav.otp',
         'admin.sms-log' => 'admin.nav.sms_log',
+        'admin.settings' => 'admin.nav.settings',
     ];
 @endphp
 <x-layouts.app :title="$title.' · '.__('admin.title')" :noindex="true">

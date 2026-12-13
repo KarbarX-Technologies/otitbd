@@ -9,6 +9,7 @@ return [
         'memorials' => 'Memorials',
         'otp' => 'OTP log',
         'sms_log' => 'SMS log',
+        'settings' => 'Settings',
         'costs' => 'Costs',
     ],
     'stats' => [
@@ -152,5 +153,19 @@ return [
         'delete' => 'Stop this repeating bill',
         'delete_confirm' => 'Stop this repeating bill? Costs it already added stay in the ledger.',
         'deleted' => 'The repeating bill was stopped. Its past costs stay in the ledger.',
+    ],
+    'settings' => [
+        'media_heading' => 'Photo and video limits',
+        'media_intro' => 'How large, and how many, photos and videos each memorial page may have. A change applies to new uploads at once; files already uploaded stay as they are.',
+        'field' => [
+            'photo_max_mb' => 'Largest photo (MB)',
+            'video_max_mb' => 'Largest video (MB)',
+            'video_max_minutes' => 'Longest video (minutes)',
+            'photos_per_page' => 'Most photos per page',
+            'videos_per_page' => 'Most videos per page',
+        ],
+        'range' => ':min to :max. Default :default.',
+        'out_of_range' => 'Enter a whole number from :min to :max.',
+        'saved' => 'Settings saved.',
     ],
 ];

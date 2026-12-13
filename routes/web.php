@@ -65,4 +65,5 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::delete('/costs/{cost}', [Admin\CostController::class, 'destroy'])->name('costs.destroy');
     Route::get('/otp', Admin\OtpLogController::class)->name('otp');
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
+    Route::view('/settings', 'admin.settings')->name('settings');
 });
