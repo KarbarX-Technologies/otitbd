@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Adds the বরেণ্য pages from database/data/notable_people.php. A page that already exists (by
- * slug) is left alone, so edits made on the admin panel are never overwritten.
+ * slug) gets the new field, story and sources only if nobody has edited it since it was seeded
+ * (updated_at still equals created_at), so edits made on the admin panel are never overwritten.
  * Run after AreaSeeder: php artisan db:seed --class=NotablePeopleSeeder
  */
 class NotablePeopleSeeder extends Seeder
@@ -22,7 +23,7 @@ class NotablePeopleSeeder extends Seeder
 
         DB::transaction(function () use ($people, $districts): void {
             foreach ($people as $person) {
-                Memorial::query()->firstOrCreate(['slug' => $person['slug']], [
+                $memorial = Memorial::query()->firstOrCreate(['slug' => $person['slug']], [
                     'name_bn' => $person['name_bn'],
                     'name_en' => $person['name_en'],
                     'notable_field' => $person['field'],
@@ -39,6 +40,17 @@ class NotablePeopleSeeder extends Seeder
                     'is_living' => false,
                     'owner_id' => null,
                 ]);
+
+                if (! $memorial->wasRecentlyCreated && $memorial->updated_at?->equalTo($memorial->created_at)) {
+                    /* Never edited since it was seeded: bring its text up to date, and keep it marked unedited. */
+                    $memorial->fill([
+                        'notable_field' => $person['field'],
+                        'story' => $person['story'],
+                        'sources' => $person['sources'],
+                    ]);
+                    $memorial->timestamps = false;
+                    $memorial->save();
+                }
             }
         });
     }

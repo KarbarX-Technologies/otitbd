@@ -15,6 +15,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\seed;
+use function Pest\Laravel\travel;
 
 describe('while the switch is off (the default)', function () {
     it('hides the বরেণ্য page, the home section and every notable page', function () {
@@ -172,10 +173,26 @@ describe('the first list', function () {
         expect(Memorial::query()->whereNotNull('notable_field')->count())->toBe($count)
             ->and(Memorial::query()->whereNotNull('owner_id')->count())->toBe(0);
 
-        Memorial::query()->where('slug', 'kazi-nazrul-islam')->update(['story' => 'অ্যাডমিনের লেখা']);
+        travel(1)->minutes();
+        Memorial::query()->where('slug', 'kazi-nazrul-islam')->first()?->update(['story' => 'অ্যাডমিনের লেখা']);
         seed(NotablePeopleSeeder::class);
 
         expect(Memorial::count())->toBe($count)
             ->and(Memorial::query()->where('slug', 'kazi-nazrul-islam')->value('story'))->toBe('অ্যাডমিনের লেখা');
+    });
+
+    it('brings the story of a page nobody has edited up to date, and keeps it unedited', function () {
+        seed(NotablePeopleSeeder::class);
+        $page = Memorial::query()->where('slug', 'munier-chowdhury')->firstOrFail();
+        $page->timestamps = false;
+        $page->update(['story' => 'পুরোনো লেখা']);
+
+        travel(1)->minutes();
+        seed(NotablePeopleSeeder::class);
+
+        $page = $page->fresh();
+        $seeded = collect(notablePeople())->firstWhere('slug', 'munier-chowdhury');
+        expect($page?->story)->toBe($seeded['story'])
+            ->and($page?->updated_at?->equalTo($page->created_at))->toBeTrue();
     });
 });
