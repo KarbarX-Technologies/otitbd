@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Memorial;
+use App\Notifications\MessageWaiting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -59,11 +60,19 @@ class MemorialMessageController extends Controller
 
         RateLimiter::hit($limit, 3600);
 
+        // The owner hears of the first waiting message only; more wait quietly until they look.
+        $wasNoneWaiting = $memorial->messages()->pending()->doesntExist();
+
         $memorial->messages()->create([
             'user_id' => $request->user()?->id,
             'author_name' => trim($fields['author_name']),
             'body' => trim($fields['body']),
         ]);
+
+        $owner = $memorial->owner;
+        if ($wasNoneWaiting && $owner !== null && $owner->email !== null && $owner->email_verified_at !== null) {
+            $owner->notify(new MessageWaiting($memorial));
+        }
 
         return redirect()->to($back)->with('message_sent', true);
     }

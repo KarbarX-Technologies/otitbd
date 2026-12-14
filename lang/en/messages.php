@@ -24,4 +24,8 @@ return [
     'remove' => 'Delete',
     'remove_confirm' => 'Delete this message? It cannot be brought back.',
     'waiting' => ':count message waiting|:count messages waiting',
+    'mail_waiting_subject' => 'A new message on :name\'s page',
+    'mail_waiting_line' => 'Someone left a message on :name\'s page. It appears on the page only after you approve it.',
+    'mail_waiting_button' => 'See the message',
+    'mail_waiting_once' => 'If more messages arrive before you look, we will not email you again.',
 ];

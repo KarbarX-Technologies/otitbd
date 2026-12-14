@@ -5,6 +5,8 @@ use App\Livewire\MessageModeration;
 use App\Models\Memorial;
 use App\Models\MemorialMessage;
 use App\Models\User;
+use App\Notifications\MessageWaiting;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -187,5 +189,61 @@ describe('a page with no owner', function () {
         Livewire::test(MessageModeration::class, ['memorial' => $memorial])->call('approve', $message->id);
 
         expect($message->fresh()?->approved_at)->not->toBeNull();
+    });
+});
+
+describe('the owner is told by email', function () {
+    beforeEach(fn () => Notification::fake());
+
+    it('emails the owner once, for the first waiting message, without its words', function () {
+        $owner = User::factory()->create(['email' => 'family@example.com', 'email_verified_at' => now()]);
+        $memorial = Memorial::factory()->for($owner, 'owner')->create();
+
+        leaveMessage($memorial);
+
+        Notification::assertSentTo($owner, MessageWaiting::class, function (MessageWaiting $notification) use ($owner, $memorial) {
+            $mail = $notification->toMail($owner);
+            $text = $mail->subject.' '.implode(' ', $mail->introLines);
+
+            return $notification->memorial->is($memorial)
+                && $mail->actionUrl === route('memorials.edit', $memorial)
+                && ! str_contains($text, 'আপনার কথা সবসময় মনে পড়ে।');
+        });
+        Notification::assertSentToTimes($owner, MessageWaiting::class, 1);
+    });
+
+    it('sends nothing more while a message is still waiting', function () {
+        $owner = User::factory()->create(['email' => 'family@example.com', 'email_verified_at' => now()]);
+        $memorial = Memorial::factory()->for($owner, 'owner')->create();
+        MemorialMessage::factory()->for($memorial)->create();
+
+        leaveMessage($memorial);
+
+        Notification::assertNothingSent();
+    });
+
+    it('emails again once the owner has dealt with every waiting message', function () {
+        $owner = User::factory()->create(['email' => 'family@example.com', 'email_verified_at' => now()]);
+        $memorial = Memorial::factory()->for($owner, 'owner')->create();
+        MemorialMessage::factory()->approved()->for($memorial)->create();
+
+        leaveMessage($memorial);
+
+        Notification::assertSentToTimes($owner, MessageWaiting::class, 1);
+    });
+
+    it('sends nothing when the owner has no confirmed email', function () {
+        $owner = User::factory()->create(['email' => 'family@example.com', 'email_verified_at' => null]);
+        $memorial = Memorial::factory()->for($owner, 'owner')->create();
+
+        leaveMessage($memorial);
+
+        Notification::assertNothingSent();
+    });
+
+    it('sends nothing when the page has no owner', function () {
+        leaveMessage(Memorial::factory()->create());
+
+        Notification::assertNothingSent();
     });
 });
