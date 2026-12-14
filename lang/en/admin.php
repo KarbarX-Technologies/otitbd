@@ -94,8 +94,10 @@ return [
         'visibility_options' => [
             'family' => 'Family only',
             'link' => 'Anyone with the secret link',
-            'public' => 'Everyone; shown in search and “Remembered today”',
+            'public' => 'Everyone; shown in search',
         ],
+        'show_on_anniversary' => 'Show in “Remembered today”',
+        'show_on_anniversary_hint' => 'The name appears on the home page on the birth and death days, only when the page is open to everyone and the full date is known.',
         'visibility_short' => ['public' => 'Everyone', 'family' => 'Family only', 'link' => 'Link'],
         'is_living' => 'This person is still alive',
         'living_consent' => 'They have agreed themselves to a public page',

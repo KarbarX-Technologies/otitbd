@@ -88,4 +88,9 @@
         </label>
     @endforeach
     @error('visibility') <p id="visibility-error" class="{{ $error }}">{{ $message }}</p> @enderror
+    <label class="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-ui text-ink">
+        <input type="checkbox" wire:model="showOnAnniversary" class="size-5 accent-sage" aria-describedby="anniversary-hint">
+        {{ __('admin.memorial.show_on_anniversary') }}
+    </label>
+    <p id="anniversary-hint" class="text-meta leading-[1.6] text-muted">{{ __('admin.memorial.show_on_anniversary_hint') }}</p>
 </fieldset>

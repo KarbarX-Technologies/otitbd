@@ -13,6 +13,7 @@ return [
     'boundary_credit' => 'উপজেলার সীমানা: BBS ও OCHA ROAP (CC BY 3.0 IGO)',
     'nonprofit' => 'OtitBD একটি অলাভজনক উদ্যোগ।',
     'place' => 'গ্রাম :village, :district',
+    'place_village' => 'গ্রাম :village',
     'coming_soon_title' => 'এই পাতাটি শীঘ্রই আসছে',
     'coming_soon_text' => 'আমরা যত্ন নিয়ে পাতাটি তৈরি করছি।',
     'back_home' => 'প্রথম পাতায় ফিরুন',

@@ -16,7 +16,13 @@
             ])>{{ __('home.'.$person['anniversary'].'_anniversary') }}</span>
         @endif
         <span @class(['font-serif leading-normal font-medium text-ink', 'text-[19px] md:text-[21px]' => $isTile, 'text-lg md:text-xl' => ! $isTile])>{{ $person['name'] }}</span>
-        <span class="text-meta leading-[1.6] text-muted">{{ __('site.place', ['village' => $person['village'], 'district' => $person['district']]) }}</span>
-        <span @class(['leading-[1.6] tracking-[0.02em]', 'text-ui' => $isTile, 'text-base' => ! $isTile])>@digits($person['born'].' – '.$person['died'])</span>
+        @if ($person['village'] && $person['district'])
+            <span class="text-meta leading-[1.6] text-muted">{{ __('site.place', ['village' => $person['village'], 'district' => $person['district']]) }}</span>
+        @elseif ($person['village'] || $person['district'])
+            <span class="text-meta leading-[1.6] text-muted">{{ $person['village'] ? __('site.place_village', ['village' => $person['village']]) : $person['district'] }}</span>
+        @endif
+        @if ($person['born'] || $person['died'])
+            <span @class(['leading-[1.6] tracking-[0.02em]', 'text-ui' => $isTile, 'text-base' => ! $isTile])>@digits(implode(' – ', array_filter([$person['born'], $person['died']])))</span>
+        @endif
     </span>
 </a>

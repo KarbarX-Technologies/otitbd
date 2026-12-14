@@ -39,6 +39,7 @@ use Illuminate\Support\Str;
  * @property string|null $story
  * @property int|null $funded_until
  * @property Visibility $visibility
+ * @property bool $show_on_anniversary
  * @property string $link_token
  * @property bool $is_living
  * @property Carbon|null $living_consent_at
@@ -50,6 +51,9 @@ class Memorial extends Model
 {
     /** @use HasFactory<MemorialFactory> */
     use HasFactory;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['show_on_anniversary' => false];
 
     protected static function booted(): void
     {
@@ -179,6 +183,7 @@ class Memorial extends Model
             'death_date' => 'date',
             'death_precision' => DatePrecision::class,
             'visibility' => Visibility::class,
+            'show_on_anniversary' => 'boolean',
             'is_living' => 'boolean',
             'living_consent_at' => 'datetime',
             'funded_until' => 'integer',

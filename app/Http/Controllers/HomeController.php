@@ -2,33 +2,56 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DatePrecision;
 use App\Models\District;
+use App\Models\Memorial;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
- * Home page. Uses sample data until memorial models exist (see docs/decisions.md).
+ * Home page: today's anniversaries ("আজ স্মরণে") and the newest pages, both only from pages
+ * anyone may find.
  */
 class HomeController extends Controller
 {
     public function __invoke(): View
     {
+        $today = now(config('app.display_timezone'));
+
         return view('home', [
-            'today' => [
-                $this->person('rahima-khatun-1948', 'রহিমা খাতুন', 'শিমুলতলী', 'বরিশাল', 1948, 2019, 'death'),
-                $this->person('nurul-islam-talukdar-1936', 'নুরুল ইসলাম তালুকদার', 'কদমডাঙ্গা', 'কুমিল্লা', 1936, 2011, 'birth'),
-                $this->person('sudhir-chandra-das-1952', 'সুধীর চন্দ্র দাস', 'হিজলডাঙ্গা', 'নেত্রকোনা', 1952, 2020, 'death'),
-                $this->person('jahanara-begum-1961', 'জাহানারা বেগম', 'বকুলপুর', 'রংপুর', 1961, 2022, 'birth'),
-            ],
-            'recent' => [
-                $this->person('abdul-motin-sardar-1941', 'আবদুল মতিন সরদার', 'তালপুকুরিয়া', 'যশোর', 1941, 2018),
-                $this->person('saleha-banu-1955', 'সালেহা বানু', 'শালুকদিঘি', 'সিলেট', 1955, 2023),
-                $this->person('haripada-mondal-1939', 'হরিপদ মণ্ডল', 'কাশফুলি', 'পাবনা', 1939, 2015),
-                $this->person('anowara-khatun-1964', 'আনোয়ারা খাতুন', 'দোয়েলডাঙ্গা', 'ময়মনসিংহ', 1964, 2021),
-                $this->person('shafiqur-rahman-khan-1958', 'শফিকুর রহমান খান', 'নীলকমলপুর', 'ফরিদপুর', 1958, 2024),
-                $this->person('maya-rani-barua-1947', 'মায়া রানী বড়ুয়া', 'চন্দনবাড়ি', 'চট্টগ্রাম', 1947, 2017),
-            ],
+            'today' => $this->rememberedToday($today),
+            'recent' => Memorial::query()->publiclyListed()->with('district')->latest()->limit(6)->get()
+                ->map(fn (Memorial $memorial): array => $this->person($memorial))->all(),
             'districts' => $this->featuredDistricts(),
         ]);
+    }
+
+    /**
+     * Public pages whose family chose "আজ স্মরণে", born or died on this day and month.
+     * Only dates known to the day count. In a year without 29 February, the 28th shows those too.
+     *
+     * @return list<array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string}>
+     */
+    private function rememberedToday(Carbon $today): array
+    {
+        $days = $today->month === 2 && $today->day === 28 && ! $today->isLeapYear() ? [28, 29] : [$today->day];
+
+        $onThisDay = fn (string $column): \Closure => fn (Builder $query) => $query
+            ->where($column.'_precision', DatePrecision::Day)
+            ->whereMonth($column.'_date', $today->month)
+            ->where(fn (Builder $query) => collect($days)->each(fn (int $day) => $query->orWhereDay($column.'_date', $day)));
+
+        return Memorial::query()->publiclyListed()
+            ->where('show_on_anniversary', true)
+            ->where(fn (Builder $query) => $query->where($onThisDay('birth'))->orWhere($onThisDay('death')))
+            ->with('district')->orderBy('name_bn')->limit(8)->get()
+            ->map(function (Memorial $memorial) use ($today, $days): array {
+                $diedToday = $memorial->death_precision === DatePrecision::Day && $memorial->death_date !== null
+                    && $memorial->death_date->month === $today->month && in_array($memorial->death_date->day, $days, true);
+
+                return $this->person($memorial, $diedToday ? 'death' : 'birth');
+            })->all();
     }
 
     /**
@@ -45,10 +68,20 @@ class HomeController extends Controller
     }
 
     /**
-     * @return array{slug: string, name: string, village: string, district: string, born: int, died: int, anniversary: ?string}
+     * What a person card shows.
+     *
+     * @return array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string}
      */
-    private function person(string $slug, string $name, string $village, string $district, int $born, int $died, ?string $anniversary = null): array
+    private function person(Memorial $memorial, ?string $anniversary = null): array
     {
-        return compact('slug', 'name', 'village', 'district', 'born', 'died', 'anniversary');
+        return [
+            'slug' => $memorial->slug,
+            'name' => $memorial->name,
+            'village' => $memorial->village,
+            'district' => $memorial->district?->name,
+            'born' => $memorial->birth_year,
+            'died' => $memorial->death_year,
+            'anniversary' => $anniversary,
+        ];
     }
 }

@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The fields of a memorial page that both the admin form and the family form edit:
- * names, dates, place, story and visibility. Each form adds its own fields and its own
+ * names, dates, place, story, visibility and the "আজ স্মরণে" choice. Each form adds its own fields and its own
  * permission check; who may change what stays in the form that uses this.
  */
 trait MemorialFields
@@ -45,6 +45,8 @@ trait MemorialFields
 
     public string $visibility = 'family';
 
+    public bool $showOnAnniversary = false;
+
     public function updatedDistrict(): void
     {
         $this->upazila = null;
@@ -66,6 +68,7 @@ trait MemorialFields
         $this->village = (string) $memorial->village;
         $this->story = (string) $memorial->story;
         $this->visibility = $memorial->visibility->value;
+        $this->showOnAnniversary = $memorial->show_on_anniversary;
     }
 
     /**
@@ -86,6 +89,7 @@ trait MemorialFields
             'village' => ['nullable', 'string', 'max:120'],
             'story' => ['nullable', 'string', 'max:20000'],
             'visibility' => ['required', Rule::enum(Visibility::class)],
+            'showOnAnniversary' => ['boolean'],
             ...$extraRules,
         ], [
             'nameBn.required' => __('admin.memorial.name_required'),
@@ -115,6 +119,7 @@ trait MemorialFields
             'village' => filled($this->village) ? trim($this->village) : null,
             'story' => filled($this->story) ? trim($this->story) : null,
             'visibility' => $this->visibility,
+            'show_on_anniversary' => $this->showOnAnniversary,
         ];
     }
 

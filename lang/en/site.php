@@ -13,6 +13,7 @@ return [
     'boundary_credit' => 'Upazila borders: BBS and OCHA ROAP (CC BY 3.0 IGO)',
     'nonprofit' => 'OtitBD is a non-profit project.',
     'place' => 'Village :village, :district',
+    'place_village' => 'Village :village',
     'coming_soon_title' => 'This page is coming soon',
     'coming_soon_text' => 'We are building this page with care.',
     'back_home' => 'Back to the home page',

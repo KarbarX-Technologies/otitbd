@@ -119,3 +119,22 @@ describe('editing', function () {
         expect($memorial->fresh()?->visibility)->toBe(Visibility::Family);
     });
 });
+
+describe('"আজ স্মরণে"', function () {
+    it('is off for a new page and is turned on or off by the owner', function () {
+        $owner = User::factory()->create();
+        actingAs($owner);
+
+        Livewire::test(MemorialEditor::class)
+            ->set('nameBn', 'আব্দুল করিম')
+            ->call('save')->assertHasNoErrors();
+        $memorial = Memorial::sole();
+        expect($memorial->show_on_anniversary)->toBeFalse();
+
+        Livewire::test(MemorialEditor::class, ['memorial' => $memorial])
+            ->assertSet('showOnAnniversary', false)
+            ->set('showOnAnniversary', true)
+            ->call('save')->assertHasNoErrors();
+        expect($memorial->fresh()?->show_on_anniversary)->toBeTrue();
+    });
+});
