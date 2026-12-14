@@ -233,6 +233,16 @@ class Memorial extends Model
     }
 
     /**
+     * Visitors' messages, newest first; only approved() ones may be shown.
+     *
+     * @return HasMany<MemorialMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(MemorialMessage::class)->latest('id');
+    }
+
+    /**
      * The portrait: the first ready photo in the owner's order; null shows the placeholder.
      *
      * @return HasOne<Media, $this>

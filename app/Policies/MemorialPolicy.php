@@ -13,6 +13,8 @@ use App\Models\User;
  * - public: anyone, unless it is a living person who has not consented.
  * - link: anyone holding the secret key from the family's link.
  * - family: family members only. Only the owner for now; more family members come later.
+ *
+ * Visitors' messages are approved by the owner; on a page with no owner (বরেণ্য), by an admin.
  */
 class MemorialPolicy
 {
@@ -38,6 +40,12 @@ class MemorialPolicy
     public function update(User $user, Memorial $memorial): bool
     {
         return $this->owns($user, $memorial);
+    }
+
+    /** Approve or delete visitors' messages: the family decides what is shown on their page. */
+    public function moderate(User $user, Memorial $memorial): bool
+    {
+        return $memorial->owner_id === null ? $user->is_admin === true : $this->owns($user, $memorial);
     }
 
     private function owns(?User $user, Memorial $memorial): bool

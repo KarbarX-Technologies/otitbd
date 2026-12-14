@@ -12,6 +12,7 @@
 
             @if ($memorial)
                 <livewire:media-manager :memorial="$memorial" />
+                <livewire:message-moderation :memorial="$memorial" />
             @endif
         </div>
     </div>

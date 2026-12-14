@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'heading' => 'Words in remembrance',
+    'empty' => 'Nobody has written yet.',
+    'form_heading' => 'Write a memory or a few words',
+    'name' => 'Your name',
+    'body' => 'Your words',
+    'website' => 'Website (leave empty)',
+    'wait_note' => 'Your words appear on this page once the family has approved them.',
+    'send' => 'Send',
+    'sent' => 'Thank you. Your words will appear here once the family approves them.',
+    'name_required' => 'Please write your name.',
+    'name_long' => 'Please keep your name within 80 characters.',
+    'body_required' => 'Please write a few words.',
+    'body_long' => 'Please keep it within 1000 characters.',
+    'too_many' => 'Many messages were sent in a short time. Please try again a little later.',
+    'moderation_heading' => 'Messages from visitors',
+    'moderation_intro' => 'No message appears on the page until you approve it. Delete any you do not want to keep.',
+    'pending_heading' => 'Waiting for approval (:count)',
+    'pending_empty' => 'No messages are waiting.',
+    'approved_heading' => 'Shown on the page (:count)',
+    'approve' => 'Approve',
+    'remove' => 'Delete',
+    'remove_confirm' => 'Delete this message? It cannot be brought back.',
+    'waiting' => ':count message waiting|:count messages waiting',
+];

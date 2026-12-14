@@ -13,6 +13,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MemorialController;
+use App\Http\Controllers\MemorialMessageController;
 use App\Http\Controllers\MyMemorialsController;
 use App\Http\Controllers\NotableController;
 use App\Http\Controllers\SearchController;
@@ -31,6 +32,8 @@ Route::get('/locale/{locale}', LocaleController::class)
 */
 Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
+// A visitor's message; shown only after the family approves it.
+Route::post('/m/{memorial}/messages', [MemorialMessageController::class, 'store'])->middleware('throttle:30,1')->name('memorials.messages.store');
 Route::get('/districts', DistrictController::class)->name('districts.index');
 Route::get('/borenno', NotableController::class)->name('notable.index');
 Route::view('/about', 'about')->name('about');

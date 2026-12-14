@@ -82,9 +82,8 @@
                 </div>
             </div>
 
-            {{-- Story, photos and videos (messages and family come in later tasks) --}}
-            @if ($paragraphs !== [] || $media->isNotEmpty() || $memorial->sources || $circle['groups'] || $circle['links'])
-                <div class="flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
+            {{-- Story, photos and videos, বরেণ্য circle and sources, then visitors' messages --}}
+            <div class="flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
                     @if ($paragraphs !== [])
                         <section aria-labelledby="story-heading" class="flex flex-col gap-3.5">
                             <h2 id="story-heading" class="text-2xl md:text-3xl">{{ __('memorial.story') }}</h2>
@@ -179,8 +178,9 @@
                             </ol>
                         </section>
                     @endif
+
+                    @include('memorial.messages')
                 </div>
-            @endif
 
             {{-- Funded until, and the contribute option every page carries --}}
             <aside class="flex flex-col gap-2.5 rounded-card bg-sage-tint p-5 md:col-start-1 md:row-start-2">

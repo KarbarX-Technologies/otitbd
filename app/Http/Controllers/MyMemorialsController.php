@@ -13,6 +13,7 @@ class MyMemorialsController extends Controller
     {
         $memorials = Memorial::query()
             ->whereBelongsTo($request->user(), 'owner')
+            ->withCount(['messages as pending_messages_count' => fn ($query) => $query->whereNull('approved_at')])
             ->latest('id')
             ->simplePaginate(50);
 

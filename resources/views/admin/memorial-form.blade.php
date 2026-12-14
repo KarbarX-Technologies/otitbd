@@ -1,6 +1,11 @@
 <x-admin.shell :title="$memorial ? __('admin.memorial.edit_title') : __('admin.memorial.new')">
     <livewire:admin.memorial-form :memorial="$memorial" />
 
+    {{-- A page nobody looks after (বরেণ্য): an admin approves its visitors' messages. --}}
+    @if ($memorial && $memorial->owner_id === null)
+        <div class="mt-8"><livewire:message-moderation :memorial="$memorial" /></div>
+    @endif
+
     @if ($memorial)
         <form method="POST" action="{{ route('admin.memorials.destroy', $memorial) }}" onsubmit="return confirm({{ Js::from(__('admin.memorial.delete_confirm')) }})"
             class="mt-6 border-t border-line pt-6">

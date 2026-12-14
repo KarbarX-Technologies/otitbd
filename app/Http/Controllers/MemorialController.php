@@ -28,6 +28,7 @@ class MemorialController extends Controller
         return view('memorial', [
             'memorial' => $memorial,
             'media' => $memorial->media()->where('status', MediaStatus::Ready)->get(),
+            'messages' => $memorial->messages()->approved()->get(),
             'circle' => $memorial->notable_field ? $memorial->notableCircle() : ['groups' => [], 'links' => []],
             'pageUrl' => $memorial->visibility === Visibility::Link
                 ? route('memorials.show', [$memorial, 'key' => $memorial->link_token])

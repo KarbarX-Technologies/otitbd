@@ -21,6 +21,9 @@
                                 <span class="flex flex-wrap items-center gap-x-3 text-meta text-muted">
                                     <x-life-years :memorial="$memorial" />
                                     <span>{{ __('admin.memorial.visibility_short.'.$memorial->visibility->value) }}</span>
+                                    @if ($memorial->pending_messages_count > 0)
+                                        <a href="{{ route('memorials.edit', $memorial) }}#moderation-heading" class="font-medium text-gold underline underline-offset-4">@digits(trans_choice('messages.waiting', $memorial->pending_messages_count, ['count' => $memorial->pending_messages_count]))</a>
+                                    @endif
                                 </span>
                             </div>
                             <div class="flex shrink-0 gap-5">
