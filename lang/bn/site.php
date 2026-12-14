@@ -5,6 +5,7 @@ return [
     'language' => 'ভাষা',
     'languages' => ['bn' => 'বাংলা', 'en' => 'English'],
     'login' => 'লগ ইন',
+    'account_menu' => 'মেনু',
     'footer_menu' => 'ফুটার',
     'about' => 'আমাদের কথা',
     'ledger' => 'খরচের খাতা',

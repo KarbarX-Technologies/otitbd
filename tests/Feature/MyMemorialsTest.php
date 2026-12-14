@@ -40,3 +40,10 @@ it('puts "my pages" in the header only for someone signed in', function () {
     actingAs(User::factory()->create());
     get(route('home'))->assertSee(route('my.memorials'));
 });
+
+it('puts the account page and log out in the header menu for someone signed in', function () {
+    get(route('home'))->assertDontSee(route('logout'))->assertDontSee(route('account.edit'));
+
+    actingAs(User::factory()->create());
+    get(route('home'))->assertSee(route('logout'))->assertSee(route('account.edit'))->assertSee(__('auth.logout'));
+});

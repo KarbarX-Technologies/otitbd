@@ -17,11 +17,27 @@
                 @endforeach
             </div>
 
-            @can('admin')
-                <a href="{{ route('admin.dashboard') }}" class="hidden min-h-11 items-center px-1 text-meta font-medium whitespace-nowrap md:inline-flex">{{ __('admin.title') }}</a>
-            @endcan
             @auth
-                <a href="{{ route('my.memorials') }}" class="inline-flex min-h-11 items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('editor.mine') }}</a>
+                {{-- Native <details>: opens without JS; Alpine (where loaded) closes it on an outside tap or Esc. --}}
+                <details class="relative" x-data @click.outside="$el.open = false" @keydown.escape="$el.open = false">
+                    <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5 [&::-webkit-details-marker]:hidden">
+                        {{ __('site.account_menu') }}
+                        <x-icon name="chevron-down" class="size-4" />
+                    </summary>
+                    <ul class="absolute top-full right-0 z-20 mt-2 flex min-w-52 flex-col rounded-panel border border-line bg-surface p-1.5 shadow-card">
+                        <li><a href="{{ route('my.memorials') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('editor.mine') }}</a></li>
+                        <li><a href="{{ route('account.edit') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('account.title') }}</a></li>
+                        @can('admin')
+                            <li><a href="{{ route('admin.dashboard') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('admin.title') }}</a></li>
+                        @endcan
+                        <li class="mt-1 border-t border-line pt-1">
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="flex min-h-11 w-full cursor-pointer items-center rounded-field px-3 text-left text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('auth.logout') }}</button>
+                            </form>
+                        </li>
+                    </ul>
+                </details>
             @else
                 <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-full border border-sage-mid px-3.5 text-meta font-medium whitespace-nowrap hover:border-sage md:px-5.5">{{ __('site.login') }}</a>
             @endauth

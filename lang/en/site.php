@@ -5,6 +5,7 @@ return [
     'language' => 'Language',
     'languages' => ['bn' => 'বাংলা', 'en' => 'English'],
     'login' => 'Log in',
+    'account_menu' => 'Menu',
     'footer_menu' => 'Footer',
     'about' => 'About us',
     'ledger' => 'Cost ledger',
