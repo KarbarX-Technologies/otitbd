@@ -72,6 +72,13 @@ return [
         'failed' => 'Failed',
     ],
     'memorial' => [
+        'notable_hint' => 'For the page of a notable Bangladeshi who has died, choose their field. Such a page has no owner, and every fact needs a source. No politicians.',
+        'notable_field' => 'Field',
+        'notable_none' => 'Not notable (a family page)',
+        'sources_hint' => 'One source per line: title | https://link',
+        'sources_needed' => 'A notable page needs at least one source.',
+        'source_invalid' => 'This line could not be read; write “title | https://link”: :line',
+        'notable_no_owner' => 'A notable page has no owner; clear the number.',
         'new' => 'New memorial',
         'edit_title' => 'Edit memorial',
         'name_bn' => 'Name (in Bangla)',
@@ -163,6 +170,8 @@ return [
         'deleted' => 'The repeating bill was stopped. Its past costs stay in the ledger.',
     ],
     'settings' => [
+        'notable_enabled' => 'বরেণ্য section on',
+        'notable_hint' => 'While off, nobody can open or find the notable pages, and the home page section is hidden.',
         'media_heading' => 'Photo and video limits',
         'media_intro' => 'How large, and how many, photos and videos each memorial page may have. A change applies to new uploads at once; files already uploaded stay as they are.',
         'field' => [

@@ -25,6 +25,30 @@
 
     @include('livewire.partials.memorial-fields')
 
+    {{-- বরেণ্য --}}
+    <fieldset class="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 md:p-5">
+        <legend class="{{ $label }} px-1">{{ __('notable.title') }}</legend>
+        <p class="{{ $hint }}">{{ __('admin.memorial.notable_hint') }}</p>
+        <div class="flex flex-col gap-2">
+            <label for="notable-field" class="{{ $label }}">{{ __('admin.memorial.notable_field') }}</label>
+            <select id="notable-field" wire:model.live="notableField" class="{{ $field }}">
+                <option value="">{{ __('admin.memorial.notable_none') }}</option>
+                @foreach (\App\Enums\NotableField::cases() as $case)
+                    <option value="{{ $case->value }}">{{ __('notable.fields.'.$case->value) }}</option>
+                @endforeach
+            </select>
+        </div>
+        @if ($notableField !== '')
+            <div class="flex flex-col gap-2">
+                <label for="sources" class="{{ $label }}">{{ __('notable.sources') }}</label>
+                <textarea id="sources" rows="4" wire:model="sourcesText" aria-describedby="sources-hint" class="{{ $field }} h-auto py-3 font-mono text-meta"
+                    @error('sourcesText') aria-invalid="true" @enderror></textarea>
+                <p id="sources-hint" class="{{ $hint }}">{{ __('admin.memorial.sources_hint') }}</p>
+                @error('sourcesText') <p class="{{ $error }}">{{ $message }}</p> @enderror
+            </div>
+        @endif
+    </fieldset>
+
     {{-- Funding and owner --}}
     <div class="grid gap-5 md:grid-cols-2">
         <div class="flex flex-col gap-2">

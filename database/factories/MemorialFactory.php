@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\DatePrecision;
+use App\Enums\NotableField;
 use App\Enums\Visibility;
 use App\Models\Memorial;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -48,6 +49,16 @@ class MemorialFactory extends Factory
             'death_date' => null,
             'death_precision' => null,
             'living_consent_at' => $consented ? now() : null,
+        ]);
+    }
+
+    /** A বরেণ্য page: a field, a source and no owner. */
+    public function notable(NotableField $field = NotableField::Poet): static
+    {
+        return $this->state([
+            'owner_id' => null,
+            'notable_field' => $field,
+            'sources' => [['title' => 'বাংলাপিডিয়া', 'url' => 'https://bn.banglapedia.org/']],
         ]);
     }
 

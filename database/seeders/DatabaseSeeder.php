@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(AreaSeeder::class);
+        $this->call([AreaSeeder::class, NotablePeopleSeeder::class]);
 
         // User::factory(10)->create();
 

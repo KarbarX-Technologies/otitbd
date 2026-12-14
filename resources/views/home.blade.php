@@ -78,6 +78,27 @@
         </div>
     </section>
 
+    {{-- বরেণ্য: only while the admin switch is on --}}
+    @if ($notable)
+        <section aria-labelledby="notable-heading" class="flex justify-center px-5 py-11 md:px-10 md:py-18">
+            <div class="flex w-full max-w-280 min-w-0 flex-col gap-2 md:gap-7">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                    <h2 id="notable-heading" class="text-2xl md:text-3xl">{{ __('notable.title') }}</h2>
+                    <a href="{{ route('notable.index') }}" class="inline-flex min-h-11 items-center gap-1.5 text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">
+                        {{ __('notable.see_all') }}<x-icon name="arrow-right" class="size-4.5" />
+                    </a>
+                </div>
+                <ul class="flex flex-col md:grid md:grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] md:gap-6">
+                    @foreach ($notable as $person)
+                        <li>
+                            <x-person-card :person="$person" :tone="$loop->index + 2" />
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
     {{-- Recently added --}}
     @if ($recent)
         <section aria-labelledby="recent-heading" class="flex justify-center px-5 py-11 md:px-10 md:py-18">

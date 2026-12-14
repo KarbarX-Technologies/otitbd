@@ -14,6 +14,7 @@ use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MemorialController;
 use App\Http\Controllers\MyMemorialsController;
+use App\Http\Controllers\NotableController;
 use App\Http\Controllers\SearchController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,7 @@ Route::get('/locale/{locale}', LocaleController::class)
 Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
 Route::get('/districts', DistrictController::class)->name('districts.index');
+Route::get('/borenno', NotableController::class)->name('notable.index');
 Route::view('/about', 'about')->name('about');
 Route::get('/ledger', LedgerController::class)->name('ledger');
 Route::view('/privacy', 'privacy')->name('privacy');

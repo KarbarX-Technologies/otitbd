@@ -180,6 +180,14 @@ the owner answers it; then move it to Decided with the date.
   educators, social reformers (for example Begum Rokeya, Kazi Nazrul
   Islam). No politicians. Pages are entered by admins from public sources,
   each fact with a source. An admin setting turns the section on or off.
+  Built (2026-12-14): a বরেণ্য page is a memorial with `notable_field` and
+  `sources`, no owner. While the switch is off (the default) the pages are
+  not public at all (404, not in search or "আজ স্মরণে"). Who is included:
+  born in present-day Bangladesh, or did their life's main work here. A
+  date is stored to the day only where no source gives another day. No
+  photos yet (copyright); later only public-domain images with credit. The
+  first 27 people are in `database/data/notable_people.php`, loaded by
+  `NotablePeopleSeeder`, which never overwrites a page that exists.
 
 ## OPEN (owner to answer)
 

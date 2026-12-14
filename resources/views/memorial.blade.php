@@ -32,6 +32,12 @@
 
                 <div class="flex flex-col items-center gap-1 text-center md:items-start md:text-left">
                     <h1 class="font-serif text-[31px] leading-normal font-medium text-ink md:text-4xl">{{ $memorial->name }}</h1>
+                    @if ($memorial->notable_field)
+                        <p class="text-ui leading-[1.6] text-sage">
+                            <a href="{{ route('notable.index') }}" class="underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('notable.title') }}</a>
+                            · {{ __('notable.fields.'.$memorial->notable_field->value) }}
+                        </p>
+                    @endif
                     <x-life-years :memorial="$memorial" class="font-serif text-[21px] leading-normal tracking-[0.03em] text-gold md:text-[23px]" />
                     @if ($place !== '')
                         <p class="mt-1 flex items-center gap-1.5 text-ui leading-[1.6]">
@@ -60,7 +66,7 @@
             </div>
 
             {{-- Story, photos and videos (messages and family come in later tasks) --}}
-            @if ($paragraphs !== [] || $media->isNotEmpty())
+            @if ($paragraphs !== [] || $media->isNotEmpty() || $memorial->sources)
                 <div class="flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
                     @if ($paragraphs !== [])
                         <section aria-labelledby="story-heading" class="flex flex-col gap-3.5">
@@ -99,6 +105,20 @@
                                     </li>
                                 @endforeach
                             </ul>
+                        </section>
+                    @endif
+
+                    @if ($memorial->sources)
+                        <section aria-labelledby="sources-heading" class="flex flex-col gap-3.5">
+                            <h2 id="sources-heading" class="text-2xl md:text-3xl">{{ __('notable.sources') }}</h2>
+                            <ol class="flex max-w-[70ch] list-decimal flex-col gap-2 pl-6 text-ui leading-[1.6]">
+                                @foreach ($memorial->sources as $source)
+                                    <li>
+                                        <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer nofollow"
+                                            class="text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ $source['title'] }}</a>
+                                    </li>
+                                @endforeach
+                            </ol>
                         </section>
                     @endif
                 </div>

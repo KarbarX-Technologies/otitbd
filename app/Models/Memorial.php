@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\DatePrecision;
+use App\Enums\NotableField;
 use App\Enums\Visibility;
 use App\Jobs\RenameMemorialMedia;
+use App\Support\NotableSection;
 use App\Support\Search\SoundKey;
 use Database\Factories\MemorialFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,7 +21,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * A memorial page for someone who has passed away.
+ * A memorial page for someone who has passed away. With a notable_field it is a বরেণ্য page,
+ * entered by admins, public only while the বরেণ্য switch is on.
  *
  * @property int $id
  * @property string $slug
@@ -40,6 +43,8 @@ use Illuminate\Support\Str;
  * @property int|null $funded_until
  * @property Visibility $visibility
  * @property bool $show_on_anniversary
+ * @property NotableField|null $notable_field
+ * @property list<array{title: string, url: string}>|null $sources
  * @property string $link_token
  * @property bool $is_living
  * @property Carbon|null $living_consent_at
@@ -81,8 +86,8 @@ class Memorial extends Model
     }
 
     /**
-     * Pages anyone may find: public, and never a living person without their consent.
-     * Search, "আজ স্মরণে" and sitemaps start here.
+     * Pages anyone may find: public, never a living person without their consent, and no
+     * বরেণ্য page while that switch is off. Search, "আজ স্মরণে" and sitemaps start here.
      *
      * @param  Builder<Memorial>  $query
      * @return Builder<Memorial>
@@ -90,7 +95,8 @@ class Memorial extends Model
     public function scopePubliclyListed(Builder $query): Builder
     {
         return $query->where('visibility', Visibility::Public)
-            ->where(fn (Builder $query) => $query->where('is_living', false)->orWhereNotNull('living_consent_at'));
+            ->where(fn (Builder $query) => $query->where('is_living', false)->orWhereNotNull('living_consent_at'))
+            ->when(! NotableSection::enabled(), fn (Builder $query) => $query->whereNull('notable_field'));
     }
 
     /**
@@ -106,14 +112,35 @@ class Memorial extends Model
     /** May anyone find and open this page? The same rule as scopePubliclyListed(). */
     public function isPubliclyListed(): bool
     {
-        return $this->visibility === Visibility::Public && (! $this->is_living || $this->living_consent_at !== null);
+        return $this->visibility === Visibility::Public && (! $this->is_living || $this->living_consent_at !== null)
+            && ($this->notable_field === null || NotableSection::enabled());
     }
 
     /** The same rule, for the values before the change being saved. */
     private function wasPubliclyListed(): bool
     {
         return $this->getOriginal('visibility') === Visibility::Public
-            && (! $this->getOriginal('is_living') || $this->getOriginal('living_consent_at') !== null);
+            && (! $this->getOriginal('is_living') || $this->getOriginal('living_consent_at') !== null)
+            && ($this->getOriginal('notable_field') === null || NotableSection::enabled());
+    }
+
+    /**
+     * What a person card shows.
+     *
+     * @param  'birth'|'death'|null  $anniversary
+     * @return array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string}
+     */
+    public function card(?string $anniversary = null): array
+    {
+        return [
+            'slug' => $this->slug,
+            'name' => $this->name,
+            'village' => $this->village,
+            'district' => $this->district?->name,
+            'born' => $this->birth_year,
+            'died' => $this->death_year,
+            'anniversary' => $anniversary,
+        ];
     }
 
     /** Pages are addressed by their slug: /m/{slug}. */
@@ -184,6 +211,8 @@ class Memorial extends Model
             'death_precision' => DatePrecision::class,
             'visibility' => Visibility::class,
             'show_on_anniversary' => 'boolean',
+            'notable_field' => NotableField::class,
+            'sources' => 'array',
             'is_living' => 'boolean',
             'living_consent_at' => 'datetime',
             'funded_until' => 'integer',

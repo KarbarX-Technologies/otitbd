@@ -47,7 +47,7 @@ it('shows the home page in English when chosen', function () {
 });
 
 it('shows a quiet message on a day with no anniversaries', function () {
-    $html = view('home', ['today' => [], 'recent' => [], 'districts' => []])->render();
+    $html = view('home', ['today' => [], 'recent' => [], 'notable' => [], 'districts' => []])->render();
 
     expect($html)
         ->toContain('আজ কারও জন্মবার্ষিকী বা মৃত্যুবার্ষিকী এখানে নেই')

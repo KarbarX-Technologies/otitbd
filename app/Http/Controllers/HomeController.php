@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\DatePrecision;
 use App\Models\District;
 use App\Models\Memorial;
+use App\Support\NotableSection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
- * Home page: today's anniversaries ("আজ স্মরণে") and the newest pages, both only from pages
- * anyone may find.
+ * Home page: today's anniversaries ("আজ স্মরণে"), a few বরেণ্য people and the newest pages,
+ * all only from pages anyone may find.
  */
 class HomeController extends Controller
 {
@@ -21,8 +22,12 @@ class HomeController extends Controller
 
         return view('home', [
             'today' => $this->rememberedToday($today),
-            'recent' => Memorial::query()->publiclyListed()->with('district')->latest()->limit(6)->get()
-                ->map(fn (Memorial $memorial): array => $this->person($memorial))->all(),
+            'recent' => Memorial::query()->publiclyListed()->whereNull('notable_field')->with('district')->latest()->limit(6)->get()
+                ->map(fn (Memorial $memorial): array => $memorial->card())->all(),
+            'notable' => NotableSection::enabled()
+                ? Memorial::query()->publiclyListed()->whereNotNull('notable_field')->with('district')->inRandomOrder()->limit(4)->get()
+                    ->map(fn (Memorial $memorial): array => $memorial->card())->all()
+                : [],
             'districts' => $this->featuredDistricts(),
         ]);
     }
@@ -50,7 +55,7 @@ class HomeController extends Controller
                 $diedToday = $memorial->death_precision === DatePrecision::Day && $memorial->death_date !== null
                     && $memorial->death_date->month === $today->month && in_array($memorial->death_date->day, $days, true);
 
-                return $this->person($memorial, $diedToday ? 'death' : 'birth');
+                return $memorial->card($diedToday ? 'death' : 'birth');
             })->all();
     }
 
@@ -65,23 +70,5 @@ class HomeController extends Controller
         $districts = District::query()->whereIn('slug', $slugs)->get()->keyBy('slug');
 
         return array_values(array_filter(array_map(fn (string $slug): ?District => $districts->get($slug), $slugs)));
-    }
-
-    /**
-     * What a person card shows.
-     *
-     * @return array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string}
-     */
-    private function person(Memorial $memorial, ?string $anniversary = null): array
-    {
-        return [
-            'slug' => $memorial->slug,
-            'name' => $memorial->name,
-            'village' => $memorial->village,
-            'district' => $memorial->district?->name,
-            'born' => $memorial->birth_year,
-            'died' => $memorial->death_year,
-            'anniversary' => $anniversary,
-        ];
     }
 }
