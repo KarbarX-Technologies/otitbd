@@ -104,7 +104,7 @@
         <section aria-labelledby="recent-heading" class="flex justify-center px-5 py-11 md:px-10 md:py-18">
             <div class="flex w-full max-w-280 min-w-0 flex-col gap-2 md:gap-7">
                 <h2 id="recent-heading" class="text-2xl md:text-3xl">{{ __('home.recent_heading') }}</h2>
-                <ul class="flex flex-col md:grid md:grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] md:gap-6">
+                <ul class="flex flex-col md:grid md:grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] md:gap-6">
                     @foreach ($recent as $person)
                         <li>
                             <x-person-card :person="$person" :tone="$loop->index + 1" />
