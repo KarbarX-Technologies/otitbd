@@ -33,10 +33,13 @@
                 <x-admin.pager :paginator="$memorials" />
             @endif
 
-            <form method="POST" action="{{ route('logout') }}" class="border-t border-line pt-6">
-                @csrf
-                <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-sage-mid px-5.5 text-meta font-medium hover:border-sage">{{ __('auth.logout') }}</button>
-            </form>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6">
+                <a href="{{ route('account.edit') }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('account.link') }}</a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-sage-mid px-5.5 text-meta font-medium hover:border-sage">{{ __('auth.logout') }}</button>
+                </form>
+            </div>
         </div>
     </div>
 </x-layouts.app>

@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\OtpLoginController;
+use App\Http\Controllers\Auth\PasswordLoginController;
 use App\Http\Controllers\DistrictController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LedgerController;
@@ -38,11 +40,19 @@ Route::middleware('guest')->controller(OtpLoginController::class)->group(functio
     Route::get('/login/code', 'codeForm')->name('login.code');
     Route::post('/login/code', 'verify')->middleware('throttle:10,1')->name('login.verify');
 });
+
+// Or with the phone and a password the person set on their account page.
+Route::middleware('guest')->controller(PasswordLoginController::class)->group(function () {
+    Route::get('/login/password', 'create')->name('login.password');
+    Route::post('/login/password', 'store')->middleware('throttle:10,1')->name('login.password.attempt');
+});
 // A family member makes and edits their own pages.
 Route::middleware('auth')->group(function () {
     Route::get('/my/memorials', MyMemorialsController::class)->name('my.memorials');
     Route::get('/memorials/create', [MemorialController::class, 'create'])->name('memorials.create');
     Route::get('/m/{memorial}/edit', [MemorialController::class, 'edit'])->name('memorials.edit');
+    Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
+    Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
 });
 
 Route::post('/logout', [OtpLoginController::class, 'destroy'])->middleware('auth')->name('logout');

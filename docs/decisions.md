@@ -22,7 +22,9 @@ the owner answers it; then move it to Decided with the date.
 - Latest stable Laravel, PostgreSQL, Blade + Livewire, Redis queues.
 - Cloudflare R2 with direct browser uploads; Cloudflare CDN in front.
 - Images to WebP; video to 720p with FFmpeg.
-- Phone OTP login.
+- Phone OTP login. A signed-in person can set a password on `/my/account`
+  and then log in with phone + password (2026-12-14). Email + password
+  registration follows; a phone stays optional for email accounts.
 - Local dev in WSL2 at `otitbd.test` (nginx vhost + Windows hosts via
   `sync-vhosts` / `update-win-hosts`).
 

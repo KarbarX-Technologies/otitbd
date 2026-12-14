@@ -29,6 +29,10 @@
                     </div>
                     <button type="submit" class="{{ $button }}">{{ __('auth.send') }}</button>
                 </form>
+
+                <div class="border-t border-line pt-4">
+                    <a href="{{ route('login.password') }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('auth.use_password') }}</a>
+                </div>
             @else
                 <div class="flex flex-col gap-2">
                     <h1 class="text-display">{{ __('auth.code_title') }}</h1>
