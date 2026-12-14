@@ -195,14 +195,24 @@ the owner answers it; then move it to Decided with the date.
   and a link. 20 of the first 27 have one; `php artisan otitbd:notable-photos`
   fetches them (as `OtitBD/1.0 (https://otitbd.com)`). Turning the বরেণ্য
   switch off renames their files, as for any page leaving public view.
+- বরেণ্য widened (2026-12-14, owner): the seven বীরশ্রেষ্ঠ; every deceased 1971
+  sector commander, for the war role only (later political life gets at most
+  one neutral line); deceased chief justices; heads of state only if they led
+  no party (justices who served as president); Sufi saints and mystic poets
+  (field সাধক). Party leaders stay out. A person is added only when a source
+  confirms the death. Pages carry groups (সাত বীরশ্রেষ্ঠ, সেক্টর কমান্ডার,
+  প্রধান বিচারপতি, শহীদ বুদ্ধিজীবী) and relations (father/son,
+  teacher/student) that link them; both come from the data file only.
+  Stories are 3–4 short paragraphs from the listed sources. The seeder
+  updates field, story and sources only on pages nobody has edited.
 
 ## OPEN (owner to answer)
 
 1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never
    searchable, never shown, and who may see it.
 2. **Famous people.** Partly decided (see বরেণ্য above). Still open:
-   politicians and living public figures, how disputes are handled, and
-   whether a family may later take over a বরেণ্য page.
+   party politicians and living public figures, how disputes are handled,
+   and whether a family may later take over a বরেণ্য page.
 3. **Donations.** Pay once (fund N years up front) versus ongoing
    (monthly/yearly) contributions, or both.
 4. **Funding runs out.** What happens to a page when its "funded until" year

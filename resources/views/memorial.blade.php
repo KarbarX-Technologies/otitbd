@@ -83,7 +83,7 @@
             </div>
 
             {{-- Story, photos and videos (messages and family come in later tasks) --}}
-            @if ($paragraphs !== [] || $media->isNotEmpty() || $memorial->sources)
+            @if ($paragraphs !== [] || $media->isNotEmpty() || $memorial->sources || $circle['groups'] || $circle['links'])
                 <div class="flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
                     @if ($paragraphs !== [])
                         <section aria-labelledby="story-heading" class="flex flex-col gap-3.5">
@@ -135,6 +135,36 @@
                             </ul>
                         </section>
                     @endif
+
+                    @if ($circle['links'])
+                        <section aria-labelledby="relations-heading" class="flex flex-col gap-3.5">
+                            <h2 id="relations-heading" class="text-2xl md:text-3xl">{{ __('notable.relations_heading') }}</h2>
+                            <ul class="flex max-w-[70ch] flex-col gap-2 text-ui leading-[1.6]">
+                                @foreach ($circle['links'] as $link)
+                                    <li>
+                                        <span class="text-muted">{{ __('notable.relations.'.$link['relation']) }}:</span>
+                                        <a href="{{ route('memorials.show', $link['memorial']) }}"
+                                            class="text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ $link['memorial']->name }}</a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+
+                    @foreach ($circle['groups'] as $group => $members)
+                        <section aria-labelledby="group-{{ $group }}-heading" class="flex flex-col gap-3.5">
+                            <h2 id="group-{{ $group }}-heading" class="text-2xl md:text-3xl">{{ __('notable.groups.'.$group) }}</h2>
+                            <ul class="grid max-w-[70ch] gap-x-6 gap-y-2 text-ui leading-[1.6] sm:grid-cols-2">
+                                @foreach ($members as $member)
+                                    <li class="flex flex-wrap items-baseline gap-x-2">
+                                        <a href="{{ route('memorials.show', $member) }}"
+                                            class="text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ $member->name }}</a>
+                                        <x-life-years :memorial="$member" class="text-meta text-muted" />
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endforeach
 
                     @if ($memorial->sources)
                         <section aria-labelledby="sources-heading" class="flex flex-col gap-3.5">

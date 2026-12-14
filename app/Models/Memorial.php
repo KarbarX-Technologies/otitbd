@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,8 @@ use Illuminate\Support\Str;
  * @property int|null $union_id
  * @property string|null $village
  * @property string|null $story
+ * @property list<string>|null $notable_groups
+ * @property list<array{slug: string, relation: string}>|null $notable_links
  * @property int|null $funded_until
  * @property Visibility $visibility
  * @property bool $show_on_anniversary
@@ -170,6 +173,39 @@ class Memorial extends Model
         ];
     }
 
+    /**
+     * The other বরেণ্য pages this one belongs with: each of its groups with the group's other
+     * members, and its named relations. Only pages the public may see.
+     *
+     * @return array{groups: array<string, Collection<int, Memorial>>, links: list<array{relation: string, memorial: Memorial}>}
+     */
+    public function notableCircle(): array
+    {
+        $groups = [];
+        foreach ($this->notable_groups ?? [] as $group) {
+            $members = self::query()->publiclyListed()
+                ->whereJsonContains('notable_groups', $group)
+                ->whereKeyNot($this->getKey())
+                ->orderBy('death_date')->orderBy('name_bn')
+                ->get();
+            if ($members->isNotEmpty()) {
+                $groups[$group] = $members;
+            }
+        }
+
+        $links = $this->notable_links ?? [];
+        $pages = $links === [] ? collect() : self::query()->publiclyListed()
+            ->whereIn('slug', array_column($links, 'slug'))->get()->keyBy('slug');
+
+        return [
+            'groups' => $groups,
+            'links' => collect($links)
+                ->filter(fn (array $link): bool => $pages->has($link['slug']))
+                ->map(fn (array $link): array => ['relation' => $link['relation'], 'memorial' => $pages[$link['slug']]])
+                ->values()->all(),
+        ];
+    }
+
     /** Pages are addressed by their slug: /m/{slug}. */
     public function getRouteKeyName(): string
     {
@@ -251,6 +287,8 @@ class Memorial extends Model
             'show_on_anniversary' => 'boolean',
             'notable_field' => NotableField::class,
             'sources' => 'array',
+            'notable_groups' => 'array',
+            'notable_links' => 'array',
             'is_living' => 'boolean',
             'living_consent_at' => 'datetime',
             'funded_until' => 'integer',

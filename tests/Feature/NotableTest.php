@@ -53,6 +53,27 @@ describe('while the switch is on', function () {
         get(route('home'))->assertOk()->assertSeeText('বরেণ্য কবি')->assertSee(route('notable.index'), false);
     });
 
+    it('links a page to the others in its groups and to its relations, public pages only', function () {
+        $page = Memorial::factory()->notable(NotableField::FreedomFighter)->create([
+            'name_bn' => 'প্রথম বীর',
+            'notable_groups' => ['bir-sreshtho'],
+            'notable_links' => [['slug' => 'baba-page', 'relation' => 'father'], ['slug' => 'hidden-page', 'relation' => 'teacher']],
+        ]);
+        Memorial::factory()->notable(NotableField::FreedomFighter)->create(['name_bn' => 'দ্বিতীয় বীর', 'notable_groups' => ['bir-sreshtho']]);
+        Memorial::factory()->notable(NotableField::FreedomFighter)->familyOnly()->create(['name_bn' => 'লুকানো বীর', 'notable_groups' => ['bir-sreshtho']]);
+        Memorial::factory()->notable()->create(['slug' => 'baba-page', 'name_bn' => 'বাবার পাতা']);
+        Memorial::factory()->notable()->familyOnly()->create(['slug' => 'hidden-page', 'name_bn' => 'লুকানো শিক্ষক']);
+
+        get(route('memorials.show', $page))->assertOk()
+            ->assertSeeText('সাত বীরশ্রেষ্ঠ')
+            ->assertSeeText('দ্বিতীয় বীর')
+            ->assertSeeText('সম্পর্ক')
+            ->assertSeeText('বাবা:')
+            ->assertSeeText('বাবার পাতা')
+            ->assertDontSeeText('লুকানো বীর')
+            ->assertDontSeeText('লুকানো শিক্ষক');
+    });
+
     it('never lists a notable page that is not public', function (string $state) {
         Memorial::factory()->notable()->{$state}()->create(['name_bn' => 'লুকানো বরেণ্য']);
 
@@ -131,7 +152,7 @@ it('refuses the switch to someone who is not an admin', function () {
 });
 
 describe('the first list', function () {
-    /** @return list<array<string, mixed>> */
+    /** @return list<array{slug: string, name_en: string, field: string, district: string, born: array{0: string, 1: string}, died: array{0: string, 1: string}, story: string, sources: list<array{title: string, url: string}>, groups?: list<string>, links?: list<array{slug: string, relation: string}>}> */
     function notablePeople(): array
     {
         return require database_path('data/notable_people.php');
@@ -164,6 +185,23 @@ describe('the first list', function () {
         }
 
         expect($slugs)->toHaveCount(count(array_unique($slugs)));
+    });
+
+    it('names only known groups and relations, and writes every relation on both pages', function () {
+        $people = collect(notablePeople())->keyBy('slug')->all();
+        $inverse = ['father' => 'son', 'son' => 'father', 'teacher' => 'student', 'student' => 'teacher'];
+
+        foreach ($people as $slug => $person) {
+            foreach ($person['groups'] ?? [] as $group) {
+                expect(trans()->has("notable.groups.$group"))->toBeTrue("group $group of $slug");
+            }
+            foreach ($person['links'] ?? [] as $link) {
+                expect($inverse)->toHaveKey($link['relation'])
+                    ->and(array_key_exists($link['slug'], $people))->toBeTrue("link from $slug");
+                $back = collect($people[$link['slug']]['links'] ?? [])->firstWhere('slug', $slug);
+                expect($back['relation'] ?? null)->toBe($inverse[$link['relation']], "link back from {$link['slug']} to $slug");
+            }
+        }
     });
 
     it('is loaded once, public, without an owner, and never overwrites an admin edit', function () {

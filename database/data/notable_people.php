@@ -3,7 +3,10 @@
 /**
  * বরেণ্য: notable Bangladeshis who have died (decided 2026-12-14). Loaded by NotablePeopleSeeder.
  *
- * Who: born in present-day Bangladesh, or did their life's main work here. No politicians.
+ * Who: born in present-day Bangladesh, or did their life's main work here. No party politicians;
+ * 1971 sector commanders for their war role only; justices who became president, as justices.
+ * groups: lists a page belongs to (lang notable.groups). links: relations between বরেণ্য pages
+ * (lang notable.relations), written on both pages.
  * Dates: 'day' only where no source gives another day; otherwise 'year', or 'about' where even
  * the year differs between sources. Researched 2026-12-14 from Banglapedia and Wikipedia.
  * district: where they were born; for those born outside Bangladesh, where they worked or rest.
@@ -11,10 +14,11 @@
  * photo: a freely licensed Wikimedia Commons file (public domain or CC), its credit and its page;
  * null where none exists. Fetched by `php artisan otitbd:notable-photos`.
  *
- * @return list<array{slug: string, name_bn: string, name_en: string, field: string, born: array{0: string, 1: string}, died: array{0: string, 1: string}, district: string, village: ?string, story: string, photo: array{file: string, credit: string, url: string}|null, sources: list<array{title: string, url: string}>}>
+ * @return list<array{slug: string, name_bn: string, name_en: string, field: string, born: array{0: string, 1: string}, died: array{0: string, 1: string}, district: string, village: ?string, story: string, photo: array{file: string, credit: string, url: string}|null, sources: list<array{title: string, url: string}>, groups?: list<string>, links?: list<array{slug: string, relation: string}>}>
  */
 $bp = fn (string $page): array => ['title' => 'বাংলাপিডিয়া', 'url' => 'https://en.banglapedia.org/index.php/'.$page];
 $wp = fn (string $page): array => ['title' => 'Wikipedia', 'url' => 'https://en.wikipedia.org/wiki/'.$page];
+$wpbn = fn (string $page): array => ['title' => 'উইকিপিডিয়া', 'url' => 'https://bn.wikipedia.org/wiki/'.$page];
 
 return [
     [
@@ -55,6 +59,7 @@ return [
 বাংলায় বিজ্ঞান কল্পকাহিনিও লিখেছেন, যেমন "পলাতক তুফান"। ১৯৩৭ সালের ২৩ নভেম্বর ঝাড়খণ্ডের গিরিডিতে মারা যান।',
         'photo' => ['file' => 'J.C.Bose.JPG', 'credit' => 'The Birth Centenary Committee, printed by P.C. Ray · Public domain', 'url' => 'https://commons.wikimedia.org/wiki/File:J.C.Bose.JPG'],
         'sources' => [$bp('Bose,_Sir_Jagadish_Chandra'), $wp('Jagadish_Chandra_Bose')],
+        'links' => [['slug' => 'satyendra-nath-bose', 'relation' => 'student']],
     ],
     [
         'slug' => 'jibanananda-das', 'name_bn' => 'জীবনানন্দ দাশ', 'name_en' => 'Jibanananda Das', 'field' => 'poet',
@@ -96,7 +101,7 @@ return [
         'sources' => [$bp('Abedin,_Zainul'), $wp('Zainul_Abedin')],
     ],
     [
-        'slug' => 'lalon-shah', 'name_bn' => 'লালন সাঁই', 'name_en' => 'Lalon Shah', 'field' => 'musician',
+        'slug' => 'lalon-shah', 'name_bn' => 'লালন সাঁই', 'name_en' => 'Lalon Shah', 'field' => 'mystic',
         'born' => ['1774', 'about'], 'died' => ['1890-10-17', 'day'], 'district' => 'kushtia', 'village' => 'ছেঁউড়িয়া',
         'story' => 'বাউল সাধক ও গীতিকার। তাঁর জন্মস্থান ও জন্মসাল নিয়ে নানা মত আছে; জীবনের বেশিরভাগ সময় কাটিয়েছেন কুষ্টিয়ার কুমারখালীর ছেঁউড়িয়ায়, সেখানে তাঁর আখড়া।
 
@@ -148,7 +153,7 @@ return [
         'sources' => [$bp('Khan,_Fazlur_Rahman1'), $wp('Fazlur_Rahman_Khan')],
     ],
     [
-        'slug' => 'shah-abdul-karim', 'name_bn' => 'শাহ আবদুল করিম', 'name_en' => 'Shah Abdul Karim', 'field' => 'musician',
+        'slug' => 'shah-abdul-karim', 'name_bn' => 'শাহ আবদুল করিম', 'name_en' => 'Shah Abdul Karim', 'field' => 'mystic',
         'born' => ['1916-02-15', 'day'], 'died' => ['2009-09-12', 'day'], 'district' => 'sunamganj', 'village' => null,
         'story' => 'সুনামগঞ্জের দিরাই উপজেলার উজানধল গ্রামে জন্ম। ছোটবেলায় রাখালের কাজ করেছেন, স্কুলে পড়ার সুযোগ প্রায় পাননি। গানই ছিল তাঁর শিক্ষা।
 
@@ -185,6 +190,7 @@ return [
 ১৯৭১ সালের ১৪ ডিসেম্বর, মুক্তিযুদ্ধের শেষ দিনগুলোতে, আলবদর বাহিনী তাঁকে ঢাকার বাসা থেকে তুলে নিয়ে যায়। আর ফেরেননি; তিনি শহীদ বুদ্ধিজীবী।',
         'photo' => null,
         'sources' => [$bp('Chowdhury,_Munier'), $wp('Munier_Choudhury')],
+        'groups' => ['martyred-intellectual'],
     ],
     [
         'slug' => 'michael-madhusudan-dutt', 'name_bn' => 'মাইকেল মধুসূদন দত্ত', 'name_en' => 'Michael Madhusudan Dutt', 'field' => 'poet',
@@ -211,6 +217,7 @@ return [
 বাংলায় বিজ্ঞান চর্চার পক্ষে ছিলেন; বঙ্গীয় বিজ্ঞান পরিষদ গড়েন। ১৯৭৪ সালের ৪ ফেব্রুয়ারি কলকাতায় মারা যান।',
         'photo' => ['file' => 'SatyenBose1925.jpg', 'credit' => 'অজ্ঞাত · Public domain', 'url' => 'https://commons.wikimedia.org/wiki/File:SatyenBose1925.jpg'],
         'sources' => [$bp('Bose,_Satyendra_Nath'), $wp('Satyendra_Nath_Bose')],
+        'links' => [['slug' => 'jagadish-chandra-bose', 'relation' => 'teacher'], ['slug' => 'prafulla-chandra-ray', 'relation' => 'teacher']],
     ],
     [
         'slug' => 'prafulla-chandra-ray', 'name_bn' => 'প্রফুল্লচন্দ্র রায়', 'name_en' => 'Prafulla Chandra Ray', 'field' => 'scientist',
@@ -224,6 +231,7 @@ return [
 সাদাসিধে জীবন কাটাতেন, বিয়ে করেননি; নিজের আয়ের বড় অংশ শিক্ষা ও বন্যার্তদের সাহায্যে দিয়েছেন। রাড়ুলিতে স্কুল গড়েছেন। ১৯৪৪ সালের ১৬ জুন কলকাতায় মারা যান।',
         'photo' => ['file' => 'আত্মচরিত_(প্রফুল্লচন্দ্র_রায়)_005.tif', 'credit' => 'Prafulla Chandra Ray · Public domain', 'url' => 'https://commons.wikimedia.org/wiki/File:%E0%A6%86%E0%A6%A4%E0%A7%8D%E0%A6%AE%E0%A6%9A%E0%A6%B0%E0%A6%BF%E0%A6%A4_(%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%AB%E0%A7%81%E0%A6%B2%E0%A7%8D%E0%A6%B2%E0%A6%9A%E0%A6%A8%E0%A7%8D%E0%A6%A6%E0%A7%8D%E0%A6%B0_%E0%A6%B0%E0%A6%BE%E0%A6%AF%E0%A6%BC)_005.tif'],
         'sources' => [$bp('Ray,_Prafulla_Chandra'), $wp('Prafulla_Chandra_Ray')],
+        'links' => [['slug' => 'satyendra-nath-bose', 'relation' => 'student'], ['slug' => 'qudrat-e-khuda', 'relation' => 'student']],
     ],
     [
         'slug' => 'sm-sultan', 'name_bn' => 'এস এম সুলতান', 'name_en' => 'SM Sultan', 'field' => 'artist',
@@ -265,7 +273,7 @@ return [
         'sources' => [$bp('Karim,_Sahityavisharad_Abdul'), $wp('Abdul_Karim_Sahitya_Bisharad')],
     ],
     [
-        'slug' => 'hason-raja', 'name_bn' => 'হাসন রাজা', 'name_en' => 'Hason Raja', 'field' => 'musician',
+        'slug' => 'hason-raja', 'name_bn' => 'হাসন রাজা', 'name_en' => 'Hason Raja', 'field' => 'mystic',
         'born' => ['1854-12-21', 'day'], 'died' => ['1922', 'year'], 'district' => 'sunamganj', 'village' => 'লক্ষ্মণশ্রী',
         'story' => 'সুনামগঞ্জের লক্ষ্মণশ্রী গ্রামে, জমিদার পরিবারে জন্ম। তরুণ বয়সে আমোদ-প্রমোদে দিন কাটাতেন।
 
@@ -302,6 +310,7 @@ return [
 ১৯৫৯ সালের ৩০ ডিসেম্বর ঢাকায় মারা যান। তাঁর আত্মজীবনী "আমার শিল্পী জীবনের কথা"।',
         'photo' => ['file' => 'Abbasuddin_Ahmed2.jpg', 'credit' => 'অজ্ঞাত · Public domain', 'url' => 'https://commons.wikimedia.org/wiki/File:Abbasuddin_Ahmed2.jpg'],
         'sources' => [$bp('Ahmed,_Abbasuddin'), $wp('Abbasuddin_Ahmed')],
+        'links' => [['slug' => 'mustafa-kamal-justice', 'relation' => 'son']],
     ],
     [
         'slug' => 'muhammad-ibrahim', 'name_bn' => 'মোহাম্মদ ইব্রাহিম', 'name_en' => 'Muhammad Ibrahim', 'field' => 'doctor',
@@ -326,6 +335,7 @@ return [
 ১৯৭১ সালের ১৫ ডিসেম্বর আলবদর বাহিনী তাঁকে বাসা থেকে তুলে নিয়ে যায়; রায়েরবাজার বধ্যভূমিতে তাঁর লাশ পাওয়া যায়। তিনি শহীদ বুদ্ধিজীবী।',
         'photo' => null,
         'sources' => [$bp('Chowdhury,_AFM_Abdul_Alim'), $wp('AFM_Alim_Chowdhury')],
+        'groups' => ['martyred-intellectual'],
     ],
     [
         'slug' => 'fazle-rabbee', 'name_bn' => 'মোহাম্মদ ফজলে রাব্বী', 'name_en' => 'Mohammad Fazle Rabbee', 'field' => 'doctor',
@@ -339,6 +349,7 @@ return [
 ১৯৭১ সালের ১৫ ডিসেম্বর আলবদর বাহিনী তাঁকে বাসা থেকে তুলে নিয়ে যায়; পরে রায়েরবাজার বধ্যভূমিতে তাঁর লাশ পাওয়া যায়। তিনি শহীদ বুদ্ধিজীবী।',
         'photo' => ['file' => 'ProfFazleRabbee.jpg', 'credit' => 'Pabnadrcircle · CC BY-SA 3.0', 'url' => 'https://commons.wikimedia.org/wiki/File:ProfFazleRabbee.jpg'],
         'sources' => [$bp('Rabbee,_Mohammad_Fazle'), $wp('Mohammed_Fazle_Rabbee')],
+        'groups' => ['martyred-intellectual'],
     ],
     [
         'slug' => 'govinda-chandra-dev', 'name_bn' => 'গোবিন্দচন্দ্র দেব', 'name_en' => 'Govinda Chandra Dev', 'field' => 'educator',
@@ -352,6 +363,7 @@ return [
 ১৯৭১ সালের ২৫ মার্চ রাতে পাকিস্তানি সেনারা ঢাকা বিশ্ববিদ্যালয়ের বাসায় ঢুকে তাঁকে হত্যা করে। তিনি শহীদ বুদ্ধিজীবী।',
         'photo' => null,
         'sources' => [$bp('Dev,_Govinda_Chandra'), $wp('Govinda_Chandra_Dev')],
+        'groups' => ['martyred-intellectual'],
     ],
     [
         'slug' => 'shamsur-rahman', 'name_bn' => 'শামসুর রাহমান', 'name_en' => 'Shamsur Rahman', 'field' => 'poet',
@@ -365,5 +377,609 @@ return [
 ২০০৬ সালের ১৭ আগস্ট ঢাকায় মারা যান।',
         'photo' => ['file' => 'Shamsur_Rahman_Pohela_Falgun_1412_(cropped).jpg', 'credit' => 'Rakib Ahmed · CC BY 2.5', 'url' => 'https://commons.wikimedia.org/wiki/File:Shamsur_Rahman_Pohela_Falgun_1412_(cropped).jpg'],
         'sources' => [$bp('Rahman,_Shamsur'), $wp('Shamsur_Rahman_(poet)')],
+    ],
+    [
+        'slug' => 'mohiuddin-jahangir', 'name_bn' => 'মহিউদ্দীন জাহাঙ্গীর', 'name_en' => 'Mohiuddin Jahangir', 'field' => 'freedom_fighter',
+        'born' => ['1949-03-07', 'day'], 'died' => ['1971-12-14', 'day'], 'district' => 'barishal', 'village' => 'রহিমগঞ্জ',
+        'story' => 'বরিশালের বাবুগঞ্জের রহিমগঞ্জ গ্রামে জন্ম। মুলাদীর স্কুল আর বরিশালের ব্রজমোহন কলেজে পড়েন, পরে ঢাকা বিশ্ববিদ্যালয়ে পরিসংখ্যানে ভর্তি হন। সেখান থেকে সেনাবাহিনীতে যোগ দিয়ে প্রকৌশল কোরের অফিসার হন।
+
+১৯৭১ সালে পশ্চিম পাকিস্তানে কর্মরত ছিলেন। সেখান থেকে পালিয়ে এসে মুক্তিযুদ্ধে যোগ দেন এবং ৭ নম্বর সেক্টরে যুদ্ধ করেন।
+
+১৯৭১ সালের ১৪ ডিসেম্বর চাঁপাইনবাবগঞ্জে মহানন্দা নদীর পাড়ে শত্রুর শক্ত ঘাঁটিতে আক্রমণের সামনে থেকে নেতৃত্ব দেন। সেই লড়াইয়ে শহীদ হন; তাঁর সাহসে ঘাঁটিটির প্রতিরোধ ভেঙে পড়ে।
+
+মরণোত্তর বীরশ্রেষ্ঠ খেতাব পান। চাঁপাইনবাবগঞ্জের ছোট সোনা মসজিদ প্রাঙ্গণে তাঁর কবর। ঢাকা সেনানিবাসের প্রধান ফটক তাঁর নামে।',
+        'photo' => null,
+        'sources' => [$wp('Mohiuddin_Jahangir'), $wpbn('মহিউদ্দীন_জাহাঙ্গীর')],
+        'groups' => ['bir-sreshtho'],
+    ],
+    [
+        'slug' => 'hamidur-rahman', 'name_bn' => 'হামিদুর রহমান', 'name_en' => 'Hamidur Rahman', 'field' => 'freedom_fighter',
+        'born' => ['1953-02-02', 'day'], 'died' => ['1971-10-28', 'day'], 'district' => 'jhenaidah', 'village' => 'খোর্দ খালিশপুর',
+        'story' => 'ঝিনাইদহের মহেশপুরের খোর্দ খালিশপুর গ্রামে জন্ম; গ্রামটির নাম এখন হামিদনগর। পরিবারের বড় ছেলে, অভাবের সংসারে বড় হয়েছেন।
+
+১৯৭১ সালের শুরুতে সিপাহি হিসেবে ইস্ট বেঙ্গল রেজিমেন্টে যোগ দেন। যুদ্ধ শুরু হলে মুক্তিবাহিনীর সঙ্গে লড়াই করেন।
+
+১৯৭১ সালের ২৮ অক্টোবর মৌলভীবাজারের শ্রীমঙ্গলের ধলই সীমান্ত ফাঁড়ি দখলের লড়াইয়ে শত্রুর মেশিনগানের অবস্থান থামাতে এগিয়ে যান এবং শহীদ হন। সাত বীরশ্রেষ্ঠর মধ্যে তিনি সবচেয়ে কম বয়সী।
+
+মরণোত্তর বীরশ্রেষ্ঠ খেতাব পান। প্রথমে তাঁকে ভারতের ত্রিপুরায় সমাহিত করা হয়; ২০০৭ সালে তাঁর দেহাবশেষ দেশে এনে ঢাকার মিরপুরে শহীদ বুদ্ধিজীবী কবরস্থানে সমাহিত করা হয়।',
+        'photo' => null,
+        'sources' => [$wp('Hamidur_Rahman'), $wpbn('হামিদুর_রহমান')],
+        'groups' => ['bir-sreshtho'],
+    ],
+    [
+        'slug' => 'munshi-abdur-rouf', 'name_bn' => 'মুন্সি আব্দুর রউফ', 'name_en' => 'Munshi Abdur Rouf', 'field' => 'freedom_fighter',
+        'born' => ['1943', 'year'], 'died' => ['1971', 'year'], 'district' => 'faridpur', 'village' => 'সালামতপুর',
+        'story' => 'ফরিদপুরের মধুখালীর সালামতপুর গ্রামে জন্ম; গ্রামটির নাম এখন রউফনগর। বাবার মৃত্যুর পর অষ্টম শ্রেণিতে পড়া ছেড়ে দিতে হয়।
+
+১৯৬৩ সালে ইস্ট পাকিস্তান রাইফেলসে (এখনকার বিজিবি) যোগ দেন। ১৯৭১ সালে ল্যান্স নায়েক হিসেবে মুক্তিযুদ্ধে যোগ দেন।
+
+১৯৭১ সালের এপ্রিলে রাঙামাটির বুড়িঘাটে শত্রুবাহিনী নৌপথে আক্রমণ করলে তিনি একা মেশিনগান চালিয়ে সহযোদ্ধাদের নিরাপদে সরে যাওয়ার সুযোগ করে দেন। শত্রুর গোলায় সেখানেই শহীদ হন। তাঁর মৃত্যুর দিনটি নিয়ে সূত্রগুলোর মধ্যে মতভেদ আছে।
+
+মরণোত্তর বীরশ্রেষ্ঠ খেতাব পান। রাঙামাটির নানিয়ারচরে তাঁর কবর।',
+        'photo' => null,
+        'sources' => [$wp('Munshi_Abdur_Rouf'), $wpbn('মুন্সি_আব্দুর_রউফ')],
+        'groups' => ['bir-sreshtho'],
+    ],
+    [
+        'slug' => 'nur-mohammad-sheikh', 'name_bn' => 'নূর মোহাম্মদ শেখ', 'name_en' => 'Nur Mohammad Sheikh', 'field' => 'freedom_fighter',
+        'born' => ['1936-02-26', 'day'], 'died' => ['1971-09-05', 'day'], 'district' => 'narail', 'village' => 'মহিষখোলা',
+        'story' => 'নড়াইলের মহিষখোলা গ্রামে জন্ম। ছোটবেলায় মা-বাবাকে হারান; সপ্তম শ্রেণি পর্যন্ত পড়েছেন। ছোটবেলায় যাত্রা-নাটক ভালোবাসতেন।
+
+১৯৫৯ সালে ইস্ট পাকিস্তান রাইফেলসে যোগ দেন। ১৯৭১ সালে ছুটিতে বাড়িতে থাকার সময় যুদ্ধ শুরু হলে ৮ নম্বর সেক্টরে যোগ দিয়ে যশোর অঞ্চলে লড়াই করেন।
+
+১৯৭১ সালের ৫ সেপ্টেম্বর যশোরের শার্শার গোয়ালহাটিতে শত্রুর ঘেরাওয়ের মধ্যে পড়লে তিনি গুলি চালিয়ে সহযোদ্ধাদের সরে যাওয়ার পথ করে দেন। সেই লড়াইয়ে শহীদ হন।
+
+মরণোত্তর বীরশ্রেষ্ঠ খেতাব পান। যশোরের শার্শার কাশিপুরে তাঁর কবর।',
+        'photo' => null,
+        'sources' => [$wp('Nur_Mohammad_Sheikh'), $wpbn('নূর_মোহাম্মদ_শেখ')],
+        'groups' => ['bir-sreshtho'],
+    ],
+    [
+        'slug' => 'mohammad-ruhul-amin', 'name_bn' => 'মোহাম্মদ রুহুল আমিন', 'name_en' => 'Mohammad Ruhul Amin', 'field' => 'freedom_fighter',
+        'born' => ['1935', 'year'], 'died' => ['1971-12-10', 'day'], 'district' => 'noakhali', 'village' => 'বাগপাঁচড়া',
+        'story' => 'নোয়াখালীর সোনাইমুড়ীর বাগপাঁচড়া গ্রামে জন্ম। পাকিস্তান নৌবাহিনীতে ইঞ্জিনরুমের কারিগর (আর্টিফিসার) ছিলেন।
+
+১৯৭১ সালে যুদ্ধ শুরু হলে চট্টগ্রামের নৌঘাঁটি ছেড়ে গ্রামে ফিরে আসেন, স্থানীয় তরুণদের সংগঠিত করেন এবং ৩ নম্বর সেক্টরে যোগ দেন। পরে বাংলাদেশের ছোট নৌবহরের গানবোট "পলাশ"-এ ইঞ্জিনরুমের দায়িত্ব পান।
+
+১৯৭১ সালের ১০ ডিসেম্বর খুলনার দিকে অগ্রসর হওয়ার সময় ভুলবশত মিত্রবাহিনীর বিমান হামলায় পলাশ ডুবে যায়। শেষ মুহূর্ত পর্যন্ত জাহাজ বাঁচানোর চেষ্টা করেন; সাঁতরে তীরে উঠলে রাজাকাররা তাঁকে ধরে হত্যা করে।
+
+মরণোত্তর বীরশ্রেষ্ঠ খেতাব পান। খুলনায় রূপসা নদীর পাড়ে তাঁর কবর।',
+        'photo' => null,
+        'sources' => [$wp('Mohammad_Ruhul_Amin'), $wpbn('মোহাম্মদ_রুহুল_আমিন')],
+        'groups' => ['bir-sreshtho'],
+    ],
+    [
+        'slug' => 'mostafa-kamal', 'name_bn' => 'মোস্তফা কামাল', 'name_en' => 'Mostafa Kamal', 'field' => 'freedom_fighter',
+        'born' => ['1947-12-16', 'day'], 'died' => ['1971-04-18', 'day'], 'district' => 'bhola', 'village' => 'হাজীপুর',
+        'story' => 'ভোলার দৌলতখানের হাজীপুর গ্রামে জন্ম। বাবা ছিলেন সেনাবাহিনীর হাবিলদার; শৈশবের বেশিরভাগ সময় কেটেছে কুমিল্লা সেনানিবাসে। ভালো মুষ্টিযোদ্ধা ছিলেন।
+
+১৯৬৭ সালে ইস্ট বেঙ্গল রেজিমেন্টে সিপাহি হিসেবে যোগ দেন। ১৯৭১ সালের মার্চে চতুর্থ ইস্ট বেঙ্গল রেজিমেন্টের সঙ্গে ব্রাহ্মণবাড়িয়ায় ছিলেন, যুদ্ধ শুরু হলে প্রতিরোধে যোগ দেন।
+
+১৯৭১ সালের ১৮ এপ্রিল আখাউড়ার দরুইন গ্রামে শত্রুর প্রবল আক্রমণের মুখে তিনি হালকা মেশিনগান নিয়ে একা গুলি চালিয়ে যান, যাতে সহযোদ্ধারা নিরাপদে সরে যেতে পারেন। সেখানেই শহীদ হন।
+
+মরণোত্তর বীরশ্রেষ্ঠ খেতাব পান। দরুইন গ্রামে তাঁর কবর।',
+        'photo' => null,
+        'sources' => [$wp('Mostafa_Kamal_(Bir_Sreshtho)'), $wpbn('মোস্তফা_কামাল')],
+        'groups' => ['bir-sreshtho'],
+    ],
+    [
+        'slug' => 'matiur-rahman', 'name_bn' => 'মতিউর রহমান', 'name_en' => 'Matiur Rahman', 'field' => 'freedom_fighter',
+        'born' => ['1941-10-29', 'day'], 'died' => ['1971-08-20', 'day'], 'district' => 'dhaka', 'village' => null,
+        'story' => 'পুরান ঢাকায় জন্ম; পৈতৃক বাড়ি নরসিংদীর রায়পুরায়। পশ্চিম পাকিস্তানের সারগোধায় বিমানবাহিনীর স্কুলে পড়েন, পরে পাকিস্তান বিমানবাহিনীর বৈমানিক হন।
+
+১৯৭১ সালে করাচির মাশরুর বিমানঘাঁটিতে প্রশিক্ষক বৈমানিক ছিলেন। দেশে যুদ্ধ চলার সময় একটি প্রশিক্ষণ বিমান নিয়ে পালিয়ে এসে মুক্তিযুদ্ধে যোগ দেওয়ার পরিকল্পনা করেন।
+
+১৯৭১ সালের ২০ আগস্ট একটি টি-৩৩ প্রশিক্ষণ বিমানে উঠে সেটি ভারতের দিকে নিয়ে যাওয়ার চেষ্টা করেন। বিমানে থাকা শিক্ষানবিশ বৈমানিকের সঙ্গে নিয়ন্ত্রণ নিয়ে ধস্তাধস্তির মধ্যে বিমানটি সিন্ধুর থাট্টায় বিধ্বস্ত হয়; তিনি শহীদ হন।
+
+মরণোত্তর বীরশ্রেষ্ঠ খেতাব পান। করাচিতে সমাহিত হলেও ২০০৬ সালে তাঁর দেহাবশেষ দেশে এনে ঢাকার মিরপুরে শহীদ বুদ্ধিজীবী কবরস্থানে সমাহিত করা হয়।',
+        'photo' => ['file' => 'Bir Shreshto Flt. Lft. Matiur Rahman-6.png', 'credit' => 'Bangladesh Air Force · CC BY-SA 4.0', 'url' => 'https://commons.wikimedia.org/wiki/File:Bir_Shreshto_Flt._Lft._Matiur_Rahman-6.png'],
+        'sources' => [$wp('Matiur_Rahman_(Bir_Sreshtho)'), $wpbn('মতিউর_রহমান_(বীরশ্রেষ্ঠ)')],
+        'groups' => ['bir-sreshtho'],
+    ],
+    [
+        'slug' => 'ziaur-rahman', 'name_bn' => 'জিয়াউর রহমান', 'name_en' => 'Ziaur Rahman', 'field' => 'freedom_fighter',
+        'born' => ['1936-01-19', 'day'], 'died' => ['1981-05-30', 'day'], 'district' => 'bogura', 'village' => 'বাগবাড়ী',
+        'story' => 'বগুড়ার গাবতলীর বাগবাড়ী গ্রামে জন্ম। পাকিস্তান সামরিক একাডেমি থেকে কমিশন পান; ১৯৬৫ সালের পাক-ভারত যুদ্ধে কোম্পানি কমান্ডার হিসেবে লড়েন।
+
+১৯৭১ সালের মার্চে চট্টগ্রামে অষ্টম ইস্ট বেঙ্গল রেজিমেন্টের উপ-অধিনায়ক ছিলেন। বিদ্রোহ করে প্রতিরোধে যোগ দেন এবং ২৭ মার্চ কালুরঘাটের স্বাধীন বাংলা বেতার কেন্দ্র থেকে স্বাধীনতার ঘোষণা পাঠ করেন।
+
+মুক্তিযুদ্ধে ১ নম্বর সেক্টরের কমান্ডার ছিলেন, পরে "জেড ফোর্স" ব্রিগেডের নেতৃত্ব দেন। বীর উত্তম খেতাব পান।
+
+পরে সেনাপ্রধান এবং ১৯৭৭ সালে রাষ্ট্রপতি হন। ১৯৮১ সালের ৩০ মে চট্টগ্রামে নিহত হন।',
+        'photo' => ['file' => 'Bangladeshi president Ziaur Rahman, Bir Uttom.jpg', 'credit' => 'kbsBD · CC0', 'url' => 'https://commons.wikimedia.org/wiki/File:Bangladeshi_president_Ziaur_Rahman,_Bir_Uttom.jpg'],
+        'sources' => [$wp('Ziaur_Rahman'), $wpbn('জিয়াউর_রহমান')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'khaled-mosharraf', 'name_bn' => 'খালেদ মোশাররফ', 'name_en' => 'Khaled Mosharraf', 'field' => 'freedom_fighter',
+        'born' => ['1937', 'year'], 'died' => ['1975-11-07', 'day'], 'district' => 'jamalpur', 'village' => null,
+        'story' => 'জামালপুরের ইসলামপুরে জন্ম। পাকিস্তান সেনাবাহিনীতে অফিসার ছিলেন।
+
+১৯৭১ সালের মার্চে কুমিল্লায় চতুর্থ ইস্ট বেঙ্গল রেজিমেন্টের উপ-অধিনায়ক ছিলেন; রেজিমেন্টটি বিদ্রোহ করে প্রতিরোধে যোগ দেয়। মুক্তিযুদ্ধে ২ নম্বর সেক্টরের কমান্ডার হন এবং "কে ফোর্স" ব্রিগেড গড়েন। ঢাকায় গেরিলা অভিযানের "ক্র্যাক প্লাটুন" তাঁর সেক্টর থেকে সংগঠিত হয়।
+
+অক্টোবরে যুদ্ধে মাথায় গুরুতর আহত হন। বীর উত্তম খেতাব পান।
+
+স্বাধীনতার পর সেনাবাহিনীর উচ্চপদে ছিলেন। ১৯৭৫ সালের নভেম্বরের অভ্যুত্থান ও পাল্টা অভ্যুত্থানের মধ্যে ৭ নভেম্বর ঢাকায় নিহত হন।',
+        'photo' => null,
+        'sources' => [$wp('Khaled_Mosharraf'), $wpbn('খালেদ_মোশাররফ')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'atm-haider', 'name_bn' => 'আবু তাহের মোহাম্মদ হায়দার', 'name_en' => 'Abu Taher Mohammad Haider', 'field' => 'freedom_fighter',
+        'born' => ['1942-01-12', 'day'], 'died' => ['1975-11-07', 'day'], 'district' => 'kishoreganj', 'village' => null,
+        'story' => 'কলকাতায় জন্ম; বড় হয়েছেন কিশোরগঞ্জে, সেখানকার রামানন্দ হাইস্কুল ও গুরুদয়াল কলেজে পড়েন। পাকিস্তান সেনাবাহিনীর কমান্ডো অফিসার ছিলেন।
+
+১৯৭১ সালে মুক্তিযুদ্ধে যোগ দিয়ে ২ নম্বর সেক্টরের উপ-অধিনায়ক হন। মেলাঘরে গেরিলাদের প্রশিক্ষণ দেন; ঢাকার "ক্র্যাক প্লাটুন"-এর যোদ্ধারা তাঁর কাছে প্রশিক্ষণ নেন।
+
+১৯৭১ সালের ২২ সেপ্টেম্বর থেকে যুদ্ধের শেষ পর্যন্ত ২ নম্বর সেক্টরের কমান্ডার ছিলেন। বীর উত্তম খেতাব পান।
+
+১৯৭৫ সালের ৭ নভেম্বর খালেদ মোশাররফের সঙ্গে ঢাকায় নিহত হন।',
+        'photo' => null,
+        'sources' => [$wp('Abu_Taher_Mohammad_Haider'), $wpbn('আবু_তাহের_মোহাম্মদ_হায়দার')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'km-shafiullah', 'name_bn' => 'কে এম সফিউল্লাহ', 'name_en' => 'K. M. Shafiullah', 'field' => 'freedom_fighter',
+        'born' => ['1934-09-02', 'day'], 'died' => ['2025-01-26', 'day'], 'district' => 'narayanganj', 'village' => null,
+        'story' => 'নারায়ণগঞ্জের রূপগঞ্জে জন্ম। পাকিস্তান সেনাবাহিনীতে অফিসার ছিলেন।
+
+১৯৭১ সালের মার্চে জয়দেবপুরে দ্বিতীয় ইস্ট বেঙ্গল রেজিমেন্টের উপ-অধিনায়ক ছিলেন; রেজিমেন্টটি বিদ্রোহ করে মুক্তিযুদ্ধে যোগ দেয়। সিলেটের তেলিয়াপাড়াকে কেন্দ্র করে ৩ নম্বর সেক্টরের কমান্ডার হন।
+
+সেপ্টেম্বরের শেষে "এস ফোর্স" ব্রিগেডের অধিনায়ক হন। বীর উত্তম খেতাব পান।
+
+স্বাধীনতার পর সেনাপ্রধান হন; পরে রাষ্ট্রদূত ও সংসদ সদস্য ছিলেন। ২০২৫ সালের ২৬ জানুয়ারি মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('K._M._Shafiullah'), $wpbn('কাজী_মুহাম্মদ_শফিউল্লাহ')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'anm-nuruzzaman', 'name_bn' => 'এ এন এম নূরুজ্জামান', 'name_en' => 'A. N. M. Nuruzzaman', 'field' => 'freedom_fighter',
+        'born' => ['1938', 'year'], 'died' => ['1993-03-16', 'day'], 'district' => 'narsingdi', 'village' => 'সাইদাবাদ',
+        'story' => 'নরসিংদীর রায়পুরার সাইদাবাদে জন্ম। সিলেটের মুরারিচাঁদ কলেজে পড়েন, ঢাকা বিশ্ববিদ্যালয় থেকে ইতিহাসে স্নাতক হয়ে সেনাবাহিনীতে যোগ দেন।
+
+আগরতলা ষড়যন্ত্র মামলার অভিযুক্তদের একজন ছিলেন; মামলা প্রত্যাহারের পর চাকরিতে ফেরেন।
+
+১৯৭১ সালে ৩ নম্বর সেক্টরে যুদ্ধে যোগ দেন; সেপ্টেম্বর থেকে যুদ্ধের শেষ পর্যন্ত এই সেক্টরের কমান্ডার ছিলেন। বীর উত্তম খেতাব পান।
+
+স্বাধীনতার পর জাতীয় রক্ষীবাহিনীর প্রধান ছিলেন। ১৯৯৩ সালের ১৬ মার্চ মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('A._N._M._Nuruzzaman'), $wpbn('এ._এন._এম._নূরুজ্জামান')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'cr-dutta', 'name_bn' => 'চিত্তরঞ্জন দত্ত', 'name_en' => 'Chitta Ranjan Dutta', 'field' => 'freedom_fighter',
+        'born' => ['1929', 'year'], 'died' => ['2020', 'year'], 'district' => 'habiganj', 'village' => 'মিরাশি',
+        'story' => 'বাবার কর্মস্থল আসামের শিলংয়ে জন্ম; পৈতৃক বাড়ি হবিগঞ্জের চুনারুঘাটের মিরাশি গ্রামে। হবিগঞ্জে পড়াশোনা করে পাকিস্তান সেনাবাহিনীতে যোগ দেন।
+
+১৯৭১ সালে ছুটিতে হবিগঞ্জে থাকার সময় যুদ্ধ শুরু হলে মুক্তিযুদ্ধে যোগ দেন। সিলেট অঞ্চলের ৪ নম্বর সেক্টরের কমান্ডার ছিলেন পুরো যুদ্ধজুড়ে। বীর উত্তম খেতাব পান।
+
+স্বাধীনতার পর বাংলাদেশ রাইফেলসের (এখনকার বিজিবি) প্রথম মহাপরিচালক হন; মেজর জেনারেল হিসেবে অবসর নেন।
+
+পরে সংখ্যালঘুদের অধিকারের পক্ষে কাজ করেছেন। ২০২০ সালের আগস্টে মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Chitta_Ranjan_Dutta'), $wpbn('চিত্ত_রঞ্জন_দত্ত')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'mir-shawkat-ali', 'name_bn' => 'মীর শওকত আলী', 'name_en' => 'Mir Shawkat Ali', 'field' => 'freedom_fighter',
+        'born' => ['1938-01-11', 'day'], 'died' => ['2010-11-20', 'day'], 'district' => 'dhaka', 'village' => null,
+        'story' => 'পুরান ঢাকার নাজিরাবাজারে জন্ম। আরমানিটোলা স্কুল ও ঢাকা কলেজে পড়ে পাকিস্তান সামরিক একাডেমিতে যান; ১৯৬৫ সালের যুদ্ধে অংশ নেন।
+
+১৯৭১ সালে চট্টগ্রামে অষ্টম ইস্ট বেঙ্গল রেজিমেন্টের সঙ্গে প্রতিরোধে যোগ দেন। পরে সুনামগঞ্জ ও সিলেটের উত্তরাঞ্চল নিয়ে গঠিত ৫ নম্বর সেক্টরের কমান্ডার হন। বীর উত্তম খেতাব পান।
+
+স্বাধীনতার পর লেফটেন্যান্ট জেনারেল পদে উঠে অবসর নেন।
+
+পরে রাজনীতিতে যুক্ত হয়ে মন্ত্রী হন। ২০১০ সালের ২০ নভেম্বর মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Mir_Shawkat_Ali'), $wpbn('মীর_শওকত_আলী')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'khademul-bashar', 'name_bn' => 'এম খাদেমুল বাশার', 'name_en' => 'M. Khademul Bashar', 'field' => 'freedom_fighter',
+        'born' => ['1935-09-01', 'day'], 'died' => ['1976-09-01', 'day'], 'district' => 'bogura', 'village' => null,
+        'story' => 'বগুড়ায় জন্ম। সাতক্ষীরা ও রাজশাহীতে পড়াশোনা করে ১৯৫৪ সালে পাকিস্তান বিমানবাহিনীতে যোগ দেন, বৈমানিক হন।
+
+১৯৭১ সালে উইং কমান্ডার হিসেবে ঢাকায় কর্মরত ছিলেন; সেখান থেকে বেরিয়ে মুক্তিযুদ্ধে যোগ দেন। রংপুর ও দিনাজপুর অঞ্চলের ৬ নম্বর সেক্টরের কমান্ডার ছিলেন পুরো যুদ্ধজুড়ে। বীর উত্তম খেতাব পান।
+
+স্বাধীনতার পর বাংলাদেশ বিমানবাহিনীর প্রধান হন।
+
+১৯৭৬ সালের ১ সেপ্টেম্বর, নিজের জন্মদিনে, বিমান দুর্ঘটনায় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Khademul_Bashar'), $wpbn('মোহাম্মদ_খাদেমুল_বাশার')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'nazmul-huq', 'name_bn' => 'নাজমুল হক', 'name_en' => 'Nazmul Huq', 'field' => 'freedom_fighter',
+        'born' => ['1938-08-11', 'day'], 'died' => ['1971-09-27', 'day'], 'district' => 'chattogram', 'village' => 'আমিরাবাদ',
+        'story' => 'চট্টগ্রামের লোহাগাড়ার আমিরাবাদ গ্রামে জন্ম। ঢাকার জগন্নাথ কলেজে পড়ে আহসানউল্লাহ ইঞ্জিনিয়ারিং কলেজে (এখনকার বুয়েট) ভর্তি হন; দ্বিতীয় বর্ষে পড়ার সময় সেনাবাহিনীতে যোগ দেন।
+
+১৯৭১ সালে মুক্তিযুদ্ধে যোগ দিয়ে ৭ নম্বর সেক্টরের প্রথম কমান্ডার হন। রাজশাহী, পাবনা, বগুড়া ও দিনাজপুরের একাংশ ছিল এই সেক্টরে; তরঙ্গপুর ছিল সদর দপ্তর।
+
+তিনি দক্ষ সংগঠক ছিলেন; প্রশিক্ষণহীন তরুণদের গেরিলা যোদ্ধা হিসেবে গড়ে তোলেন। বীরশ্রেষ্ঠ মহিউদ্দীন জাহাঙ্গীর তাঁর সেক্টরে যুদ্ধ করেছেন।
+
+১৯৭১ সালের ২৭ সেপ্টেম্বর এক সভা থেকে ফেরার পথে সড়ক দুর্ঘটনায় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Nazmul_Huq'), $wpbn('নাজমুল_হক')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'kazi-nuruzzaman', 'name_bn' => 'কাজী নূরুজ্জামান', 'name_en' => 'Kazi Nuruzzaman', 'field' => 'freedom_fighter',
+        'born' => ['1925-03-24', 'day'], 'died' => ['2011-05-06', 'day'], 'district' => 'dhaka', 'village' => null,
+        'story' => 'পশ্চিমবঙ্গের হুগলিতে জন্ম; কলকাতার সেন্ট জেভিয়ার্স কলেজ থেকে রসায়নে স্নাতক। ১৯৪৩ সালে ব্রিটিশ ভারতের নৌবাহিনীতে যোগ দেন, পরে সেনাবাহিনীতে আসেন; দেশভাগের পর পাকিস্তান সেনাবাহিনীতে ছিলেন।
+
+১৯৭১ সালের আগেই অবসর নিয়েছিলেন; যুদ্ধ শুরু হলে মুক্তিযুদ্ধে যোগ দেন।
+
+সেপ্টেম্বরের শেষ থেকে যুদ্ধের শেষ পর্যন্ত ৭ নম্বর সেক্টরের কমান্ডার ছিলেন। বীর উত্তম খেতাব দেওয়া হলেও যুদ্ধের অজানা শহীদদের সম্মানে তিনি খেতাব গ্রহণ করেননি।
+
+স্বাধীনতার পর লেখালেখি ও মুক্তিযুদ্ধের চেতনার পক্ষে কাজ করেছেন। ২০১১ সালের ৬ মে ঢাকায় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Kazi_Nuruzzaman'), $wpbn('কাজী_নূরুজ্জামান')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'abu-osman-chowdhury', 'name_bn' => 'আবু ওসমান চৌধুরী', 'name_en' => 'Abu Osman Chowdhury', 'field' => 'freedom_fighter',
+        'born' => ['1936-01-01', 'day'], 'died' => ['2020-09-05', 'day'], 'district' => 'chandpur', 'village' => 'মদনেরগাঁও',
+        'story' => 'চাঁদপুরের ফরিদগঞ্জের মদনেরগাঁও গ্রামে জন্ম। চাঁদপুর ও কুমিল্লায় পড়াশোনা করে ১৯৫৮ সালে সেনাবাহিনীতে কমিশন পান।
+
+১৯৭১ সালের মার্চে চুয়াডাঙ্গায় ইস্ট পাকিস্তান রাইফেলসের একটি উইংয়ের অধিনায়ক ছিলেন। যুদ্ধ শুরু হলে কুষ্টিয়া-চুয়াডাঙ্গা অঞ্চলে প্রতিরোধ গড়ে তোলেন।
+
+কুষ্টিয়া, যশোর, খুলনা, বরিশাল, ফরিদপুর ও পটুয়াখালী নিয়ে গঠিত ৮ নম্বর সেক্টরের প্রথম কমান্ডার ছিলেন।
+
+২০২০ সালের ৫ সেপ্টেম্বর মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Abu_Osman_Chowdhury'), $wpbn('আবু_ওসমান_চৌধুরী')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'abul-manzur', 'name_bn' => 'মোহাম্মদ আবুল মঞ্জুর', 'name_en' => 'Muhammed Abul Manzur', 'field' => 'freedom_fighter',
+        'born' => ['1940', 'year'], 'died' => ['1981', 'year'], 'district' => 'brahmanbaria', 'village' => null,
+        'story' => 'ব্রাহ্মণবাড়িয়ার গোপীনাথপুরে জন্ম; পৈতৃক বাড়ি নোয়াখালীর চাটখিলে। পাকিস্তান সেনাবাহিনীর অফিসার ছিলেন।
+
+১৯৭১ সালে পশ্চিম পাকিস্তানে কর্মরত ছিলেন; সেখান থেকে পালিয়ে এসে মুক্তিযুদ্ধে যোগ দেন। আগস্ট থেকে যুদ্ধের শেষ পর্যন্ত ৮ নম্বর সেক্টরের কমান্ডার ছিলেন। বীর উত্তম খেতাব পান।
+
+স্বাধীনতার পর সেনাবাহিনীর উচ্চপদে ছিলেন; চট্টগ্রামে ২৪ পদাতিক ডিভিশনের অধিনায়ক হন।
+
+১৯৮১ সালে চট্টগ্রামে রাষ্ট্রপতি জিয়াউর রহমান নিহত হওয়ার পর আটক অবস্থায় নিহত হন।',
+        'photo' => null,
+        'sources' => [$wp('Muhammed_Abul_Manzur'), $wpbn('মোহাম্মদ_আবুল_মঞ্জুর')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'ma-jalil', 'name_bn' => 'মোহাম্মদ আবদুল জলিল', 'name_en' => 'Mohammad Abdul Jalil', 'field' => 'freedom_fighter',
+        'born' => ['1942-02-09', 'day'], 'died' => ['1989-11-19', 'day'], 'district' => 'barishal', 'village' => null,
+        'story' => 'বরিশালের উজিরপুরে, নানার বাড়িতে জন্ম। ১৯৬২ সালে সেনাবাহিনীতে যোগ দেন; চাকরির মধ্যেই ইতিহাসে স্নাতকোত্তর করেন।
+
+১৯৭১ সালের শুরুতে ছুটিতে বরিশালে আসেন। যুদ্ধ শুরু হলে বরিশাল অঞ্চলে প্রতিরোধ গড়ে তোলেন।
+
+বরিশাল, পটুয়াখালী ও খুলনার একাংশ নিয়ে গঠিত ৯ নম্বর সেক্টরের কমান্ডার ছিলেন।
+
+স্বাধীনতার পর রাজনীতিতে যুক্ত হন। ১৯৮৯ সালের ১৯ নভেম্বর পাকিস্তানের ইসলামাবাদে মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Mohammad_Abdul_Jalil'), $wpbn('মোহাম্মদ_আব্দুল_জলিল')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'abu-taher', 'name_bn' => 'আবু তাহের', 'name_en' => 'Abu Taher', 'field' => 'freedom_fighter',
+        'born' => ['1938-11-14', 'day'], 'died' => ['1976-07-21', 'day'], 'district' => 'netrakona', 'village' => null,
+        'story' => 'আসামের বদরপুরে জন্ম; পৈতৃক বাড়ি নেত্রকোনার পূর্বধলায়। পাকিস্তান সেনাবাহিনীর কমান্ডো অফিসার ছিলেন।
+
+১৯৭১ সালে পশ্চিম পাকিস্তান থেকে পালিয়ে এসে মুক্তিযুদ্ধে যোগ দেন। ময়মনসিংহ ও টাঙ্গাইল অঞ্চলের ১১ নম্বর সেক্টরের কমান্ডার হন।
+
+১৯৭১ সালের ১৪ নভেম্বর জামালপুরের কামালপুরের যুদ্ধে গোলার আঘাতে একটি পা হারান। বীর উত্তম খেতাব পান।
+
+পরে রাজনীতিতে যুক্ত হন। ১৯৭৬ সালের ২১ জুলাই সামরিক আদালতের রায়ে তাঁর ফাঁসি হয়।',
+        'photo' => ['file' => 'Abu Taher.jpg', 'credit' => 'Joya Taher · Public domain', 'url' => 'https://commons.wikimedia.org/wiki/File:Abu_Taher.jpg'],
+        'sources' => [$wp('Abu_Taher'), $wpbn('আবু_তাহের')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'hamidullah-khan', 'name_bn' => 'এম হামিদুল্লাহ খান', 'name_en' => 'M. Hamidullah Khan', 'field' => 'freedom_fighter',
+        'born' => ['1938-09-11', 'day'], 'died' => ['2011-12-30', 'day'], 'district' => 'munshiganj', 'village' => 'মেদিনীমণ্ডল',
+        'story' => 'মুন্সীগঞ্জের লৌহজংয়ের মেদিনীমণ্ডল গ্রামে জন্ম। জগন্নাথ কলেজ থেকে বাণিজ্যে স্নাতক হয়ে ১৯৬০ সালে পাকিস্তান বিমানবাহিনীতে যোগ দেন; ১৯৬৫ সালের যুদ্ধে সাহসিকতার পদক পান।
+
+১৯৭১ সালে মুক্তিযুদ্ধে যোগ দেন। ১১ নম্বর সেক্টরের কমান্ডার আবু তাহের আহত হওয়ার পর নভেম্বর থেকে যুদ্ধের শেষ পর্যন্ত এই সেক্টরের দায়িত্ব নেন। বীর প্রতীক খেতাব পান।
+
+স্বাধীনতার পর বিমানবাহিনীতে ছিলেন, পরে নানা সরকারি প্রতিষ্ঠানের চেয়ারম্যান হন।
+
+পরে রাজনীতিতে যুক্ত হয়ে সংসদ সদস্য হন। ২০১১ সালের ৩০ ডিসেম্বর মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Muhammad_Hamidullah_Khan'), $wpbn('এম_হামিদুল্লাহ_খান')],
+        'groups' => ['sector-commander'],
+    ],
+    [
+        'slug' => 'abu-sadat-mohammad-sayem', 'name_bn' => 'আবু সাদাত মোহাম্মদ সায়েম', 'name_en' => 'Abu Sadat Mohammad Sayem', 'field' => 'jurist',
+        'born' => ['1916', 'year'], 'died' => ['1997-07-08', 'day'], 'district' => 'rangpur', 'village' => null,
+        'story' => 'রংপুরে জন্ম। রংপুর জেলা স্কুল, কারমাইকেল কলেজ ও কলকাতার প্রেসিডেন্সি কলেজে পড়েন; কলকাতা বিশ্ববিদ্যালয় থেকে আইনে স্নাতক হন।
+
+কলকাতা হাইকোর্টে আইনজীবী হিসেবে শুরু; দেশভাগের পর ঢাকায় আসেন, পরে ঢাকা হাইকোর্টের বিচারপতি হন।
+
+১৯৭২ সালে স্বাধীন বাংলাদেশের প্রথম প্রধান বিচারপতি হন; ১৯৭৫ সাল পর্যন্ত এই পদে ছিলেন।
+
+১৯৭৫ সালের নভেম্বরে রাষ্ট্রপতি হন; ১৯৭৭ সালের এপ্রিলে অসুস্থতার কারণে পদ ছাড়েন। ১৯৯৭ সালের ৮ জুলাই মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Abu_Sadat_Mohammad_Sayem'), $wpbn('আবু_সাদাত_মোহাম্মদ_সায়েম')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'ab-mahmud-hossain', 'name_bn' => 'সৈয়দ এ বি মাহমুদ হোসেন', 'name_en' => 'Syed A. B. Mahmud Hossain', 'field' => 'jurist',
+        'born' => ['1916', 'year'], 'died' => ['1981-08-02', 'day'], 'district' => 'habiganj', 'village' => 'লস্করপুর',
+        'story' => 'হবিগঞ্জের লস্করপুরে জন্ম। ১৯৪০ সালে ঢাকা জেলা বারে আইনজীবী হিসেবে যোগ দেন, পরে ঢাকা হাইকোর্টে।
+
+১৯৬৪ সালে পূর্ব পাকিস্তানের অ্যাডভোকেট জেনারেল হন। ১৯৭২ সালে হাইকোর্ট বিভাগের বিচারপতি হন।
+
+১৯৭৫ সালের নভেম্বর থেকে ১৯৭৮ সালের জানুয়ারি পর্যন্ত বাংলাদেশের দ্বিতীয় প্রধান বিচারপতি ছিলেন।
+
+১৯৮১ সালের ২ আগস্ট ঢাকায় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Syed_A._B._Mahmud_Hossain'), $wpbn('সৈয়দ_এ._বি._মাহমুদ_হোসেন')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'kemaluddin-hossain', 'name_bn' => 'কামালউদ্দিন হোসেন', 'name_en' => 'Kemaluddin Hossain', 'field' => 'jurist',
+        'born' => ['1923-03-31', 'day'], 'died' => ['2013-08-21', 'day'], 'district' => 'dhaka', 'village' => null,
+        'story' => 'কলকাতায় জন্ম। সেন্ট জেভিয়ার্স কলেজে পড়ে কলকাতা বিশ্ববিদ্যালয় থেকে আইন পাস করেন। ১৯৫০ সালে পূর্ববঙ্গে চলে আসেন।
+
+ঢাকায় আইনজীবী হিসেবে কাজ করে পরে বিচারপতি হন।
+
+১৯৭৮ সালের ফেব্রুয়ারি থেকে ১৯৮২ সালের এপ্রিল পর্যন্ত বাংলাদেশের তৃতীয় প্রধান বিচারপতি ছিলেন। পরে আইন কমিশনের চেয়ারম্যান ছিলেন।
+
+২০১৩ সালের ২১ আগস্ট মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Kemaluddin_Hossain'), $wpbn('কামালউদ্দিন_হোসেন')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'fkma-munim', 'name_bn' => 'ফজলে কাদেরী মোহাম্মদ আবদুল মুনিম', 'name_en' => 'F. K. M. A. Munim', 'field' => 'jurist',
+        'born' => ['1924-12-01', 'day'], 'died' => ['2001-02-16', 'day'], 'district' => 'munshiganj', 'village' => 'খিলগাঁও',
+        'story' => 'মুন্সীগঞ্জের সিরাজদিখানের খিলগাঁও গ্রামে জন্ম। কবি কায়কোবাদ তাঁর চাচা। লন্ডন বিশ্ববিদ্যালয় থেকে আইনে এলএলএম ও পিএইচডি করেন।
+
+১৯৭০ সালে পূর্ব পাকিস্তানের অ্যাডভোকেট জেনারেল, পরে ঢাকা হাইকোর্টের বিচারপতি হন। বাংলাদেশের সংবিধান প্রণয়নের কাজে যুক্ত ছিলেন।
+
+১৯৮২ থেকে ১৯৮৯ সাল পর্যন্ত বাংলাদেশের চতুর্থ প্রধান বিচারপতি ছিলেন। বাংলাদেশ আইন কমিশনের প্রথম প্রধান ছিলেন।
+
+২০০১ সালের ১৬ ফেব্রুয়ারি মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Fazle_Kaderi_Mohammad_Abdul_Munim'), $wpbn('ফজলে_কাদেরী_মোহাম্মদ_আবদুল_মুনিম')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'badrul-haider-chowdhury', 'name_bn' => 'বদরুল হায়দার চৌধুরী', 'name_en' => 'Badrul Haider Chowdhury', 'field' => 'jurist',
+        'born' => ['1925', 'year'], 'died' => ['1998-02-14', 'day'], 'district' => 'noakhali', 'village' => null,
+        'story' => 'নোয়াখালীতে জন্ম। কলকাতা বিশ্ববিদ্যালয় থেকে স্নাতকোত্তর ও আইন পাস করেন; লন্ডনের লিংকনস ইন থেকে ব্যারিস্টার হন।
+
+ঢাকা হাইকোর্টে আইনজীবী ছিলেন; ১৯৭১ সালে বিচারপতি হন, ১৯৭৮ সালে আপিল বিভাগে যান।
+
+সংবিধানের অষ্টম সংশোধনী মামলায় তাঁর রায় বাংলাদেশের আইনের ইতিহাসে মাইলফলক হিসেবে গণ্য। ১৯৮৯ সালের ডিসেম্বরে প্রধান বিচারপতি হন।
+
+১৯৯৮ সালের ১৪ ফেব্রুয়ারি ঢাকায় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Badrul_Haider_Chowdhury'), $wpbn('বদরুল_হায়দার_চৌধুরী')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'shahabuddin-ahmed', 'name_bn' => 'শাহাবুদ্দীন আহমদ', 'name_en' => 'Shahabuddin Ahmed', 'field' => 'jurist',
+        'born' => ['1930-02-01', 'day'], 'died' => ['2022-03-19', 'day'], 'district' => 'netrakona', 'village' => 'পেমই',
+        'story' => 'নেত্রকোনার কেন্দুয়ার পেমই গ্রামে জন্ম। ঢাকা বিশ্ববিদ্যালয় থেকে অর্থনীতিতে স্নাতক ও আন্তর্জাতিক সম্পর্কে স্নাতকোত্তর করেন।
+
+১৯৫৪ সালে সিভিল সার্ভিসে যোগ দেন, পরে বিচার বিভাগে আসেন। ১৯৯০ থেকে ১৯৯৫ সাল পর্যন্ত বাংলাদেশের প্রধান বিচারপতি ছিলেন।
+
+১৯৯০-৯১ সালে অস্থায়ী রাষ্ট্রপতি হিসেবে অন্তর্বর্তী সরকার পরিচালনা করেন, যার অধীনে ১৯৯১ সালের ফেব্রুয়ারিতে জাতীয় নির্বাচন হয়। এরপর প্রধান বিচারপতির পদে ফিরে যান।
+
+১৯৯৬ থেকে ২০০১ সাল পর্যন্ত রাষ্ট্রপতি ছিলেন। ২০২২ সালের ১৯ মার্চ ঢাকায় মারা যান।',
+        'photo' => ['file' => 'Shahabuddin Ahmed.jpg', 'credit' => 'David Scull · Public domain', 'url' => 'https://commons.wikimedia.org/wiki/File:Shahabuddin_Ahmed.jpg'],
+        'sources' => [$wp('Shahabuddin_Ahmed'), $wpbn('শাহাবুদ্দিন_আহমেদ')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'habibur-rahman', 'name_bn' => 'মুহাম্মদ হাবিবুর রহমান', 'name_en' => 'Muhammad Habibur Rahman', 'field' => 'jurist',
+        'born' => ['1928', 'about'], 'died' => ['2014-01-11', 'day'], 'district' => 'dhaka', 'village' => null,
+        'story' => 'পশ্চিমবঙ্গের মুর্শিদাবাদের দয়ারামপুরে জন্ম। ভাষা আন্দোলনের কর্মী ছিলেন। রাজশাহী ও ঢাকা বিশ্ববিদ্যালয়ে আইন পড়িয়েছেন।
+
+১৯৯৫ সালে বাংলাদেশের প্রধান বিচারপতি হন। ১৯৯৬ সালে নির্দলীয় তত্ত্বাবধায়ক সরকারের প্রধান উপদেষ্টা হিসেবে জাতীয় নির্বাচন পরিচালনা করেন।
+
+বাংলা ভাষার একনিষ্ঠ সেবক ছিলেন; সর্বোচ্চ আদালতে বাংলা চালুর পক্ষে কাজ করেছেন। বাংলা ভাষার প্রথম সমার্থশব্দকোষ "যথাশব্দ" তাঁর লেখা। বাংলা একাডেমি পুরস্কার ও একুশে পদক পান।
+
+২০১৪ সালের ১১ জানুয়ারি ঢাকায় মারা যান।',
+        'photo' => ['file' => 'Muhammad Habibur Rahman by Sabila Enun 2.JPG', 'credit' => 'Sabila Enun · CC BY-SA 3.0', 'url' => 'https://commons.wikimedia.org/wiki/File:Muhammad_Habibur_Rahman_by_Sabila_Enun_2.JPG'],
+        'sources' => [$wp('Muhammad_Habibur_Rahman'), $wpbn('মুহাম্মদ_হাবিবুর_রহমান')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'mustafa-kamal-justice', 'name_bn' => 'মোস্তফা কামাল', 'name_en' => 'Mustafa Kamal', 'field' => 'jurist',
+        'born' => ['1933', 'about'], 'died' => ['2015-01-05', 'day'], 'district' => 'nilphamari', 'village' => null,
+        'story' => 'নীলফামারীর ডোমারে জন্ম; শৈশব কেটেছে কোচবিহারের বলরামপুরে। বাবা লোকসংগীতশিল্পী আব্বাসউদ্দীন আহমদ। কাজী নজরুল ইসলাম তাঁর নাম রাখেন।
+
+আইন পড়ে আইনজীবী হন, পরে হাইকোর্ট ও আপিল বিভাগের বিচারপতি।
+
+১৯৯৯-২০০০ সালে বাংলাদেশের প্রধান বিচারপতি ছিলেন। মাসদার হোসেন মামলায় তাঁর রায় বিচার বিভাগকে নির্বাহী বিভাগ থেকে আলাদা করার পথ খুলে দেয়। বাংলাদেশে বিকল্প বিরোধ নিষ্পত্তির (এডিআর) পথিকৃৎ।
+
+২০১৫ সালের ৫ জানুয়ারি মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Mustafa_Kamal_(judge)'), $wpbn('মোস্তফা_কামাল_(বিচারপতি)')],
+        'groups' => ['chief-justice'],
+        'links' => [['slug' => 'abbasuddin-ahmed', 'relation' => 'father']],
+    ],
+    [
+        'slug' => 'latifur-rahman', 'name_bn' => 'লতিফুর রহমান', 'name_en' => 'Latifur Rahman', 'field' => 'jurist',
+        'born' => ['1936-03-01', 'day'], 'died' => ['2017-06-06', 'day'], 'district' => 'jashore', 'village' => null,
+        'story' => 'যশোরে জন্ম। ঢাকা বিশ্ববিদ্যালয় থেকে ইংরেজিতে স্নাতক ও আইন পাস করেন; কিছুদিন কলেজে পড়িয়েছেন।
+
+আইনজীবী হিসেবে কাজ করে ১৯৮১ সালে হাইকোর্টের বিচারপতি হন, ১৯৯০ সালে আপিল বিভাগে যান।
+
+২০০০ থেকে ২০০১ সালের ফেব্রুয়ারি পর্যন্ত বাংলাদেশের প্রধান বিচারপতি ছিলেন। ২০০১ সালে নির্দলীয় তত্ত্বাবধায়ক সরকারের প্রধান উপদেষ্টা হিসেবে জাতীয় নির্বাচন পরিচালনা করেন।
+
+২০১৭ সালের ৬ জুন ঢাকায় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Latifur_Rahman'), $wpbn('লতিফুর_রহমান_(বিচারপতি)')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'mahmudul-amin-choudhury', 'name_bn' => 'মাহমুদুল আমিন চৌধুরী', 'name_en' => 'Mahmudul Amin Choudhury', 'field' => 'jurist',
+        'born' => ['1937-06-18', 'day'], 'died' => ['2019-12-22', 'day'], 'district' => 'sylhet', 'village' => null,
+        'story' => 'সিলেটে জন্ম। আইনজীবী হিসেবে কাজ করে পরে সুপ্রিম কোর্টের বিচারপতি হন।
+
+২০০১-২০০২ সালে বাংলাদেশের একাদশ প্রধান বিচারপতি ছিলেন।
+
+২০১৯ সালের ২২ ডিসেম্বর ঢাকায় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Mahmudul_Amin_Choudhury'), $wpbn('মাহমুদুল_আমিন_চৌধুরী')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'mainur-reza-chowdhury', 'name_bn' => 'মাইনুর রেজা চৌধুরী', 'name_en' => 'Mainur Reza Chowdhury', 'field' => 'jurist',
+        'born' => ['1938-06-23', 'day'], 'died' => ['2004-06-26', 'day'], 'district' => 'chapainababganj', 'village' => null,
+        'story' => 'চাঁপাইনবাবগঞ্জে জন্ম। আইনজীবী হিসেবে কাজ করে ১৯৯০ সালে সুপ্রিম কোর্টের বিচারপতি হন, ২০০০ সালে আপিল বিভাগে যান।
+
+২০০২-২০০৩ সালে বাংলাদেশের দ্বাদশ প্রধান বিচারপতি ছিলেন।
+
+২০০৪ সালের ২৬ জুন মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Mainur_Reza_Chowdhury'), $wpbn('মাইনুর_রেজা_চৌধুরী')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'md-ruhul-amin', 'name_bn' => 'মো. রুহুল আমিন', 'name_en' => 'Md. Ruhul Amin', 'field' => 'jurist',
+        'born' => ['1941-06-01', 'day'], 'died' => ['2024-11-24', 'day'], 'district' => 'noakhali', 'village' => null,
+        'story' => 'নোয়াখালীতে জন্ম। বিচার বিভাগে দীর্ঘ কর্মজীবনের পর সুপ্রিম কোর্টের বিচারপতি হন।
+
+২০০৭ সালের মার্চ থেকে ২০০৮ সালের মে পর্যন্ত বাংলাদেশের পঞ্চদশ প্রধান বিচারপতি ছিলেন।
+
+২০২৪ সালের ২৪ নভেম্বর মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Md._Ruhul_Amin'), $wpbn('রুহুল_আমিন_(বিচারপতি)')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'mm-ruhul-amin', 'name_bn' => 'এম এম রুহুল আমিন', 'name_en' => 'M. M. Ruhul Amin', 'field' => 'jurist',
+        'born' => ['1942-12-23', 'day'], 'died' => ['2017-01-17', 'day'], 'district' => 'lakshmipur', 'village' => null,
+        'story' => 'লক্ষ্মীপুরে জন্ম। ঢাকা বিশ্ববিদ্যালয় থেকে ইতিহাসে স্নাতকোত্তর ও আইন পাস করেন।
+
+১৯৬৭ সালে বিচার বিভাগে যোগ দেন; জেলা ও দায়রা জজ হিসেবে চার জেলায় কাজ করেন। ১৯৯৪ সালে হাইকোর্টের বিচারপতি, ২০০৩ সালে আপিল বিভাগে যান।
+
+২০০৮ সালে বাংলাদেশের ষোড়শ প্রধান বিচারপতি হন।
+
+২০১৭ সালের ১৭ জানুয়ারি সিঙ্গাপুরে চিকিৎসার সময় মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('M._M._Ruhul_Amin'), $wpbn('এম._এম._রুহুল_আমিন')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'fazlul-karim', 'name_bn' => 'মোহাম্মদ ফজলুল করিম', 'name_en' => 'Mohammad Fazlul Karim', 'field' => 'jurist',
+        'born' => ['1943-09-30', 'day'], 'died' => ['2024-11-16', 'day'], 'district' => 'chattogram', 'village' => null,
+        'story' => 'চট্টগ্রামের পটিয়ায় জন্ম। ঢাকা বিশ্ববিদ্যালয় থেকে আইন পাস করে দীর্ঘদিন আইনজীবী ছিলেন।
+
+২০০১ সালে সুপ্রিম কোর্টের আপিল বিভাগের বিচারপতি হন।
+
+২০১০ সালের ফেব্রুয়ারি থেকে সেপ্টেম্বর পর্যন্ত বাংলাদেশের অষ্টাদশ প্রধান বিচারপতি ছিলেন।
+
+২০২৪ সালের ১৬ নভেম্বর মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('Mohammad_Fazlul_Karim'), $wpbn('মোহাম্মদ_ফজলুল_করীম')],
+        'groups' => ['chief-justice'],
+    ],
+    [
+        'slug' => 'abu-sayeed-chowdhury', 'name_bn' => 'আবু সাঈদ চৌধুরী', 'name_en' => 'Abu Sayeed Chowdhury', 'field' => 'jurist',
+        'born' => ['1921-01-31', 'day'], 'died' => ['1987-08-02', 'day'], 'district' => 'tangail', 'village' => 'নাগবাড়ী',
+        'story' => 'টাঙ্গাইলের নাগবাড়ী গ্রামে জন্ম। কলকাতার প্রেসিডেন্সি কলেজ ও কলকাতা বিশ্ববিদ্যালয়ে পড়েন; লন্ডন থেকে ব্যারিস্টার হন।
+
+ঢাকা হাইকোর্টের বিচারপতি ছিলেন; ১৯৬৯ সালে ঢাকা বিশ্ববিদ্যালয়ের উপাচার্য হন।
+
+১৯৭১ সালে জাতিসংঘের মানবাধিকার কমিশনের সভায় জেনেভায় থাকার সময় ঢাকায় ছাত্র হত্যার প্রতিবাদে উপাচার্যের পদ ছাড়েন। বিদেশে বাংলাদেশের পক্ষে জনমত গড়তে কাজ করেন।
+
+১৯৭২ থেকে ১৯৭৩ সাল পর্যন্ত বাংলাদেশের রাষ্ট্রপতি ছিলেন। পরে জাতিসংঘের মানবাধিকার কমিশনের চেয়ারম্যান হন। ১৯৮৭ সালের ২ আগস্ট লন্ডনে মারা যান।',
+        'photo' => ['file' => 'Abu Sayeed Chowdhury at the office of the Vice-Chancellor of Dacca University, November 1970.png', 'credit' => 'The National Archives UK · CC BY 2.0', 'url' => 'https://commons.wikimedia.org/wiki/File:Abu_Sayeed_Chowdhury_at_the_office_of_the_Vice-Chancellor_of_Dacca_University,_November_1970.png'],
+        'sources' => [$wp('Abu_Sayeed_Chowdhury'), $wpbn('আবু_সাঈদ_চৌধুরী')],
+    ],
+    [
+        'slug' => 'ahsanuddin-chowdhury', 'name_bn' => 'আ ফ ম আহসানউদ্দীন চৌধুরী', 'name_en' => 'A. F. M. Ahsanuddin Chowdhury', 'field' => 'jurist',
+        'born' => ['1915-07-01', 'day'], 'died' => ['2001-08-30', 'day'], 'district' => 'mymensingh', 'village' => null,
+        'story' => 'ময়মনসিংহের গৌরীপুরে জন্ম। ঢাকা বিশ্ববিদ্যালয়ে পড়েন; ১৯৪২ সালে বেঙ্গল সিভিল সার্ভিসে যোগ দিয়ে জেলা জজ হন।
+
+১৯৬৮ সালে ঢাকা হাইকোর্টের বিচারপতি, ১৯৭৪ সালে সুপ্রিম কোর্টের আপিল বিভাগের বিচারপতি হন; ১৯৭৭ সালে অবসর নেন।
+
+১৯৮২ সালের মার্চে সামরিক শাসন জারির পর রাষ্ট্রপতি হন; ১৯৮৩ সালের ডিসেম্বর পর্যন্ত এই পদে ছিলেন।
+
+বাংলাদেশ স্কাউটসের সভাপতি ছিলেন। ২০০১ সালের ৩০ আগস্ট মারা যান।',
+        'photo' => null,
+        'sources' => [$wp('A._F._M._Ahsanuddin_Chowdhury'), $wpbn('আ_ফ_ম_আহসানউদ্দিন_চৌধুরী')],
+    ],
+    [
+        'slug' => 'qudrat-e-khuda', 'name_bn' => 'মুহম্মদ কুদরাত-এ-খুদা', 'name_en' => 'Muhammad Qudrat-i-Khuda', 'field' => 'scientist',
+        'born' => ['1900-12-01', 'day'], 'died' => ['1977-11-03', 'day'], 'district' => 'dhaka', 'village' => null,
+        'story' => 'পশ্চিমবঙ্গের বীরভূমের মাড়গ্রামে জন্ম। কলকাতার প্রেসিডেন্সি কলেজে আচার্য প্রফুল্লচন্দ্র রায়ের ছাত্র ছিলেন; পরে লন্ডন থেকে রসায়নে ডক্টরেট করেন।
+
+কলকাতায় অধ্যাপনা করেন; দেশভাগের পর ঢাকায় আসেন। জৈব রসায়নে গবেষণা করেছেন; দেশের গাছপালা ও কাঁচামাল কাজে লাগানোর গবেষণায় জোর দিয়েছেন।
+
+বাংলাদেশ বিজ্ঞান ও শিল্প গবেষণা পরিষদ (বিসিএসআইআর) তাঁর হাতে গড়া। বাংলায় বিজ্ঞান লেখার পক্ষে ছিলেন, নিজেও বাংলায় বিজ্ঞানের বই লিখেছেন।
+
+স্বাধীনতার পর জাতীয় শিক্ষা কমিশনের সভাপতি হন; সেই কমিশনের প্রতিবেদন "কুদরাত-এ-খুদা শিক্ষা কমিশন রিপোর্ট" নামে পরিচিত। ১৯৭৭ সালের ৩ নভেম্বর ঢাকায় মারা যান।',
+        'photo' => ['file' => 'Qudrat Khuda.jpg', 'credit' => 'অজ্ঞাত · Public domain', 'url' => 'https://commons.wikimedia.org/wiki/File:Qudrat_Khuda.jpg'],
+        'sources' => [$wp('Muhammad_Qudrat-i-Khuda'), $wpbn('মুহম্মদ_কুদরাত-এ-খুদা')],
+        'links' => [['slug' => 'prafulla-chandra-ray', 'relation' => 'teacher']],
+    ],
+    [
+        'slug' => 'shah-jalal', 'name_bn' => 'হযরত শাহজালাল (রহ.)', 'name_en' => 'Shah Jalal', 'field' => 'mystic',
+        'born' => ['1271', 'about'], 'died' => ['1346', 'year'], 'district' => 'sylhet', 'village' => null,
+        'story' => 'সুফি সাধক। তাঁর জন্মস্থান নিয়ে নানা মত আছে; কোনো সূত্রে তুরস্কের কোনিয়া, কোনোটিতে ইয়েমেন।
+
+প্রচলিত বিবরণ অনুযায়ী চতুর্দশ শতকের শুরুতে সঙ্গীদের নিয়ে সিলেটে আসেন এবং সেখানেই জীবনের বাকি সময় কাটান। সিলেট অঞ্চলে ইসলাম প্রচারে তাঁর নাম সবচেয়ে বেশি জড়িত।
+
+পর্যটক ইবনে বতুতা ১৩৪৫ সালে সিলেটে এসে তাঁর সঙ্গে দেখা করেছিলেন বলে লিখে গেছেন।
+
+সিলেটে তাঁর দরগাহে প্রতিদিন বহু মানুষ আসেন। ঢাকার হযরত শাহজালাল আন্তর্জাতিক বিমানবন্দর ও সিলেটের শাহজালাল বিজ্ঞান ও প্রযুক্তি বিশ্ববিদ্যালয় তাঁর নামে।',
+        'photo' => null,
+        'sources' => [$wp('Shah_Jalal'), $wpbn('শাহ_জালাল')],
+    ],
+    [
+        'slug' => 'khan-jahan-ali', 'name_bn' => 'খান জাহান আলী (রহ.)', 'name_en' => 'Khan Jahan Ali', 'field' => 'mystic',
+        'born' => ['1375', 'about'], 'died' => ['1459-10-25', 'day'], 'district' => 'bagerhat', 'village' => null,
+        'story' => 'সাধক ও শাসক; উলুঘ খান নামেও পরিচিত। দিল্লি থেকে বাংলায় আসেন বলে ধারণা করা হয়।
+
+যশোরের বারোবাজার হয়ে দক্ষিণবঙ্গের বাগেরহাটে আসেন; সুন্দরবনের কাছের এই অঞ্চলে বসতি গড়েন, যার নাম ছিল খলিফাতাবাদ।
+
+বহু দিঘি খনন, রাস্তা ও মসজিদ নির্মাণ তাঁর কাজ বলে ধরা হয়। ষাটগম্বুজ মসজিদসহ বাগেরহাটের "মসজিদের শহর" ইউনেস্কোর বিশ্ব ঐতিহ্যের তালিকায় আছে।
+
+১৪৫৯ সালে মারা যান। বাগেরহাটে ঠাকুর দিঘির পাড়ে তাঁর সমাধি।',
+        'photo' => null,
+        'sources' => [$wp('Khan_Jahan_Ali'), $wpbn('খান_জাহান_আলী')],
+    ],
+    [
+        'slug' => 'shah-makhdum', 'name_bn' => 'শাহ মখদুম রূপোশ (রহ.)', 'name_en' => 'Shah Makhdum Ruposh', 'field' => 'mystic',
+        'born' => ['1216', 'about'], 'died' => ['1313', 'about'], 'district' => 'rajshahi', 'village' => null,
+        'story' => 'সুফি সাধক; আসল নাম সৈয়দ আবদুল কুদ্দুস জালালুদ্দিন। প্রচলিত বিবরণ অনুযায়ী বাগদাদে জন্ম।
+
+মুখ ঢেকে রাখতেন বলে তাঁর নাম রূপোশ, অর্থাৎ "যিনি মুখ ঢেকে রাখেন"।
+
+ত্রয়োদশ শতকের শেষ দিকে বাংলায় আসেন। বরেন্দ্র অঞ্চলে, বিশেষ করে রাজশাহীতে, ইসলাম প্রচারে তাঁর নাম জড়িত।
+
+রাজশাহীতে পদ্মার পাড়ে তাঁর দরগাহ। রাজশাহীর শাহ মখদুম বিমানবন্দর তাঁর নামে। তাঁর জন্ম ও মৃত্যুর সাল প্রচলিত বিবরণ থেকে নেওয়া, নিশ্চিত নয়।',
+        'photo' => null,
+        'sources' => [$wp('Shah_Makhdum_Ruposh'), $wpbn('শাহ_মখদুম')],
+    ],
+    [
+        'slug' => 'radharaman-dutta', 'name_bn' => 'রাধারমণ দত্ত', 'name_en' => 'Radharaman Dutta', 'field' => 'mystic',
+        'born' => ['1833', 'about'], 'died' => ['1915', 'year'], 'district' => 'sunamganj', 'village' => null,
+        'story' => 'সুনামগঞ্জের জগন্নাথপুরে জন্ম। বৈষ্ণব সাধক, গীতিকার ও সুরকার।
+
+তাঁর লেখা গান সিলেট অঞ্চলে মানুষের মুখে মুখে ফেরে। বিয়ে ও উৎসবে মেয়েরা যে ধামাইল নাচ-গান করেন, তার বহু গান তাঁর; তাঁকে ধামাইল গানের জনক বলা হয়।
+
+"ভ্রমর কইও গিয়া" তাঁর বহুল গাওয়া গান। কৃষ্ণপ্রেম ও আত্মার খোঁজ তাঁর গানের মূল কথা।
+
+১৯১৫ সালে মারা যান। এখনকার অনেক শিল্পী তাঁর গান গেয়ে চলেছেন।',
+        'photo' => ['file' => 'Radharaman.jpeg', 'credit' => 'Sayed Mehbub Rahman Sohel · CC BY-SA 4.0', 'url' => 'https://commons.wikimedia.org/wiki/File:Radharaman.jpeg'],
+        'sources' => [$wp('Radharaman_Dutta'), $wpbn('রাধারমণ_দত্ত')],
+    ],
+    [
+        'slug' => 'bijoy-sarkar', 'name_bn' => 'বিজয় সরকার', 'name_en' => 'Bijoy Sarkar', 'field' => 'musician',
+        'born' => ['1903', 'year'], 'died' => ['1985-12-04', 'day'], 'district' => 'narail', 'village' => 'ডুমদী',
+        'story' => 'নড়াইলের ডুমদী গ্রামে জন্ম; আসল নাম বিজয়কৃষ্ণ অধিকারী। গ্রামের স্কুলে পড়েছেন, কিছুদিন শিক্ষকতাও করেছেন।
+
+কবিগানের শিল্পী, অর্থাৎ কবিয়াল। আসরে মুখে মুখে গান বেঁধে প্রতিপক্ষের সঙ্গে গানের লড়াই করতেন। কবিগানে নতুন ধরনের দরদি গান যোগ করেন।
+
+শত শত গান লিখেছেন ও সুর দিয়েছেন; বাংলা একাডেমি তাঁর জীবন ও প্রায় সাড়ে তিনশো গান নিয়ে বই প্রকাশ করেছে।
+
+১৯৮৫ সালের ৪ ডিসেম্বর মারা যান। ২০১৩ সালে মরণোত্তর একুশে পদক পান।',
+        'photo' => ['file' => 'Bijay Sarkar.jpg', 'credit' => 'Banglamail Artist · CC0', 'url' => 'https://commons.wikimedia.org/wiki/File:Bijay_Sarkar.jpg'],
+        'sources' => [$wp('Bijoy_Sarkar'), $wpbn('বিজয়_সরকার')],
     ],
 ];

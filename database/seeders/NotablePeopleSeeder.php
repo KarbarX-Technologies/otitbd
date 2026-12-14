@@ -17,7 +17,7 @@ class NotablePeopleSeeder extends Seeder
 {
     public function run(): void
     {
-        /** @var list<array{slug: string, name_bn: string, name_en: string, field: string, born: array{0: string, 1: string}, died: array{0: string, 1: string}, district: string, village: ?string, story: string, photo: array{file: string, credit: string, url: string}|null, sources: list<array{title: string, url: string}>}> $people */
+        /** @var list<array{slug: string, name_bn: string, name_en: string, field: string, born: array{0: string, 1: string}, died: array{0: string, 1: string}, district: string, village: ?string, story: string, photo: array{file: string, credit: string, url: string}|null, sources: list<array{title: string, url: string}>, groups?: list<string>, links?: list<array{slug: string, relation: string}>}> $people */
         $people = require database_path('data/notable_people.php');
         $districts = District::query()->pluck('id', 'slug');
 
@@ -41,16 +41,24 @@ class NotablePeopleSeeder extends Seeder
                     'owner_id' => null,
                 ]);
 
+                /* Groups and relations come only from the data file; admins do not edit them. */
+                $memorial->fill([
+                    'notable_groups' => ($person['groups'] ?? []) ?: null,
+                    'notable_links' => ($person['links'] ?? []) ?: null,
+                ]);
+
                 if (! $memorial->wasRecentlyCreated && $memorial->updated_at?->equalTo($memorial->created_at)) {
-                    /* Never edited since it was seeded: bring its text up to date, and keep it marked unedited. */
+                    /* Never edited since it was seeded: bring its text up to date. */
                     $memorial->fill([
                         'notable_field' => $person['field'],
                         'story' => $person['story'],
                         'sources' => $person['sources'],
                     ]);
-                    $memorial->timestamps = false;
-                    $memorial->save();
                 }
+
+                /* Keeps updated_at, so a page nobody edited stays marked unedited. */
+                $memorial->timestamps = false;
+                $memorial->save();
             }
         });
     }
