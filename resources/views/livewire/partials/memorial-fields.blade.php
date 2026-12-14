@@ -1,4 +1,5 @@
-{{-- The fields both the admin form and the family form edit. Needs $isLiving: a living person has no death date. --}}
+{{-- The fields both the admin form and the family form edit. Needs $isLiving: a living person has no death date.
+     $isOwnPage (family form only): your own page while alive has no visibility choice; only you see it. --}}
 @php
     $field = 'h-12 w-full rounded-field border border-field bg-surface-raised px-3.5 text-ui text-ink hover:border-sage-mid aria-invalid:border-gold';
     $label = 'text-label font-medium text-ink';
@@ -78,6 +79,13 @@
 </div>
 
 {{-- Visibility --}}
+@if ($isOwnPage ?? false)
+<div class="flex flex-col gap-2">
+    <p class="{{ $label }}">{{ __('admin.memorial.visibility') }}</p>
+    <p class="leading-[1.7] text-ink">{{ __('editor.own_page_visibility') }}</p>
+    @error('visibility') <p class="{{ $error }}">{{ $message }}</p> @enderror
+</div>
+@else
 <fieldset class="flex flex-col gap-1">
     <legend class="{{ $label }} mb-2">{{ __('admin.memorial.visibility') }}</legend>
     @foreach (__('admin.memorial.visibility_options') as $value => $text)
@@ -94,3 +102,4 @@
     </label>
     <p id="anniversary-hint" class="text-meta leading-[1.6] text-muted">{{ __('admin.memorial.show_on_anniversary_hint') }}</p>
 </fieldset>
+@endif

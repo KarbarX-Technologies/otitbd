@@ -15,4 +15,10 @@ return [
     'new' => 'New memorial',
     'view' => 'View',
     'edit_short' => 'Edit',
+    'own_title' => 'Make your own page',
+    'own_intro' => 'While you are alive, gather your own story and photos. Only you can see this page.',
+    'own_new' => 'Make your own page',
+    'own_badge' => 'Your own page',
+    'own_page_visibility' => 'Only you can see it. Sharing this page with others while you are alive is not available yet.',
+    'own_page_private' => 'For now only you can see your own page; it cannot be shared by link or opened to everyone.',
 ];

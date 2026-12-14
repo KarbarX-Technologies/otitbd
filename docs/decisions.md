@@ -234,6 +234,10 @@ the owner answers it; then move it to Decided with the date.
   - It must be easy for the heir: few steps, Bangla first, plain words.
   - Still open: whether the owner may share the page by link or make it
     public on their own consent while alive. Needs media uploads first.
+  - After an admin approves a death report, the heir who reported it
+    becomes the page's owner. The dead person's account stays linked as the
+    page's subject but can no longer edit (owner, 2026-12-14).
+  - Until OPEN 6 is answered, your own page is family-only (only you).
 
 ## OPEN (owner to answer)
 

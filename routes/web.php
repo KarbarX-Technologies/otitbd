@@ -76,6 +76,7 @@ Route::get('/email/verify/{user}/{hash}', VerifyEmailController::class)->middlew
 Route::middleware('auth')->group(function () {
     Route::get('/my/memorials', MyMemorialsController::class)->name('my.memorials');
     Route::get('/memorials/create', [MemorialController::class, 'create'])->name('memorials.create');
+    Route::get('/my/own-page', [MemorialController::class, 'createOwn'])->name('memorials.create-own');
     Route::get('/m/{memorial}/edit', [MemorialController::class, 'edit'])->name('memorials.edit');
     Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');

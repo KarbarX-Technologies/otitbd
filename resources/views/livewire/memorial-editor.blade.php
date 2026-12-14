@@ -1,7 +1,7 @@
 <form wire:submit="save" novalidate class="flex flex-col gap-8">
     @include('livewire.partials.memorial-fields')
 
-    @if ($memorialId === null)
+    @if ($memorialId === null && ! $isOwnPage)
         <p class="-mt-5 text-meta leading-[1.6] text-muted">{{ __('editor.privacy_hint') }}</p>
     @endif
 

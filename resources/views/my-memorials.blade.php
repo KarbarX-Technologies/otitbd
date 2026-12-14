@@ -6,8 +6,13 @@
                     <h1 class="font-serif text-[28px] leading-normal font-medium text-ink md:text-4xl">{{ __('editor.mine') }}</h1>
                     <p class="max-w-[60ch] leading-[1.7]">{{ __('editor.mine_intro') }}</p>
                 </div>
-                <a href="{{ route('memorials.create') }}"
-                    class="inline-flex min-h-12 shrink-0 items-center justify-center rounded-button bg-sage px-6 text-ui font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('editor.new') }}</a>
+                <div class="flex shrink-0 flex-col gap-3 md:items-end">
+                    <a href="{{ route('memorials.create') }}"
+                        class="inline-flex min-h-12 items-center justify-center rounded-button bg-sage px-6 text-ui font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('editor.new') }}</a>
+                    @unless ($hasOwnPage)
+                        <a href="{{ route('memorials.create-own') }}" class="inline-flex min-h-11 items-center justify-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.own_new') }}</a>
+                    @endunless
+                </div>
             </div>
 
             @if ($memorials->isEmpty())
@@ -21,6 +26,9 @@
                                 <span class="flex flex-wrap items-center gap-x-3 text-meta text-muted">
                                     <x-life-years :memorial="$memorial" />
                                     <span>{{ __('admin.memorial.visibility_short.'.$memorial->visibility->value) }}</span>
+                                    @if ($memorial->isOwnPageWhileAlive())
+                                        <span class="rounded-full bg-gold-tint px-2 py-0.5 text-label whitespace-nowrap text-gold">{{ __('editor.own_badge') }}</span>
+                                    @endif
                                     @if ($memorial->pending_messages_count > 0)
                                         <a href="{{ route('memorials.edit', $memorial) }}#moderation-heading" class="font-medium text-gold underline underline-offset-4">@digits(trans_choice('messages.waiting', $memorial->pending_messages_count, ['count' => $memorial->pending_messages_count]))</a>
                                     @endif

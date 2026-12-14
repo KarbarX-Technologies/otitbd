@@ -31,6 +31,7 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $slug
  * @property int|null $owner_id
+ * @property int|null $subject_user_id
  * @property string $name_bn
  * @property string|null $name_en
  * @property Carbon|null $birth_date
@@ -220,6 +221,25 @@ class Memorial extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /**
+     * The account holder this page is about, when they prepared it themselves.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function subject(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'subject_user_id');
+    }
+
+    /**
+     * A page someone is preparing about themselves while alive. It stays family-only (seen by
+     * the owner alone): sharing it while alive is not decided yet.
+     */
+    public function isOwnPageWhileAlive(): bool
+    {
+        return $this->subject_user_id !== null && $this->is_living;
     }
 
     /**

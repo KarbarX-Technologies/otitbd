@@ -8,6 +8,7 @@ use App\Models\Memorial;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -80,7 +81,18 @@ class MemorialController extends Controller
 
     public function create(): View
     {
-        return view('memorial-editor', ['memorial' => null]);
+        return view('memorial-editor', ['memorial' => null, 'own' => false]);
+    }
+
+    /** Prepare your own page while alive; one each, so a second visit opens the one you have. */
+    public function createOwn(Request $request): View|RedirectResponse
+    {
+        $ownPage = $request->user()?->ownPage()->first();
+        if ($ownPage !== null) {
+            return redirect()->route('memorials.edit', $ownPage);
+        }
+
+        return view('memorial-editor', ['memorial' => null, 'own' => true]);
     }
 
     /** Only the owner may edit; anyone else is told the page does not exist, as on show(). */
@@ -90,6 +102,6 @@ class MemorialController extends Controller
             abort(404);
         }
 
-        return view('memorial-editor', ['memorial' => $memorial]);
+        return view('memorial-editor', ['memorial' => $memorial, 'own' => $memorial->isOwnPageWhileAlive()]);
     }
 }

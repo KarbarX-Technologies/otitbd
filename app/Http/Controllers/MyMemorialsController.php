@@ -17,6 +17,9 @@ class MyMemorialsController extends Controller
             ->latest('id')
             ->simplePaginate(50);
 
-        return view('my-memorials', ['memorials' => $memorials]);
+        return view('my-memorials', [
+            'memorials' => $memorials,
+            'hasOwnPage' => $request->user()?->ownPage()->exists() ?? false,
+        ]);
     }
 }
