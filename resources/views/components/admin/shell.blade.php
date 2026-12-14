@@ -1,9 +1,11 @@
 @props(['title'])
 @php
+    $waitingMessages = \App\Livewire\Admin\MessageQueue::query()->pending()->count();
     $links = [
         'admin.dashboard' => 'admin.nav.dashboard',
         'admin.users.index' => 'admin.nav.users',
         'admin.memorials.*' => 'admin.nav.memorials',
+        'admin.messages' => 'admin.nav.messages',
         'admin.costs.*' => 'admin.nav.costs',
         'admin.otp' => 'admin.nav.otp',
         'admin.sms-log' => 'admin.nav.sms_log',
@@ -21,7 +23,7 @@
                         @php($isCurrent = request()->routeIs($route))
                         <li>
                             <a href="{{ route(str_replace('*', 'index', $route)) }}" @if ($isCurrent) aria-current="page" @endif
-                                @class(['-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-ui whitespace-nowrap', 'border-sage font-medium text-ink' => $isCurrent, 'border-transparent text-muted hover:text-sage' => ! $isCurrent])>{{ __($label) }}</a>
+                                @class(['-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-ui whitespace-nowrap', 'border-sage font-medium text-ink' => $isCurrent, 'border-transparent text-muted hover:text-sage' => ! $isCurrent])>{{ __($label) }}@if ($route === 'admin.messages' && $waitingMessages > 0)<span class="ms-1.5 rounded-full bg-gold-tint px-2 py-0.5 text-label text-gold">@digits($waitingMessages)<span class="sr-only"> {{ __('admin.messages.waiting_sr') }}</span></span>@endif</a>
                         </li>
                     @endforeach
                 </ul>

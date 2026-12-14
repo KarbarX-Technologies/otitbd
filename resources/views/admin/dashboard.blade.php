@@ -15,4 +15,8 @@
             </div>
         @endforeach
     </dl>
+
+    @if ($waitingMessages > 0)
+        <a href="{{ route('admin.messages') }}" class="self-start text-ui font-medium text-gold underline underline-offset-4">@digits(trans_choice('admin.messages.waiting_link', $waitingMessages, ['count' => $waitingMessages]))</a>
+    @endif
 </x-admin.shell>

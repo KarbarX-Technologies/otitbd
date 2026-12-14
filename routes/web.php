@@ -107,6 +107,7 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::delete('/costs/{cost}', [Admin\CostController::class, 'destroy'])->name('costs.destroy');
     Route::get('/otp', Admin\OtpLogController::class)->name('otp');
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
+    Route::view('/messages', 'admin.messages')->name('messages');
     Route::view('/integrations', 'admin.integrations')->name('integrations');
     Route::view('/backups', 'admin.backups')->name('backups');
     Route::view('/settings', 'admin.settings')->name('settings');

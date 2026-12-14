@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Livewire\Admin\MessageQueue;
 use App\Models\Memorial;
 use App\Models\SmsMessage;
 use App\Models\User;
@@ -18,6 +19,7 @@ class DashboardController extends Controller
             'users' => User::query()->count(),
             'memorials' => Memorial::query()->count(),
             'smsToday' => SmsMessage::query()->where('created_at', '>=', $now->copy()->startOfDay()->utc())->count(),
+            'waitingMessages' => MessageQueue::query()->pending()->count(),
             'smsCostMonthPaisa' => (int) SmsMessage::query()->where('created_at', '>=', $now->copy()->startOfMonth()->utc())->sum('cost_paisa'),
         ]);
     }

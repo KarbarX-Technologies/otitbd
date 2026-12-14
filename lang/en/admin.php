@@ -4,6 +4,7 @@ return [
     'title' => 'Admin',
     'menu' => 'Admin menu',
     'nav' => [
+        'messages' => 'Messages',
         'dashboard' => 'Overview',
         'users' => 'Users',
         'memorials' => 'Memorials',
@@ -19,6 +20,12 @@ return [
         'memorials' => 'Memorial pages',
         'sms_today' => 'SMS sent today',
         'sms_cost_month' => 'SMS cost this month',
+    ],
+    'messages' => [
+        'intro' => 'Visitors\' messages on pages no family looks after (বরেণ্য). Messages on a family\'s page are for that family and never come here.',
+        'approved_heading' => 'Shown on the page (latest)',
+        'waiting_link' => ':count message is waiting for approval|:count messages are waiting for approval',
+        'waiting_sr' => 'waiting',
     ],
     'taka' => '৳:amount',
     'col' => [
