@@ -11,15 +11,20 @@ class MyMemorialsController extends Controller
 {
     public function __invoke(Request $request): View
     {
+        $user = $request->user();
+        abort_if($user === null, 403);
+
         $memorials = Memorial::query()
-            ->whereBelongsTo($request->user(), 'owner')
+            ->whereBelongsTo($user, 'owner')
             ->withCount(['messages as pending_messages_count' => fn ($query) => $query->whereNull('approved_at')])
             ->latest('id')
             ->simplePaginate(50);
 
         return view('my-memorials', [
             'memorials' => $memorials,
-            'hasOwnPage' => $request->user()?->ownPage()->exists() ?? false,
+            'hasOwnPage' => $user->ownPage()->exists(),
+            // Own pages that named this person's confirmed phone as an heir: names only.
+            'heirOf' => Memorial::query()->reportableBy($user)->whereNot('owner_id', $user->id)->orderBy('name_bn')->pluck('name_bn'),
         ]);
     }
 }

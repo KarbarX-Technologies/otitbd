@@ -15,6 +15,14 @@
                 </div>
             </div>
 
+            @if ($heirOf->isNotEmpty())
+                <div class="flex flex-col gap-2 rounded-card border border-sage-mid bg-sage-tint p-5">
+                    <p class="font-medium text-ink">{{ __('heirs.report.named_box') }}</p>
+                    <p class="leading-[1.7]">{{ $heirOf->join('، ') }}</p>
+                    <a href="{{ route('my.heir') }}" class="self-start text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('heirs.report.named_link') }}</a>
+                </div>
+            @endif
+
             @if ($memorials->isEmpty())
                 <p class="rounded-card border border-line bg-surface p-5 leading-[1.7]">{{ __('editor.mine_empty') }}</p>
             @else
@@ -28,6 +36,7 @@
                                     <span>{{ __('admin.memorial.visibility_short.'.$memorial->visibility->value) }}</span>
                                     @if ($memorial->isOwnPageWhileAlive())
                                         <span class="rounded-full bg-gold-tint px-2 py-0.5 text-label whitespace-nowrap text-gold">{{ __('editor.own_badge') }}</span>
+                                        <a href="{{ route('my.heir') }}" class="text-muted underline underline-offset-4 hover:text-ink">{{ __('heirs.report.own_link') }}</a>
                                     @endif
                                     @if ($memorial->pending_messages_count > 0)
                                         <a href="{{ route('memorials.edit', $memorial) }}#moderation-heading" class="font-medium text-gold underline underline-offset-4">@digits(trans_choice('messages.waiting', $memorial->pending_messages_count, ['count' => $memorial->pending_messages_count]))</a>

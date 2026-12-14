@@ -77,6 +77,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my/memorials', MyMemorialsController::class)->name('my.memorials');
     Route::get('/memorials/create', [MemorialController::class, 'create'])->name('memorials.create');
     Route::get('/my/own-page', [MemorialController::class, 'createOwn'])->name('memorials.create-own');
+    Route::view('/my/heir', 'heir-pages')->name('my.heir');
     Route::get('/m/{memorial}/edit', [MemorialController::class, 'edit'])->name('memorials.edit');
     Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
@@ -108,6 +109,7 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/otp', Admin\OtpLogController::class)->name('otp');
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
     Route::view('/messages', 'admin.messages')->name('messages');
+    Route::view('/death-reports', 'admin.death-reports')->name('death-reports');
     Route::view('/integrations', 'admin.integrations')->name('integrations');
     Route::view('/backups', 'admin.backups')->name('backups');
     Route::view('/settings', 'admin.settings')->name('settings');

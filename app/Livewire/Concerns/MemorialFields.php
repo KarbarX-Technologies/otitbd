@@ -8,7 +8,7 @@ use App\Models\District;
 use App\Models\Memorial;
 use App\Models\Union;
 use App\Models\Upazila;
-use App\Support\Numerals;
+use App\Support\TypedDate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -146,31 +146,7 @@ trait MemorialFields
      */
     private function parseDate(string $which): ?string
     {
-        $precision = $this->{$which.'Precision'};
-        $value = trim(Numerals::toWestern($this->{$which.'Value'}));
-        $field = $which.'Value';
-
-        if ($precision === '') {
-            return null;
-        }
-        if ($value === '') {
-            throw ValidationException::withMessages([$field => __('admin.memorial.date_missing')]);
-        }
-
-        if ($precision === DatePrecision::Day->value) {
-            $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? Carbon::createFromFormat('!Y-m-d', $value) : null;
-            if (! $date instanceof Carbon || $date->format('Y-m-d') !== $value || $date->year < 1800 || $date->isFuture()) {
-                throw ValidationException::withMessages([$field => __('admin.memorial.date_invalid')]);
-            }
-
-            return $value;
-        }
-
-        if (preg_match('/^\d{4}$/', $value) !== 1 || (int) $value < 1800 || (int) $value > now()->year) {
-            throw ValidationException::withMessages([$field => __('admin.memorial.year_invalid')]);
-        }
-
-        return $value.'-01-01';
+        return TypedDate::parse($this->{$which.'Precision'}, $this->{$which.'Value'}, $which.'Value');
     }
 
     /**

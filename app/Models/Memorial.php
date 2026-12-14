@@ -253,6 +253,32 @@ class Memorial extends Model
     }
 
     /**
+     * Reports that the person of this own page has died, newest first.
+     *
+     * @return HasMany<DeathReport, $this>
+     */
+    public function deathReports(): HasMany
+    {
+        return $this->hasMany(DeathReport::class)->latest('id');
+    }
+
+    /**
+     * Own pages, while alive, whose death this person may report: they own it, or it names
+     * their confirmed phone as an heir. Kept in step with MemorialPolicy::reportDeath.
+     *
+     * @param  Builder<Memorial>  $query
+     * @return Builder<Memorial>
+     */
+    public function scopeReportableBy(Builder $query, User $user): Builder
+    {
+        $phone = $user->phone_verified_at !== null ? $user->phone : null;
+
+        return $query->whereNotNull('subject_user_id')->where('is_living', true)
+            ->where(fn (Builder $who) => $who->where('owner_id', $user->id)
+                ->when($phone !== null, fn (Builder $q) => $q->orWhereHas('heirs', fn (Builder $heir) => $heir->where('phone', $phone))));
+    }
+
+    /**
      * The page's photos and videos, in the owner's order.
      *
      * @return HasMany<Media, $this>

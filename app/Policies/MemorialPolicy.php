@@ -16,6 +16,7 @@ use App\Models\User;
  *
  * Visitors' messages are approved by the owner; on a page with no owner (বরেণ্য), by an admin.
  * Heirs are named only by the owner of their own page, while alive; not even an admin sees them.
+ * A death is reported by a named heir whose phone is confirmed, or by the owner; an admin decides.
  */
 class MemorialPolicy
 {
@@ -52,6 +53,22 @@ class MemorialPolicy
     public function manageHeirs(User $user, Memorial $memorial): bool
     {
         return $this->owns($user, $memorial) && $memorial->isOwnPageWhileAlive();
+    }
+
+    /** Tell us the person of an own page has died. Nothing changes until an admin approves. */
+    public function reportDeath(User $user, Memorial $memorial): bool
+    {
+        if (! $memorial->isOwnPageWhileAlive()) {
+            return false;
+        }
+
+        return $this->owns($user, $memorial) || $this->isNamedHeir($user, $memorial);
+    }
+
+    private function isNamedHeir(User $user, Memorial $memorial): bool
+    {
+        return $user->phone !== null && $user->phone_verified_at !== null
+            && $memorial->heirs()->where('phone', $user->phone)->exists();
     }
 
     private function owns(?User $user, Memorial $memorial): bool
