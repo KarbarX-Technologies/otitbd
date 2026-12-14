@@ -20,5 +20,8 @@ Schedule::command('otitbd:forget-sms-phones')->daily();
 // Repeating bills (server, domain...) are added to the public cost ledger on their due date.
 Schedule::command('otitbd:add-recurring-costs')->daily();
 
+// Last month's R2 storage goes into the public cost ledger once (daily, so a missed day catches up).
+Schedule::command('otitbd:add-storage-cost')->dailyAt('01:30')->timezone(config('app.display_timezone'));
+
 // Database backups: the admin page's "Backup now", or the schedule set there.
 Schedule::command('otitbd:backup-tick')->everyMinute();

@@ -160,6 +160,11 @@ the owner answers it; then move it to Decided with the date.
   metadata removed, and keeps a 960px WebP poster. It runs on the `video`
   queue of a `-long` connection (retried only after 65 minutes), so a long
   video never holds up sign-in SMS and is never converted twice at once.
+- Storage cost (2026-12-14): the rate per GB a month (paisa) and the free GBs
+  (default 10, R2's free tier) are set on the admin panel (ইন্টিগ্রেশন). On
+  the first days of each month the month just ended is added to the public
+  ledger once: media in R2 plus backups in R2, as stored at that moment (not
+  R2's daily average). Files on our own server are covered by the server bill.
 
 ## OPEN (owner to answer)
 
