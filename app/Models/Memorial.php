@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DatePrecision;
 use App\Enums\Visibility;
+use App\Jobs\RenameMemorialMedia;
 use App\Support\Search\SoundKey;
 use Database\Factories\MemorialFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -62,6 +63,13 @@ class Memorial extends Model
             [$memorial->village_words, $memorial->village_sounds] = self::searchText((string) $memorial->village);
         });
 
+        // Leaving public view: rename the files so links saved while it was public stop working.
+        static::updated(function (Memorial $memorial): void {
+            if ($memorial->wasPubliclyListed() && ! $memorial->isPubliclyListed()) {
+                RenameMemorialMedia::dispatch($memorial->id);
+            }
+        });
+
         // The database removes the rows with the page; their files must go too.
         static::deleting(function (Memorial $memorial): void {
             $memorial->media()->each(fn (Media $media) => $media->delete());
@@ -95,6 +103,13 @@ class Memorial extends Model
     public function isPubliclyListed(): bool
     {
         return $this->visibility === Visibility::Public && (! $this->is_living || $this->living_consent_at !== null);
+    }
+
+    /** The same rule, for the values before the change being saved. */
+    private function wasPubliclyListed(): bool
+    {
+        return $this->getOriginal('visibility') === Visibility::Public
+            && (! $this->getOriginal('is_living') || $this->getOriginal('living_consent_at') !== null);
     }
 
     /** Pages are addressed by their slug: /m/{slug}. */

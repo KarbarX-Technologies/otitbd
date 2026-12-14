@@ -59,17 +59,48 @@
                 </div>
             </div>
 
-            {{-- Story (photos, messages and family come in later tasks) --}}
-            @if ($paragraphs !== [])
+            {{-- Story, photos and videos (messages and family come in later tasks) --}}
+            @if ($paragraphs !== [] || $media->isNotEmpty())
                 <div class="flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
-                    <section aria-labelledby="story-heading" class="flex flex-col gap-3.5">
-                        <h2 id="story-heading" class="text-2xl md:text-3xl">{{ __('memorial.story') }}</h2>
-                        <div class="flex max-w-[70ch] flex-col gap-3.5 text-md md:text-lg">
-                            @foreach ($paragraphs as $paragraph)
-                                <p class="leading-[1.85]">{!! nl2br(e($paragraph), false) !!}</p>
-                            @endforeach
-                        </div>
-                    </section>
+                    @if ($paragraphs !== [])
+                        <section aria-labelledby="story-heading" class="flex flex-col gap-3.5">
+                            <h2 id="story-heading" class="text-2xl md:text-3xl">{{ __('memorial.story') }}</h2>
+                            <div class="flex max-w-[70ch] flex-col gap-3.5 text-md md:text-lg">
+                                @foreach ($paragraphs as $paragraph)
+                                    <p class="leading-[1.85]">{!! nl2br(e($paragraph), false) !!}</p>
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
+
+                    @if ($media->isNotEmpty())
+                        {{-- Small WebP copies, loaded as they scroll into view; a video loads only when tapped. --}}
+                        <section aria-labelledby="media-heading" class="flex flex-col gap-3.5">
+                            <h2 id="media-heading" class="text-2xl md:text-3xl">{{ __('memorial.media') }}</h2>
+                            <ul class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+                                @foreach ($media as $item)
+                                    @php($alt = $item->caption ?? __($item->kind === \App\Enums\MediaKind::Video ? 'media.video_alt' : 'media.photo_alt', ['number' => $loop->iteration]))
+                                    <li @class(['min-w-0', 'col-span-full' => $item->kind === \App\Enums\MediaKind::Video])>
+                                        <figure class="flex flex-col gap-1.5">
+                                            @if ($item->kind === \App\Enums\MediaKind::Video)
+                                                <video controls playsinline preload="none" poster="{{ $item->thumbUrl() }}" src="{{ $item->url() }}"
+                                                    width="{{ $item->width }}" height="{{ $item->height }}" aria-label="@digits($alt)"
+                                                    class="max-h-[80vh] w-full rounded-card bg-ink object-contain"></video>
+                                            @else
+                                                <a href="{{ $item->url() }}" class="block aspect-square overflow-hidden rounded-card bg-sage-tint">
+                                                    <img src="{{ $item->thumbUrl() }}" alt="@digits($alt)" loading="lazy" decoding="async"
+                                                        width="{{ $item->width }}" height="{{ $item->height }}" class="size-full object-cover">
+                                                </a>
+                                            @endif
+                                            @if ($item->caption)
+                                                <figcaption class="text-meta leading-[1.6] text-muted">{{ $item->caption }}</figcaption>
+                                            @endif
+                                        </figure>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
                 </div>
             @endif
 

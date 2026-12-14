@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MediaStatus;
 use App\Enums\Visibility;
 use App\Models\Memorial;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class MemorialController extends Controller
 
         return view('memorial', [
             'memorial' => $memorial,
+            'media' => $memorial->media()->where('status', MediaStatus::Ready)->get(),
             'pageUrl' => $memorial->visibility === Visibility::Link
                 ? route('memorials.show', [$memorial, 'key' => $memorial->link_token])
                 : route('memorials.show', $memorial),
