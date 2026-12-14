@@ -143,6 +143,14 @@ the owner answers it; then move it to Decided with the date.
   backups). Backups cover the database only (media stay in R2), go to the
   server, R2 and Dropbox, on a schedule set on the admin panel. Restore only
   from the server command line after a confirmation, never from a button.
+- Media uploads (2026-12-14), as on Guptodhan but straight to R2: the phone
+  shrinks a photo (1600px JPEG) and sends it to R2 with an address the server
+  signs for 15 minutes (`uploads/<page>/<random>`); the server checks the real
+  size once it is there (the address cannot limit it), then a queued job makes
+  WebP at 1600px and 480px with EXIF removed and deletes the upload. Unfinished
+  uploads are pruned after a day, failed ones after a week. Without R2, off the
+  live site only, our own disks stand in. The R2 media bucket needs a CORS rule
+  allowing `PUT` from the site's address with the `Content-Type` header.
 
 ## OPEN (owner to answer)
 

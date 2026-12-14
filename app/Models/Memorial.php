@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -60,6 +61,11 @@ class Memorial extends Model
             [$memorial->name_words, $memorial->name_sounds] = self::searchText($memorial->name_bn.' '.$memorial->name_en);
             [$memorial->village_words, $memorial->village_sounds] = self::searchText((string) $memorial->village);
         });
+
+        // The database removes the rows with the page; their files must go too.
+        static::deleting(function (Memorial $memorial): void {
+            $memorial->media()->each(fn (Media $media) => $media->delete());
+        });
     }
 
     /**
@@ -105,6 +111,16 @@ class Memorial extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /**
+     * The page's photos and videos, in the owner's order.
+     *
+     * @return HasMany<Media, $this>
+     */
+    public function media(): HasMany
+    {
+        return $this->hasMany(Media::class)->orderBy('position')->orderBy('id');
     }
 
     /** @return BelongsTo<District, $this> */

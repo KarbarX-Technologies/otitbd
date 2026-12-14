@@ -9,6 +9,10 @@
             </div>
 
             <livewire:memorial-editor :memorial="$memorial" />
+
+            @if ($memorial)
+                <livewire:media-manager :memorial="$memorial" />
+            @endif
         </div>
     </div>
 </x-layouts.app>

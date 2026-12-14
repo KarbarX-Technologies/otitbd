@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Media;
 use App\Models\OtpCode;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -9,8 +10,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Sign-in codes are forgotten a day after they were sent.
-Schedule::command('model:prune', ['--model' => [OtpCode::class]])->daily();
+// Sign-in codes are forgotten a day after they were sent. Uploads the browser never finished
+// go after a day, failed ones after a week (their files with them).
+Schedule::command('model:prune', ['--model' => [OtpCode::class, Media::class]])->daily();
 
 // The phone number on an SMS record is forgotten after 90 days; the cost stays for the ledger.
 Schedule::command('otitbd:forget-sms-phones')->daily();
