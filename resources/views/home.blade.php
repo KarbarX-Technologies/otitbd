@@ -30,7 +30,7 @@
             </div>
 
             @if ($today)
-                <ul class="flex snap-x snap-proximity gap-3.5 overflow-x-auto px-5 pt-1 pb-3.5 md:grid md:grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] md:gap-6 md:overflow-visible md:p-0">
+                <ul class="flex snap-x snap-proximity gap-3.5 overflow-x-auto px-5 pt-1 pb-3.5 md:grid md:grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] md:gap-6 md:overflow-visible md:p-0">
                     @foreach ($today as $person)
                         <li class="w-55 shrink-0 snap-start md:w-auto">
                             <x-person-card :person="$person" variant="tile" :tone="$loop->index" />
