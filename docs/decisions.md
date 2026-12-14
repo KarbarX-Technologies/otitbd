@@ -168,13 +168,19 @@ the owner answers it; then move it to Decided with the date.
   ledger once: media in R2 plus backups in R2, as stored at that moment (not
   R2's daily average). Files on our own server are covered by the server bill.
 
+- বরেণ্য (2026-12-14): a separate section for notable Bangladeshis who have
+  died: writers, poets, scientists, doctors, researchers, artists,
+  educators, social reformers (for example Begum Rokeya, Kazi Nazrul
+  Islam). No politicians. Pages are entered by admins from public sources,
+  each fact with a source. An admin setting turns the section on or off.
+
 ## OPEN (owner to answer)
 
 1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never
    searchable, never shown, and who may see it.
-2. **Famous people.** Policy for pages of public figures: who may create
-   them, how disputes between families or the public are handled, whether
-   they can be locked.
+2. **Famous people.** Partly decided (see বরেণ্য above). Still open:
+   politicians and living public figures, how disputes are handled, and
+   whether a family may later take over a বরেণ্য page.
 3. **Donations.** Pay once (fund N years up front) versus ongoing
    (monthly/yearly) contributions, or both.
 4. **Funding runs out.** What happens to a page when its "funded until" year

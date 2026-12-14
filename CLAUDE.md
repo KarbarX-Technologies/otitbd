@@ -25,6 +25,16 @@ Read before touching a feature:
 7. **Never commit `.env` or secrets.** Never read or print `.env` values.
 8. **Explain in plain English.** New concept: 2–3 lines.
 
+### Session start: `go` / `continue`
+
+1. Read `.scratch/roadmap.md` and `docs/decisions.md`; check `git log` and
+   the code that the next task touches (docs can be stale).
+2. Take the first task marked `ready-for-agent`. Never one marked
+   `needs-info` or `needs-triage`.
+3. Reply with the plan (rule 1) and wait for approval.
+4. Build, test, commit, then update `.scratch/roadmap.md` (status, next
+   task) in the same commit. Stop.
+
 ## Skill precedence (one owner per job, no overlap)
 
 | Job | Owner | Never use for it |
