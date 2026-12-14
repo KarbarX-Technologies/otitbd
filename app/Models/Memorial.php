@@ -131,10 +131,12 @@ class Memorial extends Model
      * What a person card shows.
      *
      * @param  'birth'|'death'|null  $anniversary
-     * @return array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string, photo: ?string}
+     * @return array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, age: ?string, anniversary: ?string, photo: ?string}
      */
     public function card(?string $anniversary = null): array
     {
+        $lifespan = $this->lifespan();
+
         return [
             'slug' => $this->slug,
             'name' => $this->name,
@@ -142,8 +144,29 @@ class Memorial extends Model
             'district' => $this->district?->name,
             'born' => $this->birth_year,
             'died' => $this->death_year,
+            'age' => $lifespan ? __($lifespan['approx'] ? 'site.age_about' : 'site.age', ['years' => $lifespan['years']]) : null,
             'anniversary' => $anniversary,
             'photo' => $this->portrait?->thumbUrl(),
+        ];
+    }
+
+    /**
+     * How many years the person lived: exact when both dates are known to the day, otherwise the
+     * difference of the years, marked approximate. Null without both dates.
+     *
+     * @return array{years: int, approx: bool}|null
+     */
+    public function lifespan(): ?array
+    {
+        if ($this->birth_date === null || $this->death_date === null || $this->death_date->lt($this->birth_date)) {
+            return null;
+        }
+
+        $exact = $this->birth_precision === DatePrecision::Day && $this->death_precision === DatePrecision::Day;
+
+        return [
+            'years' => $exact ? (int) $this->birth_date->diffInYears($this->death_date) : $this->death_date->year - $this->birth_date->year,
+            'approx' => ! $exact,
         ];
     }
 

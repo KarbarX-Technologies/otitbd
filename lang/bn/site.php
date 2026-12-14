@@ -14,6 +14,8 @@ return [
     'nonprofit' => 'OtitBD একটি অলাভজনক উদ্যোগ।',
     'place' => 'গ্রাম :village, :district',
     'place_village' => 'গ্রাম :village',
+    'age' => ':years বছর',
+    'age_about' => 'প্রায় :years বছর',
     'coming_soon_title' => 'এই পাতাটি শীঘ্রই আসছে',
     'coming_soon_text' => 'আমরা যত্ন নিয়ে পাতাটি তৈরি করছি।',
     'back_home' => 'প্রথম পাতায় ফিরুন',

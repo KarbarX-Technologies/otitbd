@@ -4,6 +4,8 @@ return [
     'village' => 'Village :village',
     'born' => 'Born :date',
     'died' => 'Died :date',
+    'lived' => 'Died aged :years',
+    'lived_about' => 'Died aged about :years',
     'share' => 'Share with the family',
     'whatsapp' => 'WhatsApp',
     'facebook' => 'Facebook',

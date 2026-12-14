@@ -53,6 +53,9 @@
                         </p>
                     @endif
                     <x-life-years :memorial="$memorial" class="font-serif text-[21px] leading-normal tracking-[0.03em] text-gold md:text-[23px]" />
+                    @if ($lifespan = $memorial->lifespan())
+                        <p class="text-ui leading-[1.6] text-muted">@digits(__($lifespan['approx'] ? 'memorial.lived_about' : 'memorial.lived', ['years' => $lifespan['years']]))</p>
+                    @endif
                     @if ($place !== '')
                         <p class="mt-1 flex items-center gap-1.5 text-ui leading-[1.6]">
                             <x-icon name="pin" class="size-4.5 text-sage" />

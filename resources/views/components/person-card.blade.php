@@ -22,7 +22,7 @@
             <span class="text-meta leading-[1.6] text-muted">{{ $person['village'] ? __('site.place_village', ['village' => $person['village']]) : $person['district'] }}</span>
         @endif
         @if ($person['born'] || $person['died'])
-            <span @class(['leading-[1.6] tracking-[0.02em]', 'text-ui' => $isTile, 'text-base' => ! $isTile])>@digits(implode(' – ', array_filter([$person['born'], $person['died']])))</span>
+            <span @class(['leading-[1.6] tracking-[0.02em]', 'text-ui' => $isTile, 'text-base' => ! $isTile])>@digits(implode(' – ', array_filter([$person['born'], $person['died']])))@if ($person['age'] ?? null)<span class="text-muted"> · @digits($person['age'])</span>@endif</span>
         @endif
     </span>
 </a>
