@@ -171,6 +171,59 @@ describe('making a backup', function () {
     });
 });
 
+describe('deleting a backup', function () {
+    it('deletes every copy and its row, after an admin confirms', function () {
+        saveR2ForBackups();
+        Settings::set('backup.r2_enabled', '1');
+        Settings::set('backup.dropbox_app_key', 'appkey');
+        Settings::setSecret('backup.dropbox_app_secret', 'appsecret');
+        Settings::setSecret('backup.dropbox_refresh_token', 'refresh');
+        Settings::set('backup.dropbox_enabled', '1');
+        Http::fake([
+            'api.dropboxapi.com/oauth2/token' => Http::response(['access_token' => 'token']),
+            'content.dropboxapi.com/2/files/upload_session/*' => Http::response(['session_id' => 'abc']),
+            'api.dropboxapi.com/2/files/list_folder' => Http::response(['entries' => [], 'has_more' => false]),
+            'api.dropboxapi.com/2/files/delete_v2' => Http::response(['metadata' => []]),
+        ]);
+        artisan('otitbd:backup')->assertSuccessful();
+        $backups = new DatabaseBackup;
+        $run = $backups->state()->read()['history'][0];
+        signInAsBackupAdmin();
+
+        Livewire::test(BackupsPage::class)->call('deleteRun', $run['at'])->assertHasNoErrors();
+
+        expect($backups->local()->list())->toBe([])
+            ->and(Storage::disk('r2-backup')->exists('database/'.$run['file']))->toBeFalse()
+            ->and($backups->state()->read()['history'])->toBe([]);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/files/delete_v2')
+            && $request['path'] === '/otitbd-backups/'.$run['file']);
+    });
+
+    it('removes the row of a failed run, which has no file', function () {
+        $backups = new DatabaseBackup;
+        $backups->state()->update(fn (array $data): array => ['history' => [
+            ['by' => 'admin', 'status' => 'failed', 'message' => 'x', 'at' => '2026-12-14T09:00:04+00:00'],
+            ['by' => 'schedule', 'status' => 'failed', 'message' => 'y', 'at' => '2026-12-14T08:00:04+00:00'],
+        ]] + $data);
+        signInAsBackupAdmin();
+        get(route('admin.backups'))->assertOk()->assertSee(__('admin.backups.delete_confirm'));
+
+        Livewire::test(BackupsPage::class)->call('deleteRun', '2026-12-14T09:00:04+00:00')->assertHasNoErrors();
+
+        expect(array_column($backups->state()->read()['history'], 'message'))->toBe(['y']);
+    });
+
+    it('touches nothing for a row that is not in the history', function () {
+        artisan('otitbd:backup')->assertSuccessful();
+        signInAsBackupAdmin();
+
+        Livewire::test(BackupsPage::class)->call('deleteRun', 'not-a-run')->assertHasErrors(['delete']);
+
+        expect((new DatabaseBackup)->local()->list())->toHaveCount(1)
+            ->and((new DatabaseBackup)->state()->read()['history'])->toHaveCount(1);
+    });
+});
+
 describe('restoring', function () {
     it('refuses a name it did not write', function () {
         artisan('otitbd:backup-restore', ['file' => '../../.env'])->assertFailed();

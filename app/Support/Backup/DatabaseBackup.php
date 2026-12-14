@@ -105,6 +105,41 @@ final class DatabaseBackup
     }
 
     /**
+     * Delete one run from the history and its file from every place that is switched on.
+     * A failed run has no file: only its row goes. A copy that cannot be deleted is
+     * reported; the row goes anyway (cleanup removes the copy when it is old enough).
+     *
+     * @return list<string> errors
+     */
+    public function deleteRun(string $at): array
+    {
+        $run = collect($this->state()->read()['history'])->firstWhere('at', $at);
+        if ($run === null) {
+            throw new RuntimeException('Unknown backup run.');
+        }
+
+        $name = $run['file'] ?? null;
+        $errors = [];
+        if (is_string($name) && BackupFile::valid($name)) {
+            foreach ($this->destinations() as $destination) {
+                try {
+                    $destination->delete($name);
+                } catch (Throwable $e) {
+                    $errors[] = $destination->label().': '.mb_substr($e->getMessage(), 0, 300);
+                }
+            }
+        }
+
+        $this->state()->update(function (array $data) use ($at): array {
+            $data['history'] = array_values(array_filter($data['history'], fn (array $entry): bool => ($entry['at'] ?? null) !== $at));
+
+            return $data;
+        });
+
+        return $errors;
+    }
+
+    /**
      * Replace the whole database with a backup. A safety copy of the current database is
      * taken first, the site is down while it runs, and migrations then bring an older
      * backup up to the code.

@@ -134,6 +134,7 @@
                     <th scope="col">{{ __('admin.col.status') }}</th>
                     <th scope="col">{{ __('admin.backups.col.file') }}</th>
                     <th scope="col">{{ __('admin.backups.col.copies') }}</th>
+                    <th scope="col"><span class="sr-only">{{ __('admin.backups.delete') }}</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -148,10 +149,19 @@
                         </td>
                         <td class="whitespace-nowrap">{{ $run['file'] ?? '' }}@if (isset($run['size'])) <span class="text-muted">(@digits(Number::fileSize($run['size'], 1)))</span>@endif</td>
                         <td class="whitespace-nowrap">{{ collect($run['uploaded'] ?? [])->map(fn ($key) => __('admin.backups.dest.'.$key))->implode(', ') }}</td>
+                        <td>
+                            @isset($run['at'])
+                                <button type="button" wire:click="deleteRun(@js($run['at']))" wire:confirm="{{ __('admin.backups.delete_confirm') }}"
+                                    class="inline-flex min-h-11 cursor-pointer items-center text-meta text-muted underline decoration-line-dashed underline-offset-5 hover:text-gold">{{ __('admin.backups.delete') }}</button>
+                            @endisset
+                        </td>
                     </tr>
                 @endforeach
             </tbody>
         </x-admin.table>
+        @error('delete')
+            <p class="text-meta leading-[1.6] text-gold">{{ $message }}</p>
+        @enderror
         <p class="{{ $hint }}">@digits(__('admin.backups.local_count', ['count' => count($localFiles)]))</p>
     </section>
 </div>

@@ -154,6 +154,9 @@ the owner answers it; then move it to Decided with the date.
   backups). Backups cover the database only (media stay in R2), go to the
   server, R2 and Dropbox, on a schedule set on the admin panel. Restore only
   from the server command line after a confirmation, never from a button.
+  An admin can delete a run from the backup history (2026-12-14): after a
+  confirm, its file goes from every place that is switched on (server, R2,
+  Dropbox) and the row goes; a failed run just loses its row.
 - Media uploads (2026-12-14), as on Guptodhan but straight to R2: the phone
   shrinks a photo (1600px JPEG) and sends it to R2 with an address the server
   signs for 15 minutes (`uploads/<page>/<random>`); the server checks the real

@@ -123,6 +123,23 @@ class BackupsPage extends Component
         $this->redirectRoute('admin.backups');
     }
 
+    /** Delete one run: its file on the server, in R2 and in Dropbox, and its row. */
+    public function deleteRun(DatabaseBackup $backups, string $at): void
+    {
+        Gate::authorize('admin');
+
+        try {
+            $errors = $backups->deleteRun($at);
+        } catch (Throwable) {
+            $this->addError('delete', __('admin.backups.delete_unknown'));
+
+            return;
+        }
+
+        session()->flash('status', $errors === [] ? __('admin.backups.deleted') : __('admin.backups.deleted_with_errors', ['errors' => implode(' | ', $errors)]));
+        $this->redirectRoute('admin.backups');
+    }
+
     /** Step 1: save the Dropbox app's key and secret, then the admin opens the link. */
     public function saveDropboxApp(): void
     {
