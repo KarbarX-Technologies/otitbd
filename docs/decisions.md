@@ -209,26 +209,40 @@ the owner answers it; then move it to Decided with the date.
   Stories are 3–4 short paragraphs from the listed sources. The seeder
   updates field, story and sources only on pages nobody has edited.
 
+## Decided (2026-12-14, owner answers to OPEN 1, 3, 4, 6)
+
+- **NID (was OPEN 1):** no national ID is stored. A person is identified
+  by phone number only.
+- **Donations (was OPEN 3):** both. A family can pay once to fund N years
+  up front, or give monthly or yearly. Gateway, amounts and receipts are
+  planned when the task starts.
+- **Funding runs out (was OPEN 4):** the page is never taken down. The
+  family is told at every step: (1) the page's funding is running short,
+  (2) the page now runs on the general fund, (3) its media is moving to
+  cheaper storage. How early step 1 comes and which channel is used are
+  planned when the task starts.
+- **Prepare my own page while alive (was OPEN 6):**
+  - The owner names heirs by phone number.
+  - An heir proves who they are with an OTP. An heir who can still get the
+    OTP on the dead person's own phone number may sign in with it. The heir
+    then marks the person as died, with the death details, or at least
+    applies to an admin. Admin approval is the safe default: one heir alone
+    must not be able to make a living person's page public.
+  - An heir may also claim any page of a living person (one they were not
+    named on) by sending what they have: phone, name, photos, documents.
+    An admin checks it and approves or declines.
+  - It must be easy for the heir: few steps, Bangla first, plain words.
+  - Still open: whether the owner may share the page by link or make it
+    public on their own consent while alive. Needs media uploads first.
+
 ## OPEN (owner to answer)
 
-1. **NID.** Is a national ID stored at all? If yes: hidden, encrypted, never
-   searchable, never shown, and who may see it.
 2. **Famous people.** Partly decided (see বরেণ্য above). Still open:
    party politicians and living public figures, how disputes are handled,
    and whether a family may later take over a বরেণ্য page.
-3. **Donations.** Pay once (fund N years up front) versus ongoing
-   (monthly/yearly) contributions, or both.
-4. **Funding runs out.** What happens to a page when its "funded until" year
-   passes: stays up from the general fund, goes read-only, media moved to
-   cheaper storage, family notified first, never deleted?
 5. **Yearly reminders** (requested 2026-12-09). Channel (SMS, whose cost goes
    in the public cost ledger; email; push), opt-in per family member, sent on
    the day or the day before, the Bangla text, and how to stop them.
-6. **Prepare my own page while alive** (requested 2026-12-13). A living
-   person writes their own story and adds photos and videos; after they die
-   the family makes the page public. To decide: how the owner names heirs
-   (by phone); who may mark the death and how it is checked (one heir is
-   not safe: a false report would expose a living person; two heirs, or an
-   admin with a death certificate?); whether the owner may share the page by
-   link or make it public on their own consent while alive. Needs media
-   uploads first.
+6. **Own page while alive, sharing.** May the owner share their page by
+   link, or make it public on their own consent, while alive? (The rest of
+   item 6 is decided above.)
