@@ -2,6 +2,7 @@
 
 use App\Models\Media;
 use App\Models\OtpCode;
+use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -11,8 +12,9 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Sign-in codes are forgotten a day after they were sent. Uploads the browser never finished
-// go after a day, failed ones after a week (their files with them).
-Schedule::command('model:prune', ['--model' => [OtpCode::class, Media::class]])->daily();
+// go after a day, failed ones after a week (their files with them). Email accounts whose
+// link was never clicked go after a day.
+Schedule::command('model:prune', ['--model' => [OtpCode::class, Media::class, User::class]])->daily();
 
 // The phone number on an SMS record is forgotten after 90 days; the cost stays for the ledger.
 Schedule::command('otitbd:forget-sms-phones')->daily();

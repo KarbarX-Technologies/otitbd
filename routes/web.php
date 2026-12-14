@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\Auth\EmailRegisterController;
 use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\PasswordLoginController;
+use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DistrictController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LedgerController;
@@ -46,6 +48,15 @@ Route::middleware('guest')->controller(PasswordLoginController::class)->group(fu
     Route::get('/login/password', 'create')->name('login.password');
     Route::post('/login/password', 'store')->middleware('throttle:10,1')->name('login.password.attempt');
 });
+
+// Or open an account with an email and a password; the emailed link confirms it.
+Route::middleware('guest')->controller(EmailRegisterController::class)->group(function () {
+    Route::get('/register', 'create')->name('register');
+    Route::post('/register', 'store')->middleware('throttle:10,1')->name('register.store');
+    Route::get('/register/check-email', 'check')->name('register.check');
+    Route::post('/register/resend', 'resend')->middleware('throttle:10,1')->name('register.resend');
+});
+Route::get('/email/verify/{user}/{hash}', VerifyEmailController::class)->middleware('throttle:10,1')->name('email.verify');
 // A family member makes and edits their own pages.
 Route::middleware('auth')->group(function () {
     Route::get('/my/memorials', MyMemorialsController::class)->name('my.memorials');

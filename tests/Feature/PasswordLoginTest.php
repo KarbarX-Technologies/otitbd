@@ -73,7 +73,7 @@ describe('signing in with a password', function () {
     it('signs in with the phone and the right password, Bengali digits too', function () {
         $user = User::factory()->create(['phone' => '+8801712345679', 'password' => 'a-long-secret']);
 
-        post(route('login.password.attempt'), ['phone' => '০১৭১২৩৪৫৬৭৯', 'password' => 'a-long-secret'])
+        post(route('login.password.attempt'), ['login' => '০১৭১২৩৪৫৬৭৯', 'password' => 'a-long-secret'])
             ->assertRedirect(route('home'));
 
         assertAuthenticatedAs($user);
@@ -82,10 +82,10 @@ describe('signing in with a password', function () {
     it('refuses a wrong password with the same words as an unknown number', function () {
         User::factory()->create(['phone' => '+8801712345679', 'password' => 'a-long-secret']);
 
-        post(route('login.password.attempt'), ['phone' => '01712345679', 'password' => 'not-it'])
-            ->assertSessionHasErrors(['phone' => __('auth.password_wrong')]);
-        post(route('login.password.attempt'), ['phone' => '01812345679', 'password' => 'not-it'])
-            ->assertSessionHasErrors(['phone' => __('auth.password_wrong')]);
+        post(route('login.password.attempt'), ['login' => '01712345679', 'password' => 'not-it'])
+            ->assertSessionHasErrors(['login' => __('auth.password_wrong')]);
+        post(route('login.password.attempt'), ['login' => '01812345679', 'password' => 'not-it'])
+            ->assertSessionHasErrors(['login' => __('auth.password_wrong')]);
 
         assertGuest();
     });
@@ -93,8 +93,8 @@ describe('signing in with a password', function () {
     it('refuses an account that has no password yet', function () {
         User::factory()->create(['phone' => '+8801712345679', 'password' => null]);
 
-        post(route('login.password.attempt'), ['phone' => '01712345679', 'password' => ''])->assertSessionHasErrors();
-        post(route('login.password.attempt'), ['phone' => '01712345679', 'password' => 'anything'])->assertSessionHasErrors('phone');
+        post(route('login.password.attempt'), ['login' => '01712345679', 'password' => ''])->assertSessionHasErrors();
+        post(route('login.password.attempt'), ['login' => '01712345679', 'password' => 'anything'])->assertSessionHasErrors('login');
 
         assertGuest();
     });
@@ -103,10 +103,10 @@ describe('signing in with a password', function () {
         User::factory()->create(['phone' => '+8801712345679', 'password' => 'a-long-secret']);
 
         foreach (range(1, 5) as $try) {
-            post(route('login.password.attempt'), ['phone' => '01712345679', 'password' => 'guess-'.$try]);
+            post(route('login.password.attempt'), ['login' => '01712345679', 'password' => 'guess-'.$try]);
         }
-        post(route('login.password.attempt'), ['phone' => '01712345679', 'password' => 'a-long-secret'])
-            ->assertSessionHasErrors('phone');
+        post(route('login.password.attempt'), ['login' => '01712345679', 'password' => 'a-long-secret'])
+            ->assertSessionHasErrors('login');
 
         assertGuest();
     });

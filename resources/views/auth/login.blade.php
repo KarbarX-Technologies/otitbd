@@ -30,8 +30,9 @@
                     <button type="submit" class="{{ $button }}">{{ __('auth.send') }}</button>
                 </form>
 
-                <div class="border-t border-line pt-4">
-                    <a href="{{ route('login.password') }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('auth.use_password') }}</a>
+                <div class="flex flex-col gap-1 border-t border-line pt-4">
+                    <a href="{{ route('login.password') }}" class="inline-flex min-h-11 items-center self-start text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('auth.use_password') }}</a>
+                    <a href="{{ route('register') }}" class="inline-flex min-h-11 items-center self-start text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('auth.register_link') }}</a>
                 </div>
             @else
                 <div class="flex flex-col gap-2">

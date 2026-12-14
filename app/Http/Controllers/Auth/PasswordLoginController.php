@@ -2,22 +2,26 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\SendEmailLink;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\Phone;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Sign in with the phone and a password, so a regular visitor need not wait for an SMS.
- * Only for accounts that set a password; the code login stays the way in for everyone.
+ * Sign in with a phone or a confirmed email, and a password, so a regular visitor need not
+ * wait for an SMS. The code login stays the way in for everyone without a password.
  */
 class PasswordLoginController extends Controller
 {
-    /** Wrong passwords allowed per phone and connection before a one-minute wait. */
+    /** Wrong passwords allowed per phone or email and connection before a one-minute wait. */
     public const MAX_TRIES = 5;
 
     public function create(): View
@@ -28,32 +32,51 @@ class PasswordLoginController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'phone' => ['required', 'string', 'max:30'],
+            'login' => ['required', 'string', 'max:254'],
             'password' => ['required', 'string', 'max:200'],
         ]);
-        $phone = Phone::toE164((string) $request->input('phone'));
+        $typed = (string) $request->input('login');
+        $password = (string) $request->input('password');
 
-        if ($phone === null) {
-            throw ValidationException::withMessages(['phone' => __('auth.phone_invalid')]);
+        if (str_contains($typed, '@')) {
+            $email = $identifier = SendEmailLink::normalize($typed);
+            $credentials = ['email' => $email, 'password' => $password, fn (Builder $query) => $query->whereNotNull('email_verified_at')];
+        } else {
+            $identifier = Phone::toE164($typed) ?? throw ValidationException::withMessages(['login' => __('auth.phone_invalid')]);
+            $credentials = ['phone' => $identifier, 'password' => $password];
         }
 
-        $key = 'password-login:'.$phone.'|'.$request->ip();
+        $key = 'password-login:'.$identifier.'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_TRIES)) {
-            throw ValidationException::withMessages(['phone' => __('auth.password_wait', ['seconds' => RateLimiter::availableIn($key)])]);
+            throw ValidationException::withMessages(['login' => __('auth.password_wait', ['seconds' => RateLimiter::availableIn($key)])]);
         }
 
-        // One message for a wrong password, an unknown number and an account without a
-        // password, so the form does not tell strangers which numbers have accounts.
-        if (! Auth::attempt(['phone' => $phone, 'password' => (string) $request->input('password')], remember: true)) {
+        if (! Auth::attempt($credentials, remember: true)) {
             RateLimiter::hit($key, 60);
 
-            throw ValidationException::withMessages(['phone' => __('auth.password_wrong')]);
+            if (isset($email) && $this->isUnconfirmed($email, $password)) {
+                $request->session()->put(EmailRegisterController::SESSION_EMAIL, $email);
+
+                throw ValidationException::withMessages(['login' => __('auth.email_unconfirmed')]);
+            }
+
+            // One message for a wrong password, an unknown phone or email and an account without
+            // a password, so the form does not tell strangers who has an account.
+            throw ValidationException::withMessages(['login' => __('auth.password_wrong')]);
         }
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
         return redirect()->intended(route('home'));
+    }
+
+    /** The right password for an address whose link was never clicked: worth saying so. */
+    private function isUnconfirmed(string $email, string $password): bool
+    {
+        $user = User::query()->where('email', $email)->whereNull('email_verified_at')->first();
+
+        return $user !== null && $user->password !== null && Hash::check($password, $user->password);
     }
 }
