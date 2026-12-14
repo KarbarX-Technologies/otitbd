@@ -1,10 +1,14 @@
 @php
+    use App\Support\Phone;
+
     $field = 'h-13 w-full rounded-field border border-field bg-surface-raised px-4 text-lg text-ink hover:border-sage-mid aria-invalid:border-gold';
     $passwordFields = array_filter([
         $hasPassword ? ['current_password', 'account.current_password', 'current-password'] : null,
         ['password', 'account.new_password', 'new-password'],
         ['password_confirmation', 'account.confirm_password', 'new-password'],
     ]);
+    $button = 'inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark';
+    $section = 'flex flex-col gap-5 rounded-panel border border-line bg-surface p-6 shadow-card md:p-8';
 @endphp
 <x-layouts.app :title="__('account.title')" :noindex="true">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
@@ -12,10 +16,70 @@
             <h1 class="font-serif text-[28px] leading-normal font-medium text-ink md:text-4xl">{{ __('account.title') }}</h1>
 
             @if (session('status'))
-                <p role="status" class="rounded-card border border-line bg-surface p-4 leading-[1.7]">{{ session('status') }}</p>
+                <p role="status" class="rounded-card border border-line bg-surface p-4 leading-[1.7] break-words">{{ session('status') }}</p>
             @endif
 
-            <section class="flex flex-col gap-5 rounded-panel border border-line bg-surface p-6 shadow-card md:p-8">
+            <section class="{{ $section }}">
+                <div class="flex flex-col gap-2">
+                    <h2 class="font-serif text-xl font-medium text-ink">{{ __('account.email_heading') }}</h2>
+                    {{-- An email is shown as typed: its digits are part of the address. --}}
+                    <p class="leading-[1.7] text-pretty break-words">{{ $user->email === null ? __('account.email_none') : __('account.email_current', ['email' => $user->email]) }}</p>
+                </div>
+
+                <form method="POST" action="{{ route('account.email') }}" class="flex flex-col gap-5" novalidate>
+                    @csrf
+                    <div class="flex flex-col gap-2">
+                        <label for="email" class="text-label font-medium text-ink">{{ __('account.email_new') }}</label>
+                        <input id="email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required
+                            value="{{ old('email') }}" class="{{ $field }}"
+                            @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
+                        @error('email')
+                            <p id="email-error" class="text-meta leading-[1.6] text-gold">@digits($message)</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="{{ $button }}">{{ __('account.email_send') }}</button>
+                </form>
+            </section>
+
+            <section class="{{ $section }}">
+                <div class="flex flex-col gap-2">
+                    <h2 class="font-serif text-xl font-medium text-ink">{{ __('account.phone_heading') }}</h2>
+                    <p class="leading-[1.7] text-pretty">@digits($user->phone === null ? __('account.phone_none') : __('account.phone_current', ['phone' => Phone::local($user->phone)]))</p>
+                </div>
+
+                @if (is_string($pendingPhone))
+                    <form method="POST" action="{{ route('account.phone.verify') }}" class="flex flex-col gap-5" novalidate>
+                        @csrf
+                        <p class="leading-[1.7] text-pretty">@digits(__('account.phone_code_sent', ['phone' => Phone::local($pendingPhone)]))</p>
+                        <div class="flex flex-col gap-2">
+                            <label for="code" class="text-label font-medium text-ink">{{ __('auth.code') }}</label>
+                            <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required autofocus
+                                class="{{ $field }} tracking-[0.3em]"
+                                @error('code') aria-invalid="true" aria-describedby="code-error" @enderror>
+                            @error('code')
+                                <p id="code-error" class="text-meta leading-[1.6] text-gold">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <button type="submit" class="{{ $button }}">{{ __('account.phone_save') }}</button>
+                    </form>
+                @endif
+
+                <form method="POST" action="{{ route('account.phone') }}" class="flex flex-col gap-5" novalidate>
+                    @csrf
+                    <div class="flex flex-col gap-2">
+                        <label for="phone" class="text-label font-medium text-ink">{{ __('account.phone_new') }}</label>
+                        <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required
+                            value="{{ old('phone') }}" placeholder="@digits('01XXXXXXXXX')" class="{{ $field }}"
+                            @error('phone') aria-invalid="true" aria-describedby="phone-error" @enderror>
+                        @error('phone')
+                            <p id="phone-error" class="text-meta leading-[1.6] text-gold">@digits($message)</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="{{ $button }}">{{ __('auth.send') }}</button>
+                </form>
+            </section>
+
+            <section class="{{ $section }}">
                 <div class="flex flex-col gap-2">
                     <h2 class="font-serif text-xl font-medium text-ink">{{ __('account.password_heading') }}</h2>
                     <p class="leading-[1.7] text-pretty">{{ $hasPassword ? __('account.password_intro_change') : __('account.password_intro_new') }}</p>
@@ -37,7 +101,7 @@
                             @enderror
                         </div>
                     @endforeach
-                    <button type="submit" class="inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark">{{ __('account.save_password') }}</button>
+                    <button type="submit" class="{{ $button }}">{{ __('account.save_password') }}</button>
                 </form>
             </section>
 

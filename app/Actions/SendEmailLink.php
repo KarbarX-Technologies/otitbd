@@ -23,14 +23,7 @@ class SendEmailLink
      */
     public function handle(string $email, ?string $ip): void
     {
-        $wait = $this->waitSeconds($email, $ip);
-        if ($wait > 0) {
-            throw ValidationException::withMessages(['email' => __('auth.email_wait', ['seconds' => $wait])]);
-        }
-
-        foreach ($this->limits($email, $ip) as [$key, , $decay]) {
-            RateLimiter::hit($key, $decay);
-        }
+        $this->throttle($email, $ip);
 
         $user = User::query()->where('email', $email)->first();
 
@@ -40,6 +33,24 @@ class SendEmailLink
 
         $notification = $user->email_verified_at === null ? new VerifyEmail : new AlreadyRegistered;
         $user->notify($notification->locale(app()->getLocale()));
+    }
+
+    /**
+     * Count one email to this address, or refuse when a limit is reached. Every email the
+     * site sends to an address someone typed goes through here.
+     *
+     * @throws ValidationException when a limit is reached
+     */
+    public function throttle(string $email, ?string $ip): void
+    {
+        $wait = $this->waitSeconds($email, $ip);
+        if ($wait > 0) {
+            throw ValidationException::withMessages(['email' => __('auth.email_wait', ['seconds' => $wait])]);
+        }
+
+        foreach ($this->limits($email, $ip) as [$key, , $decay]) {
+            RateLimiter::hit($key, $decay);
+        }
     }
 
     /** Seconds until this address may get another email; 0 when it may now. */

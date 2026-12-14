@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
-/** The signed-in person's own account: for now, the password that saves waiting for an SMS. */
+/** The signed-in person's own account: their password, email and phone. */
 class AccountController extends Controller
 {
     public function edit(Request $request): View
@@ -18,7 +18,11 @@ class AccountController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return view('account', ['hasPassword' => $user->password !== null]);
+        return view('account', [
+            'user' => $user,
+            'hasPassword' => $user->password !== null,
+            'pendingPhone' => $request->session()->get(AccountContactController::SESSION_PHONE),
+        ]);
     }
 
     /**

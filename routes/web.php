@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountContactController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\EmailRegisterController;
@@ -64,7 +65,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/m/{memorial}/edit', [MemorialController::class, 'edit'])->name('memorials.edit');
     Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
+    Route::post('/my/account/email', [AccountContactController::class, 'requestEmail'])->middleware('throttle:10,1')->name('account.email');
+    Route::post('/my/account/phone', [AccountContactController::class, 'requestPhone'])->middleware('throttle:10,1')->name('account.phone');
+    Route::post('/my/account/phone/code', [AccountContactController::class, 'verifyPhone'])->middleware('throttle:10,1')->name('account.phone.verify');
 });
+// The link in the email: opened wherever the inbox is, signed in or not.
+Route::get('/my/account/email/{user}', [AccountContactController::class, 'confirmEmail'])->middleware('throttle:10,1')->name('account.email.confirm');
 
 Route::post('/logout', [OtpLoginController::class, 'destroy'])->middleware('auth')->name('logout');
 

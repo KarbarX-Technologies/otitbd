@@ -27,6 +27,9 @@ the owner answers it; then move it to Decided with the date.
   with email + password (name optional, phone optional); the emailed link
   confirms the address and signs in once. Unconfirmed email accounts are
   deleted after a day. Mail goes by the SMTP set in the live `.env`.
+  On `/my/account` an email (saved when its link is clicked) or a phone
+  (saved after its SMS code) can be added or changed. One email or phone
+  belongs to one account; merging two accounts is not offered.
 - Local dev in WSL2 at `otitbd.test` (nginx vhost + Windows hosts via
   `sync-vhosts` / `update-win-hosts`).
 
