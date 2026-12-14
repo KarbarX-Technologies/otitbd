@@ -32,6 +32,7 @@ Route::get('/locale/{locale}', LocaleController::class)
 */
 Route::get('/search', SearchController::class)->name('search');
 Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorials.show');
+Route::get('/m/{memorial}/card', [MemorialController::class, 'card'])->name('memorials.card');
 // A visitor's message; shown only after the family approves it.
 Route::post('/m/{memorial}/messages', [MemorialMessageController::class, 'store'])->middleware('throttle:30,1')->name('memorials.messages.store');
 Route::get('/districts', DistrictController::class)->name('districts.index');

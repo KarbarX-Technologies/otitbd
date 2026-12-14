@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\MediaStatus;
 use App\Enums\Visibility;
 use App\Models\Memorial;
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -17,11 +20,7 @@ class MemorialController extends Controller
      */
     public function show(Request $request, Memorial $memorial): View
     {
-        $key = $request->query('key');
-
-        if (Gate::denies('view', [$memorial, is_string($key) ? $key : null])) {
-            abort(404);
-        }
+        $this->authorizeView($request, $memorial);
 
         $memorial->load(['district', 'upazila', 'union']);
 
@@ -30,10 +29,53 @@ class MemorialController extends Controller
             'media' => $memorial->media()->where('status', MediaStatus::Ready)->get(),
             'messages' => $memorial->messages()->approved()->get(),
             'circle' => $memorial->notable_field ? $memorial->notableCircle() : ['groups' => [], 'links' => []],
-            'pageUrl' => $memorial->visibility === Visibility::Link
-                ? route('memorials.show', [$memorial, 'key' => $memorial->link_token])
-                : route('memorials.show', $memorial),
+            'pageUrl' => $this->pageUrl($memorial),
         ]);
+    }
+
+    /**
+     * A card to print, with a QR code that opens the page. A family-only page has none:
+     * nobody outside the family could open what the code points at.
+     */
+    public function card(Request $request, Memorial $memorial): View
+    {
+        $this->authorizeView($request, $memorial);
+
+        if ($memorial->visibility === Visibility::Family) {
+            abort(404);
+        }
+
+        $pageUrl = $this->pageUrl($memorial);
+        $qr = new QRCode(new QROptions([
+            'eccLevel' => EccLevel::M,
+            'outputBase64' => false,
+            'svgAddXmlHeader' => false,
+            'drawLightModules' => false,
+        ]));
+
+        return view('memorial-card', [
+            'memorial' => $memorial,
+            'pageUrl' => $pageUrl,
+            'qrSvg' => $qr->render($pageUrl),
+        ]);
+    }
+
+    /** A page the visitor may not open answers "not found". */
+    private function authorizeView(Request $request, Memorial $memorial): void
+    {
+        $key = $request->query('key');
+
+        if (Gate::denies('view', [$memorial, is_string($key) ? $key : null])) {
+            abort(404);
+        }
+    }
+
+    /** The address to share: a link-only page carries its secret key. */
+    private function pageUrl(Memorial $memorial): string
+    {
+        return $memorial->visibility === Visibility::Link
+            ? route('memorials.show', [$memorial, 'key' => $memorial->link_token])
+            : route('memorials.show', $memorial);
     }
 
     public function create(): View

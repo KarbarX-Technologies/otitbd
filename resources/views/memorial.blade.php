@@ -79,6 +79,10 @@
                             <x-icon name="share" class="size-4.5" />{{ __('memorial.facebook') }}
                         </a>
                     </div>
+                    @if ($memorial->visibility !== Visibility::Family)
+                        <a href="{{ route('memorials.card', $memorial->visibility === Visibility::Link ? [$memorial, 'key' => $memorial->link_token] : $memorial) }}"
+                            class="inline-flex min-h-11 items-center justify-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('card.open_card') }}</a>
+                    @endif
                 </div>
             </div>
 
