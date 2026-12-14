@@ -25,7 +25,7 @@ async function shrink(file) {
 }
 
 /* PUT with progress; resolves true when storage took the file. */
-function put(url, file, onProgress) {
+export function put(url, file, onProgress) {
     return new Promise((resolve) => {
         const request = new XMLHttpRequest();
         request.open('PUT', url);

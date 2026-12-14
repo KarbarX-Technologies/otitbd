@@ -9,15 +9,22 @@ use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * An heir's (or the owner's) report that the person of an own page has died. The page changes
- * only when an admin approves it (see ApproveDeathReport).
+ * only when an admin approves it (see ApproveDeathReport). A claim comes from someone not
+ * named as an heir: it names the person and their phone, and has no page until an admin
+ * finds one.
  *
  * @property int $id
- * @property int $memorial_id
+ * @property int|null $memorial_id
  * @property int|null $reporter_id
+ * @property bool $is_claim
+ * @property string|null $claimed_name
+ * @property string|null $claimed_phone
+ * @property string|null $relation
  * @property Carbon $death_date
  * @property DatePrecision $death_precision
  * @property string|null $note
@@ -33,12 +40,28 @@ class DeathReport extends Model
     use HasFactory;
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'pending'];
+    protected $attributes = ['status' => 'pending', 'is_claim' => false];
 
     /** @return BelongsTo<Memorial, $this> */
     public function memorial(): BelongsTo
     {
         return $this->belongsTo(Memorial::class);
+    }
+
+    /**
+     * Papers and photos sent with a claim, in the order sent.
+     *
+     * @return HasMany<DeathReportFile, $this>
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(DeathReportFile::class)->orderBy('id');
+    }
+
+    /** The person it is about: the page's name, or the name a claim gave. */
+    public function personName(): string
+    {
+        return $this->memorial !== null ? $this->memorial->name : (string) $this->claimed_name;
     }
 
     /** @return BelongsTo<User, $this> */
@@ -65,6 +88,7 @@ class DeathReport extends Model
             'death_precision' => DatePrecision::class,
             'status' => DeathReportStatus::class,
             'decided_at' => 'datetime',
+            'is_claim' => 'boolean',
         ];
     }
 }

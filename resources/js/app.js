@@ -1,6 +1,7 @@
 import areaCombobox from './area-combobox.js';
 import myArea from './my-area.js';
 import mediaUpload from './media-upload.js';
+import claimUpload from './claim-upload.js';
 
 /* Alpine ships inside Livewire; register before it starts. */
 document.addEventListener('alpine:init', () => {
@@ -8,4 +9,5 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.store('myArea', { message: '', problem: false });
     window.Alpine.data('myArea', myArea);
     window.Alpine.data('mediaUpload', mediaUpload);
+    window.Alpine.data('claimUpload', claimUpload);
 });

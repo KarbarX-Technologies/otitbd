@@ -110,6 +110,7 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
     Route::view('/messages', 'admin.messages')->name('messages');
     Route::view('/death-reports', 'admin.death-reports')->name('death-reports');
+    Route::get('/death-reports/files/{file}', Admin\DeathReportFileController::class)->name('death-reports.file');
     Route::view('/integrations', 'admin.integrations')->name('integrations');
     Route::view('/backups', 'admin.backups')->name('backups');
     Route::view('/settings', 'admin.settings')->name('settings');

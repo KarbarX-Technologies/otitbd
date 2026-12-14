@@ -79,10 +79,10 @@
             <ul class="flex flex-col divide-y divide-line border-y border-line">
                 @foreach ($decided as $report)
                     <li wire:key="decided-{{ $report->id }}" class="flex flex-col gap-1 py-3">
-                        <span class="text-ui font-medium text-ink">{{ $report->memorial->name }}</span>
+                        <span class="text-ui font-medium text-ink">{{ $report->personName() }}</span>
                         @if ($report->status === \App\Enums\DeathReportStatus::Approved)
                             <span class="text-meta text-ink">{{ __('heirs.report.approved') }}
-                                @if ($report->memorial->owner_id === $userId)
+                                @if ($report->memorial?->owner_id === $userId)
                                     <a href="{{ route('memorials.edit', $report->memorial) }}" class="font-medium text-sage underline underline-offset-4">{{ __('heirs.report.open_page') }}</a>
                                 @endif
                             </span>

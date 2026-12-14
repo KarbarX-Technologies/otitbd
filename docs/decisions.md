@@ -238,6 +238,12 @@ the owner answers it; then move it to Decided with the date.
     becomes the page's owner. The dead person's account stays linked as the
     page's subject but can no longer edit (owner, 2026-12-14).
   - Until OPEN 6 is answered, your own page is family-only (only you).
+  - Claims (6d, owner 2026-12-14): papers and photos sent with a claim go
+    straight from the phone to the private R2 backup bucket (`claims/`),
+    never the media bucket; only admins open them, by a 10-minute link. They
+    are deleted 30 days after the claim is decided. The backup bucket needs
+    the same CORS rule as the media bucket (`PUT` from the site with the
+    `Content-Type` header). The claim form never says whether a page exists.
 
 ## OPEN (owner to answer)
 

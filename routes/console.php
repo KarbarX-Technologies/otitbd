@@ -22,6 +22,9 @@ Schedule::command('auth:clear-resets')->daily();
 // The phone number on an SMS record is forgotten after 90 days; the cost stays for the ledger.
 Schedule::command('otitbd:forget-sms-phones')->daily();
 
+// Papers sent with a death claim are deleted 30 days after the decision.
+Schedule::command('otitbd:prune-claim-files')->daily();
+
 // Repeating bills (server, domain...) are added to the public cost ledger on their due date.
 Schedule::command('otitbd:add-recurring-costs')->daily();
 

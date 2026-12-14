@@ -7,6 +7,7 @@
             </div>
 
             <livewire:heir-pages />
+            <livewire:claim-form />
         </div>
     </div>
 </x-layouts.app>
