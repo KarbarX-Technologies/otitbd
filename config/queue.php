@@ -73,6 +73,29 @@ return [
             'after_commit' => false,
         ],
 
+        /*
+         * Long jobs (video conversion, up to an hour): the same queues, but a job is only
+         * handed to another worker after 65 minutes, never while one is still converting.
+         * Run with: php artisan queue:work redis-long --queue=video
+         */
+        'database-long' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'video',
+            'retry_after' => 3900,
+            'after_commit' => false,
+        ],
+
+        'redis-long' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'video',
+            'retry_after' => 3900,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

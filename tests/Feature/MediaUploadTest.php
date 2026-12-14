@@ -68,7 +68,7 @@ beforeEach(fn () => fakeMediaDisks());
 it('gives the owner an upload address and keeps the file off the page until it is converted', function () {
     $memorial = ownedMemorial();
 
-    Livewire::test(MediaManager::class, ['memorial' => $memorial])->call('start', 300_000, 'image/jpeg');
+    Livewire::test(MediaManager::class, ['memorial' => $memorial])->call('start', 'photo', 300_000, 'image/jpeg');
 
     $media = Media::query()->sole();
     expect($media->status)->toBe(MediaStatus::Uploading)
@@ -82,7 +82,7 @@ it('returns the signed address to the browser', function () {
 
     $component = new MediaManager;
     $component->mount($memorial);
-    $answer = $component->start(300_000, 'image/jpeg');
+    $answer = $component->start('photo', 300_000, 'image/jpeg');
 
     expect($answer['url'] ?? '')->toStartWith('https://upload.test/uploads/'.$memorial->id.'/')
         ->and($answer['id'] ?? null)->toBe(Media::query()->sole()->id);
@@ -95,7 +95,7 @@ it('sends uploads to R2 once it is set up', function () {
 
     $component = new MediaManager;
     $component->mount($memorial);
-    $answer = $component->start(300_000, 'image/jpeg');
+    $answer = $component->start('photo', 300_000, 'image/jpeg');
 
     expect($answer['url'] ?? '')->toStartWith('https://r2.test/uploads/')
         ->and(Media::query()->sole()->disk)->toBe(MediaStore::R2);
@@ -108,7 +108,7 @@ it('offers no uploads on the live site until R2 is set up', function () {
     $component = new MediaManager;
     $component->mount($memorial);
 
-    expect($component->start(300_000, 'image/jpeg'))->toBe(['error' => __('media.unavailable')])
+    expect($component->start('photo', 300_000, 'image/jpeg'))->toBe(['error' => __('media.unavailable')])
         ->and(Media::query()->count())->toBe(0);
 });
 
@@ -119,10 +119,10 @@ it('refuses files that are not photos, too big, or past the page limit', functio
     $component = new MediaManager;
     $component->mount($memorial);
 
-    expect($component->start(1000, 'application/pdf'))->toHaveKey('error')
-        ->and($component->start(1024 * 1024 + 1, 'image/jpeg'))->toHaveKey('error')
-        ->and($component->start(1000, 'image/jpeg'))->toHaveKey('url')
-        ->and($component->start(1000, 'image/jpeg'))->toBe(['error' => __('media.too_many', ['count' => 1])])
+    expect($component->start('photo', 1000, 'application/pdf'))->toHaveKey('error')
+        ->and($component->start('photo', 1024 * 1024 + 1, 'image/jpeg'))->toHaveKey('error')
+        ->and($component->start('photo', 1000, 'image/jpeg'))->toHaveKey('url')
+        ->and($component->start('photo', 1000, 'image/jpeg'))->toBe(['error' => __('media.too_many', ['count' => 1])])
         ->and(Media::query()->count())->toBe(1);
 });
 

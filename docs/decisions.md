@@ -153,6 +153,13 @@ the owner answers it; then move it to Decided with the date.
   uploads are pruned after a day, failed ones after a week. Without R2, off the
   live site only, our own disks stand in. The R2 media bucket needs a CORS rule
   allowing `PUT` from the site's address with the `Content-Type` header.
+- Video uploads (2026-12-14): sent as they are, straight to R2 (no 100 MB
+  Cloudflare cap; re-recording on the phone, as Guptodhan does, would take as
+  long as the video). A queued job checks the length with ffprobe (refused over
+  the limit), converts with ffmpeg to 720p H.264 at about 1.5 Mbit/s with
+  metadata removed, and keeps a 960px WebP poster. It runs on the `video`
+  queue of a `-long` connection (retried only after 65 minutes), so a long
+  video never holds up sign-in SMS and is never converted twice at once.
 
 ## OPEN (owner to answer)
 

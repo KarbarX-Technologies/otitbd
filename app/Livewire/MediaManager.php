@@ -5,10 +5,12 @@ namespace App\Livewire;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Jobs\ProcessPhoto;
+use App\Jobs\ProcessVideo;
 use App\Models\Media;
 use App\Models\Memorial;
 use App\Support\MediaLimits;
 use App\Support\MediaStore;
+use App\Support\Video;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -17,8 +19,9 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * The owner's photos on the edit page. The browser shrinks each photo, asks start() for a
- * short-lived upload address, sends the file straight to storage (R2), then calls finish().
+ * The owner's photos and videos on the edit page. The browser shrinks each photo (videos go as
+ * they are), asks start() for a short-lived upload address, sends the file straight to storage
+ * (R2), then calls finish().
  * The server never trusts the browser: the size is checked once the file is there, and the
  * file is decoded by content in the queued job.
  */
@@ -26,6 +29,9 @@ class MediaManager extends Component
 {
     /** What the browser may send; GD decodes these. iPhone photos arrive as JPEG through the page. */
     public const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    /** Videos ffmpeg reads: phone cameras (MP4, MOV, 3GP) and screen or web recordings. */
+    public const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'video/x-matroska'];
 
     /** How long an upload address works. */
     public const UPLOAD_MINUTES = 15;
@@ -45,33 +51,36 @@ class MediaManager extends Component
     }
 
     /**
-     * Make a row for one photo and give the browser an address to send it to.
+     * Make a row for one photo or video and give the browser an address to send it to.
      *
      * @return array{id?: int, url?: string, error?: string}
      */
-    public function start(int $size, string $type): array
+    public function start(string $kind, int $size, string $type): array
     {
         $memorial = $this->memorial();
         $store = MediaStore::current();
+        $kind = MediaKind::tryFrom($kind);
+        $video = $kind === MediaKind::Video;
 
-        if ($store === null) {
-            return ['error' => __('media.unavailable')];
+        if ($store === null || $kind === null || ($video && ! Video::available())) {
+            return ['error' => __($video ? 'media.video_unavailable' : 'media.unavailable')];
         }
-        if (! in_array($type, self::PHOTO_TYPES, true)) {
-            return ['error' => __('media.bad_type')];
+        if (! in_array($type, $video ? self::VIDEO_TYPES : self::PHOTO_TYPES, true)) {
+            return ['error' => __($video ? 'media.bad_video' : 'media.bad_type')];
         }
-        if ($size < 1 || $size > MediaLimits::photoMaxBytes()) {
-            return ['error' => __('media.too_big', ['mb' => MediaLimits::all()['photo_max_mb']])];
+        if ($size < 1 || $size > self::maxBytes($kind)) {
+            return ['error' => __($video ? 'media.video_too_big' : 'media.too_big', ['mb' => MediaLimits::all()[$video ? 'video_max_mb' : 'photo_max_mb']])];
         }
 
-        $count = $memorial->media()->where('kind', MediaKind::Photo)->where('status', '!=', MediaStatus::Failed)->count();
-        if ($count >= MediaLimits::photosPerPage()) {
-            return ['error' => __('media.too_many', ['count' => MediaLimits::photosPerPage()])];
+        $perPage = $video ? MediaLimits::videosPerPage() : MediaLimits::photosPerPage();
+        $count = $memorial->media()->where('kind', $kind)->where('status', '!=', MediaStatus::Failed)->count();
+        if ($count >= $perPage) {
+            return ['error' => __($video ? 'media.too_many_videos' : 'media.too_many', ['count' => $perPage])];
         }
 
         $media = $memorial->media()->create([
             'uploaded_by' => Auth::id(),
-            'kind' => MediaKind::Photo,
+            'kind' => $kind,
             'status' => MediaStatus::Uploading,
             'disk' => $store,
             'upload_path' => 'uploads/'.$memorial->id.'/'.Str::random(40),
@@ -98,7 +107,7 @@ class MediaManager extends Component
         $uploads = MediaStore::uploads($media->disk);
         $size = $uploads->exists($media->upload_path) ? $uploads->size($media->upload_path) : 0;
 
-        if ($size < 1 || $size > MediaLimits::photoMaxBytes()) {
+        if ($size < 1 || $size > self::maxBytes($media->kind)) {
             $uploads->delete($media->upload_path);
             $media->update([
                 'status' => MediaStatus::Failed,
@@ -110,7 +119,7 @@ class MediaManager extends Component
         }
 
         $media->update(['status' => MediaStatus::Processing]);
-        ProcessPhoto::dispatch($media->id);
+        $media->kind === MediaKind::Video ? ProcessVideo::queueFor($media->id) : ProcessPhoto::dispatch($media->id);
     }
 
     /** Remove a photo, or an upload the browser gave up on. */
@@ -142,8 +151,14 @@ class MediaManager extends Component
             'media' => $media,
             'busy' => $media->contains('status', MediaStatus::Processing),
             'offered' => MediaStore::current() !== null,
+            'videoOffered' => Video::available(),
             'limits' => MediaLimits::all(),
         ]);
+    }
+
+    private static function maxBytes(MediaKind $kind): int
+    {
+        return $kind === MediaKind::Video ? MediaLimits::videoMaxBytes() : MediaLimits::photoMaxBytes();
     }
 
     /** The page, checked again on every call: the owner only. */

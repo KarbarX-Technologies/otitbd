@@ -54,6 +54,8 @@ class Media extends Model
 
     public const ERROR_NOT_STORED = 'not_stored';
 
+    public const ERROR_TOO_LONG = 'too_long';
+
     protected static function booted(): void
     {
         // The files go with the row: a deleted photo is gone from storage too.

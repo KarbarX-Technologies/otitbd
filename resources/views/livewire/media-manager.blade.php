@@ -15,10 +15,14 @@
     @if ($offered)
         <div x-data="mediaUpload({{ Js::from(['failed' => __('media.send_failed'), 'sending' => __('media.sending')]) }})" class="flex flex-col gap-3">
             <label class="inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-8 text-md font-medium text-surface-raised hover:bg-sage-dark focus-within:outline-2 focus-within:outline-gold md:w-auto md:self-start">
-                {{ __('media.pick') }}
-                <input type="file" accept="image/*" multiple class="sr-only" x-on:change="pick($event)">
+                {{ __($videoOffered ? 'media.pick' : 'media.pick_photos') }}
+                <input type="file" accept="{{ $videoOffered ? 'image/*,video/*' : 'image/*' }}" multiple class="sr-only" x-on:change="pick($event)">
             </label>
-            <p class="{{ $hint }}">@digits(__('media.limits', ['mb' => $limits['photo_max_mb'], 'count' => $limits['photos_per_page']]))</p>
+            <p class="{{ $hint }}">@digits(__('media.limits', ['mb' => $limits['photo_max_mb'], 'count' => $limits['photos_per_page']]))
+                @if ($videoOffered)
+                    <br>@digits(__('media.video_limits', ['mb' => $limits['video_max_mb'], 'minutes' => $limits['video_max_minutes'], 'count' => $limits['videos_per_page']]))
+                @endif
+            </p>
 
             <ul class="flex flex-col gap-2" aria-live="polite">
                 <template x-for="item in items" :key="item.key">
@@ -40,10 +44,13 @@
         <ul class="grid grid-cols-2 gap-4 md:grid-cols-3">
             @foreach ($media as $item)
                 <li wire:key="media-{{ $item->id }}" class="flex min-w-0 flex-col gap-2">
-                    <div class="aspect-square overflow-hidden rounded-card bg-sage-tint">
+                    <div class="relative aspect-square overflow-hidden rounded-card bg-sage-tint">
                         @if ($item->status === \App\Enums\MediaStatus::Ready)
-                            <img src="{{ $item->thumbUrl() }}" alt="@digits(__('media.photo_alt', ['number' => $loop->iteration]))" loading="lazy" class="size-full object-cover"
+                            <img src="{{ $item->thumbUrl() }}" alt="@digits(__($item->kind === \App\Enums\MediaKind::Video ? 'media.video_alt' : 'media.photo_alt', ['number' => $loop->iteration]))" loading="lazy" class="size-full object-cover"
                                 width="{{ $item->width }}" height="{{ $item->height }}">
+                            @if ($item->kind === \App\Enums\MediaKind::Video)
+                                <span class="absolute bottom-2 left-2 rounded-field bg-ink/75 px-2 py-0.5 text-label text-surface-raised">@digits(__('media.video_length', ['length' => intdiv((int) $item->duration_seconds, 60).':'.str_pad((string) ((int) $item->duration_seconds % 60), 2, '0', STR_PAD_LEFT)]))</span>
+                            @endif
                         @elseif ($item->status === \App\Enums\MediaStatus::Processing)
                             <p class="flex size-full items-center justify-center p-3 text-center {{ $hint }}">{{ __('media.processing') }}</p>
                         @else

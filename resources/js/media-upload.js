@@ -1,7 +1,8 @@
 /*
- * The owner's photo uploads (as on Guptodhan): each photo is made small on the phone, then sent
- * straight to storage with an address the server signs for 15 minutes, then the server is told
- * to convert it. One at a time, so a slow line is not split between several files.
+ * The owner's photo and video uploads (as on Guptodhan): each photo is made small on the phone
+ * (a video goes as it is; the server converts it), then sent straight to storage with an
+ * address the server signs for 15 minutes, then the server is told to convert it. One at a
+ * time, so a slow line is not split between several files.
  */
 
 /* A 5 MB camera photo becomes ~300 KB at 1600px. Any failure keeps the original. */
@@ -52,8 +53,9 @@ export default (text) => ({
         this.items.push({ key: Math.random().toString(36).slice(2), name: file.name, percent: 0, error: '' });
         const item = this.items[this.items.length - 1];
 
-        const small = await shrink(file).catch(() => file);
-        const start = await this.$wire.start(small.size, small.type);
+        const kind = file.type.startsWith('video/') ? 'video' : 'photo';
+        const small = kind === 'video' ? file : await shrink(file).catch(() => file);
+        const start = await this.$wire.start(kind, small.size, small.type);
         if (!start || start.error) {
             item.error = start?.error ?? text.failed;
             return;
