@@ -22,10 +22,10 @@ class HomeController extends Controller
 
         return view('home', [
             'today' => $this->rememberedToday($today),
-            'recent' => Memorial::query()->publiclyListed()->whereNull('notable_field')->with('district')->latest()->limit(6)->get()
+            'recent' => Memorial::query()->publiclyListed()->whereNull('notable_field')->with(['district', 'portrait'])->latest()->limit(6)->get()
                 ->map(fn (Memorial $memorial): array => $memorial->card())->all(),
             'notable' => NotableSection::enabled()
-                ? Memorial::query()->publiclyListed()->whereNotNull('notable_field')->with('district')->inRandomOrder()->limit(4)->get()
+                ? Memorial::query()->publiclyListed()->whereNotNull('notable_field')->with(['district', 'portrait'])->inRandomOrder()->limit(4)->get()
                     ->map(fn (Memorial $memorial): array => $memorial->card())->all()
                 : [],
             'districts' => $this->featuredDistricts(),
@@ -36,7 +36,7 @@ class HomeController extends Controller
      * Public pages whose family chose "আজ স্মরণে", born or died on this day and month.
      * Only dates known to the day count. In a year without 29 February, the 28th shows those too.
      *
-     * @return list<array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string}>
+     * @return list<array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string, photo: ?string}>
      */
     private function rememberedToday(Carbon $today): array
     {
@@ -50,7 +50,7 @@ class HomeController extends Controller
         return Memorial::query()->publiclyListed()
             ->where('show_on_anniversary', true)
             ->where(fn (Builder $query) => $query->where($onThisDay('birth'))->orWhere($onThisDay('death')))
-            ->with('district')->orderBy('name_bn')->limit(8)->get()
+            ->with(['district', 'portrait'])->orderBy('name_bn')->limit(8)->get()
             ->map(function (Memorial $memorial) use ($today, $days): array {
                 $diedToday = $memorial->death_precision === DatePrecision::Day && $memorial->death_date !== null
                     && $memorial->death_date->month === $today->month && in_array($memorial->death_date->day, $days, true);

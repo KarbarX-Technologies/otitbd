@@ -34,6 +34,8 @@ use Throwable;
  * @property int|null $duration_seconds
  * @property int|null $size_bytes
  * @property string|null $caption
+ * @property string|null $credit
+ * @property string|null $credit_url
  * @property int $position
  * @property string|null $error
  * @property Carbon $created_at

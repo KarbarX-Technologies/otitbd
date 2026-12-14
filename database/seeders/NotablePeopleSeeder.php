@@ -16,7 +16,7 @@ class NotablePeopleSeeder extends Seeder
 {
     public function run(): void
     {
-        /** @var list<array{slug: string, name_bn: string, name_en: string, field: string, born: array{0: string, 1: string}, died: array{0: string, 1: string}, district: string, village: ?string, story: string, sources: list<array{title: string, url: string}>}> $people */
+        /** @var list<array{slug: string, name_bn: string, name_en: string, field: string, born: array{0: string, 1: string}, died: array{0: string, 1: string}, district: string, village: ?string, story: string, photo: array{file: string, credit: string, url: string}|null, sources: list<array{title: string, url: string}>}> $people */
         $people = require database_path('data/notable_people.php');
         $districts = District::query()->pluck('id', 'slug');
 

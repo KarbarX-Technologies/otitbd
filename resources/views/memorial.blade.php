@@ -28,7 +28,21 @@
                     <a href="{{ route('memorials.edit', $memorial) }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('editor.edit') }}</a>
                 @endcan
-                <x-portrait-placeholder class="w-72.5 self-center rounded-[20px] shadow-raised md:w-full md:self-start md:rounded-panel" />
+                @php($portrait = $media->first(fn ($item) => $item->kind === \App\Enums\MediaKind::Photo))
+                <figure class="flex flex-col gap-1.5 self-center md:self-stretch">
+                    <x-portrait :src="$portrait?->url()" :alt="$memorial->name" eager
+                        class="w-72.5 rounded-[20px] shadow-raised md:w-full md:rounded-panel" />
+                    @if ($portrait?->credit)
+                        <figcaption class="max-w-72.5 text-[13px] leading-normal text-muted md:max-w-none">
+                            {{ __('media.credit') }}
+                            @if ($portrait->credit_url)
+                                <a href="{{ $portrait->credit_url }}" target="_blank" rel="noopener noreferrer nofollow" class="underline underline-offset-3">{{ $portrait->credit }}</a>
+                            @else
+                                {{ $portrait->credit }}
+                            @endif
+                        </figcaption>
+                    @endif
+                </figure>
 
                 <div class="flex flex-col items-center gap-1 text-center md:items-start md:text-left">
                     <h1 class="font-serif text-[31px] leading-normal font-medium text-ink md:text-4xl">{{ $memorial->name }}</h1>
@@ -98,8 +112,19 @@
                                                         width="{{ $item->width }}" height="{{ $item->height }}" class="size-full object-cover">
                                                 </a>
                                             @endif
-                                            @if ($item->caption)
-                                                <figcaption class="text-meta leading-[1.6] text-muted">{{ $item->caption }}</figcaption>
+                                            @if ($item->caption || $item->credit)
+                                                <figcaption class="text-meta leading-[1.6] text-muted">
+                                                    {{ $item->caption }}
+                                                    @if ($item->credit)
+                                                        <span class="block text-[13px]">{{ __('media.credit') }}
+                                                            @if ($item->credit_url)
+                                                                <a href="{{ $item->credit_url }}" target="_blank" rel="noopener noreferrer nofollow" class="underline underline-offset-3">{{ $item->credit }}</a>
+                                                            @else
+                                                                {{ $item->credit }}
+                                                            @endif
+                                                        </span>
+                                                    @endif
+                                                </figcaption>
                                             @endif
                                         </figure>
                                     </li>

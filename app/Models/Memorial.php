@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\DatePrecision;
+use App\Enums\MediaKind;
+use App\Enums\MediaStatus;
 use App\Enums\NotableField;
 use App\Enums\Visibility;
 use App\Jobs\RenameMemorialMedia;
@@ -17,6 +19,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -128,7 +131,7 @@ class Memorial extends Model
      * What a person card shows.
      *
      * @param  'birth'|'death'|null  $anniversary
-     * @return array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string}
+     * @return array{slug: string, name: string, village: ?string, district: ?string, born: ?int, died: ?int, anniversary: ?string, photo: ?string}
      */
     public function card(?string $anniversary = null): array
     {
@@ -140,6 +143,7 @@ class Memorial extends Model
             'born' => $this->birth_year,
             'died' => $this->death_year,
             'anniversary' => $anniversary,
+            'photo' => $this->portrait?->thumbUrl(),
         ];
     }
 
@@ -167,6 +171,17 @@ class Memorial extends Model
     public function media(): HasMany
     {
         return $this->hasMany(Media::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * The portrait: the first ready photo in the owner's order; null shows the placeholder.
+     *
+     * @return HasOne<Media, $this>
+     */
+    public function portrait(): HasOne
+    {
+        return $this->hasOne(Media::class)->ofMany(['position' => 'min', 'id' => 'min'], fn (Builder $query) => $query
+            ->where('kind', MediaKind::Photo)->where('status', MediaStatus::Ready));
     }
 
     /** @return BelongsTo<District, $this> */

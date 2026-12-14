@@ -33,4 +33,5 @@ return [
         'unreadable' => 'The file could not be read. Send another one.',
         'not_stored' => 'The file could not be kept. Send it again in a little while.',
     ],
+    'credit' => 'Photo:',
 ];

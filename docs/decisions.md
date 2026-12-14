@@ -188,6 +188,13 @@ the owner answers it; then move it to Decided with the date.
   photos yet (copyright); later only public-domain images with credit. The
   first 27 people are in `database/data/notable_people.php`, loaded by
   `NotablePeopleSeeder`, which never overwrites a page that exists.
+- Portraits (2026-12-14): every page's first ready photo is its portrait,
+  on the page and in cards; no photo keeps the placeholder. বরেণ্য photos come
+  only from Wikimedia Commons under a free licence (public domain, CC0,
+  CC BY, CC BY-SA), never "non-free" Wikipedia images, and show their credit
+  and a link. 20 of the first 27 have one; `php artisan otitbd:notable-photos`
+  fetches them (as `OtitBD/1.0 (https://otitbd.com)`). Turning the বরেণ্য
+  switch off renames their files, as for any page leaving public view.
 
 ## OPEN (owner to answer)
 

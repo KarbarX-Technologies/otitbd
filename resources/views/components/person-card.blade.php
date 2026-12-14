@@ -5,7 +5,7 @@
     'h-full flex-col gap-2 rounded-card border border-line bg-surface p-3 shadow-card md:p-3.5' => $isTile,
     'items-center gap-3.5 border-b border-line py-3.5 md:gap-4.5 md:rounded-card md:border md:bg-surface md:p-4.5 md:shadow-card' => ! $isTile,
 ])>
-    <x-portrait-placeholder :tone="$tone" :class="$isTile ? 'mb-2.5 w-full rounded-field' : 'w-16 rounded-[10px] md:w-21 md:shadow-raised'" />
+    <x-portrait :src="$person['photo'] ?? null" :alt="$person['name']" :tone="$tone" :class="$isTile ? 'mb-2.5 w-full rounded-field' : 'w-16 rounded-[10px] md:w-21 md:shadow-raised'" />
 
     <span @class(['flex min-w-0 flex-col', 'gap-2' => $isTile])>
         @if ($isTile && $person['anniversary'])

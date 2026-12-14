@@ -15,7 +15,7 @@ class NotableController extends Controller
         abort_unless(NotableSection::enabled(), 404);
 
         $people = Memorial::query()->publiclyListed()->whereNotNull('notable_field')
-            ->with('district')->orderBy('name_bn')->get()
+            ->with(['district', 'portrait'])->orderBy('name_bn')->get()
             ->groupBy(fn (Memorial $memorial): string => (string) $memorial->notable_field?->value);
 
         $groups = [];
