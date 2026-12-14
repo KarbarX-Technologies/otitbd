@@ -15,6 +15,7 @@ use App\Models\User;
  * - family: family members only. Only the owner for now; more family members come later.
  *
  * Visitors' messages are approved by the owner; on a page with no owner (বরেণ্য), by an admin.
+ * Heirs are named only by the owner of their own page, while alive; not even an admin sees them.
  */
 class MemorialPolicy
 {
@@ -46,6 +47,11 @@ class MemorialPolicy
     public function moderate(User $user, Memorial $memorial): bool
     {
         return $memorial->owner_id === null ? $user->is_admin === true : $this->owns($user, $memorial);
+    }
+
+    public function manageHeirs(User $user, Memorial $memorial): bool
+    {
+        return $this->owns($user, $memorial) && $memorial->isOwnPageWhileAlive();
     }
 
     private function owns(?User $user, Memorial $memorial): bool

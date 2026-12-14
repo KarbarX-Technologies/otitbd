@@ -13,6 +13,9 @@
 
             @if ($memorial)
                 <livewire:media-manager :memorial="$memorial" />
+                @if ($own)
+                    <livewire:heir-manager :memorial="$memorial" />
+                @endif
                 <livewire:message-moderation :memorial="$memorial" />
             @endif
         </div>

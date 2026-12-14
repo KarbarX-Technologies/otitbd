@@ -243,6 +243,16 @@ class Memorial extends Model
     }
 
     /**
+     * The heirs named on a person's own page, oldest first. Their numbers are for the owner only.
+     *
+     * @return HasMany<MemorialHeir, $this>
+     */
+    public function heirs(): HasMany
+    {
+        return $this->hasMany(MemorialHeir::class)->orderBy('id');
+    }
+
+    /**
      * The page's photos and videos, in the owner's order.
      *
      * @return HasMany<Media, $this>
