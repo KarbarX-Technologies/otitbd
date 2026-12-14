@@ -3,7 +3,7 @@
 
     $field = 'h-13 w-full rounded-field border border-field bg-surface-raised px-4 text-lg text-ink hover:border-sage-mid aria-invalid:border-gold';
     $passwordFields = array_filter([
-        $hasPassword ? ['current_password', 'account.current_password', 'current-password'] : null,
+        $needsCurrentPassword ? ['current_password', 'account.current_password', 'current-password'] : null,
         ['password', 'account.new_password', 'new-password'],
         ['password_confirmation', 'account.confirm_password', 'new-password'],
     ]);
@@ -82,7 +82,7 @@
             <section class="{{ $section }}">
                 <div class="flex flex-col gap-2">
                     <h2 class="font-serif text-xl font-medium text-ink">{{ __('account.password_heading') }}</h2>
-                    <p class="leading-[1.7] text-pretty">{{ $hasPassword ? __('account.password_intro_change') : __('account.password_intro_new') }}</p>
+                    <p class="leading-[1.7] text-pretty">{{ ! $hasPassword ? __('account.password_intro_new') : ($needsCurrentPassword ? __('account.password_intro_change') : __('account.password_intro_reset')) }}</p>
                 </div>
 
                 <form method="POST" action="{{ route('account.password') }}" class="flex flex-col gap-5" novalidate>

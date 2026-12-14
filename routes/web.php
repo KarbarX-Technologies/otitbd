@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountContactController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\EmailRegisterController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\PasswordLoginController;
 use App\Http\Controllers\Auth\VerifyEmailController;
@@ -56,6 +57,13 @@ Route::middleware('guest')->controller(EmailRegisterController::class)->group(fu
     Route::post('/register', 'store')->middleware('throttle:10,1')->name('register.store');
     Route::get('/register/check-email', 'check')->name('register.check');
     Route::post('/register/resend', 'resend')->middleware('throttle:10,1')->name('register.resend');
+});
+// Forgot password: an SMS code for a phone, a one-time link for an email.
+Route::middleware('guest')->controller(ForgotPasswordController::class)->group(function () {
+    Route::get('/forgot-password', 'create')->name('password.request');
+    Route::post('/forgot-password', 'send')->middleware('throttle:10,1')->name('password.email');
+    Route::get('/reset-password/{token}', 'edit')->name('password.reset');
+    Route::post('/reset-password', 'update')->middleware('throttle:10,1')->name('password.update');
 });
 Route::get('/email/verify/{user}/{hash}', VerifyEmailController::class)->middleware('throttle:10,1')->name('email.verify');
 // A family member makes and edits their own pages.

@@ -41,6 +41,8 @@
                 <button type="submit" class="{{ $button }}">{{ __('auth.verify') }}</button>
             </form>
 
+            <a href="{{ route('password.request') }}" class="-mt-2 inline-flex min-h-11 items-center self-start text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('auth.forgot_link') }}</a>
+
             <div class="flex flex-col gap-1 border-t border-line pt-4">
                 <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center self-start text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('auth.use_code') }}</a>
                 <a href="{{ route('register') }}" class="inline-flex min-h-11 items-center self-start text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('auth.register_link') }}</a>

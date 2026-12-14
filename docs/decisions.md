@@ -30,6 +30,10 @@ the owner answers it; then move it to Decided with the date.
   On `/my/account` an email (saved when its link is clicked) or a phone
   (saved after its SMS code) can be added or changed. One email or phone
   belongs to one account; merging two accounts is not offered.
+  Forgot password: a phone account logs in by SMS code and sets a new
+  password without the old one for 10 minutes after; an email account
+  gets a one-time 60-minute link (Laravel password broker), which also
+  confirms the email. Either way every other device is signed out.
 - Local dev in WSL2 at `otitbd.test` (nginx vhost + Windows hosts via
   `sync-vhosts` / `update-win-hosts`).
 

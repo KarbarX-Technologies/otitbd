@@ -16,6 +16,9 @@ Artisan::command('inspire', function () {
 // link was never clicked go after a day.
 Schedule::command('model:prune', ['--model' => [OtpCode::class, Media::class, User::class]])->daily();
 
+// Forgot-password links that expired are deleted.
+Schedule::command('auth:clear-resets')->daily();
+
 // The phone number on an SMS record is forgotten after 90 days; the cost stays for the ledger.
 Schedule::command('otitbd:forget-sms-phones')->daily();
 

@@ -6,6 +6,7 @@ return [
     'password_heading' => 'Password',
     'password_intro_new' => 'Set a password. Then you can log in with your mobile number and password instead of waiting for an SMS code each time.',
     'password_intro_change' => 'Changing your password logs you out on every other phone and computer.',
+    'password_intro_reset' => 'You just logged in with an SMS code, so the current password is not needed. Saving a new one logs you out on every other phone and computer.',
     'current_password' => 'Current password',
     'new_password' => 'New password',
     'new_password_hint' => 'At least 8 characters.',

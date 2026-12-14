@@ -20,7 +20,10 @@ use Illuminate\View\View;
  */
 class OtpLoginController extends Controller
 {
-    private const SESSION_PHONE = 'otp_login.phone';
+    public const SESSION_PHONE = 'otp_login.phone';
+
+    /** When this session last signed in by SMS code (a Unix time). */
+    public const SESSION_LOGGED_IN_AT = 'otp_login.at';
 
     public function create(): View
     {
@@ -80,6 +83,7 @@ class OtpLoginController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
         $request->session()->forget(self::SESSION_PHONE);
+        $request->session()->put(self::SESSION_LOGGED_IN_AT, now()->getTimestamp());
 
         return redirect()->intended(route('home'));
     }
