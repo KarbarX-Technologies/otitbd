@@ -3,7 +3,9 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\ContributionStatus;
+use App\Enums\CostCategory;
 use App\Models\Contribution;
+use App\Models\Cost;
 use App\Support\Money;
 use App\Support\Numerals;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +19,8 @@ use Livewire\Component;
  * Reported gifts, which an admin checks against the bKash or bank statement. Approving puts
  * the gift on the public ledger, with the amount corrected to the statement if the giver typed
  * it wrong, and, for a page's gift, may move the page's "funded until" year to the one the
- * admin types. A gift is decided once.
+ * admin types. A fee paid to get the money out (such as a bKash cash-out fee) may be typed
+ * too; it goes to the ledger as a payment fee. A gift is decided once.
  */
 class ContributionQueue extends Component
 {
@@ -41,6 +44,13 @@ class ContributionQueue extends Component
      */
     public array $amounts = [];
 
+    /**
+     * The fee paid on each waiting gift, in taka, by gift id; empty means none.
+     *
+     * @var array<int|string, string>
+     */
+    public array $fees = [];
+
     public function mount(): void
     {
         Gate::authorize('admin');
@@ -50,15 +60,17 @@ class ContributionQueue extends Component
     {
         Gate::authorize('admin');
 
+        $this->resetErrorBag();
         $gift = Contribution::query()->pending()->with('memorial')->find($id);
         if ($gift === null) {
             return;
         }
 
         $paisa = $this->typedAmount($gift);
+        $feePaisa = $this->typedFee($gift, $paisa);
         $year = $this->typedYear($gift);
 
-        DB::transaction(function () use ($gift, $paisa, $year): void {
+        DB::transaction(function () use ($gift, $paisa, $feePaisa, $year): void {
             $decided = Contribution::query()->pending()->whereKey($gift->id)->update([
                 'amount_paisa' => $paisa,
                 'status' => ContributionStatus::Approved,
@@ -66,12 +78,28 @@ class ContributionQueue extends Component
                 'decided_at' => now(),
             ]);
 
-            if ($decided === 1 && $year !== null && $gift->memorial !== null) {
+            if ($decided !== 1) {
+                return;
+            }
+
+            if ($year !== null && $gift->memorial !== null) {
                 $gift->memorial->update(['funded_until' => $year]);
+            }
+
+            if ($feePaisa > 0) {
+                Cost::query()->create([
+                    'category' => CostCategory::PaymentFees,
+                    'amount_paisa' => $feePaisa,
+                    'spent_on' => now(config('app.display_timezone'))->toDateString(),
+                    'note' => __('admin.contributions.fee_note', [
+                        'method' => __('contribute.'.$gift->method->value, [], 'bn'),
+                        'id' => Numerals::localize($gift->id, 'bn'),
+                    ], 'bn'),
+                ]);
             }
         });
 
-        unset($this->fundedUntil[$id], $this->amounts[$id]);
+        unset($this->fundedUntil[$id], $this->amounts[$id], $this->fees[$id]);
     }
 
     public function decline(int $id): void
@@ -84,7 +112,7 @@ class ContributionQueue extends Component
             'decided_at' => now(),
         ]);
 
-        unset($this->fundedUntil[$id], $this->amounts[$id]);
+        unset($this->fundedUntil[$id], $this->amounts[$id], $this->fees[$id]);
     }
 
     public function render(): View
@@ -119,6 +147,22 @@ class ContributionQueue extends Component
 
         if ($paisa === null || $paisa < 100) {
             throw ValidationException::withMessages(['amounts.'.$gift->id => __('contribute.amount_invalid')]);
+        }
+
+        return $paisa;
+    }
+
+    /** The fee to record, in paisa: 0 when none is typed; never more than the gift. */
+    private function typedFee(Contribution $gift, int $giftPaisa): int
+    {
+        $typed = trim($this->fees[$gift->id] ?? '');
+        if ($typed === '') {
+            return 0;
+        }
+
+        $paisa = Money::toPaisa($typed);
+        if ($paisa === null || $paisa > $giftPaisa) {
+            throw ValidationException::withMessages(['fees.'.$gift->id => __('admin.contributions.fee_invalid')]);
         }
 
         return $paisa;

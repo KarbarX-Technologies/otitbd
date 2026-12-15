@@ -2,10 +2,12 @@
 
 use App\Enums\ContributionMethod;
 use App\Enums\ContributionStatus;
+use App\Enums\CostCategory;
 use App\Livewire\Admin\ContributionQueue;
 use App\Livewire\Admin\PaymentDetailsForm;
 use App\Livewire\ContributeForm;
 use App\Models\Contribution;
+use App\Models\Cost;
 use App\Models\Memorial;
 use App\Models\User;
 use App\Support\PaymentDetails;
@@ -263,6 +265,36 @@ describe('the admin queue', function () {
 
         expect($gift->refresh()->status)->toBe(ContributionStatus::Pending)
             ->and($gift->amount_paisa)->toBe(50000);
+    });
+
+    it('records the bKash fee typed on approval as a payment fee in the ledger', function () {
+        $gift = Contribution::factory()->create(['amount_paisa' => 100000]);
+        signInAsGiftAdmin();
+
+        Livewire::test(ContributionQueue::class)
+            ->set("fees.{$gift->id}", '১৮.৫০')
+            ->call('approve', $gift->id)->assertHasNoErrors();
+
+        $fee = Cost::query()->sole();
+        expect($fee->category)->toBe(CostCategory::PaymentFees)
+            ->and($fee->amount_paisa)->toBe(1850)
+            ->and($fee->spent_on->toDateString())->toBe('2026-06-15')
+            ->and($fee->note)->toContain('বিকাশ');
+
+        get(route('ledger'))->assertViewHas('rows', fn (array $rows): bool => array_column($rows, null, 'key')['payment_fees']['year'] === 1850);
+    });
+
+    it('records no fee when none is typed, and refuses a fee above the gift', function () {
+        $gift = Contribution::factory()->create(['amount_paisa' => 10000]);
+        $other = Contribution::factory()->create();
+        signInAsGiftAdmin();
+
+        Livewire::test(ContributionQueue::class)->set("fees.{$gift->id}", '200')
+            ->call('approve', $gift->id)->assertHasErrors("fees.{$gift->id}")
+            ->call('approve', $other->id)->assertHasNoErrors();
+
+        expect($gift->refresh()->status)->toBe(ContributionStatus::Pending)
+            ->and(Cost::query()->count())->toBe(0);
     });
 
     it('declines a gift, and a decided gift cannot be decided again', function () {

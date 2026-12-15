@@ -262,6 +262,10 @@ the owner answers it; then move it to Decided with the date.
 - The bKash number, its type (personal, agent, merchant) and the bank
   details are set on the admin panel.
 - Recurring giving waits for a gateway; a giver simply sends again.
+- When approving, the admin may correct the amount to what the statement
+  shows (the ledger uses the corrected amount) and type the fee paid to
+  take the money out (such as a bKash cash-out fee); a fee goes to the
+  ledger under "payment fees" with the gift's number in the note.
 
 ## OPEN (owner to answer)
 

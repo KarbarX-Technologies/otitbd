@@ -52,6 +52,14 @@
                             @error('amounts.'.$gift->id) <p class="{{ $error }}">{{ $message }}</p> @enderror
                         </div>
 
+                        <div class="flex flex-col gap-1.5">
+                            <label for="fee-{{ $gift->id }}" class="text-label font-medium text-ink">{{ __('admin.contributions.fee') }}</label>
+                            <input id="fee-{{ $gift->id }}" type="text" inputmode="decimal" wire:model="fees.{{ $gift->id }}" class="{{ $field }}"
+                                @error('fees.'.$gift->id) aria-invalid="true" @enderror>
+                            <p class="{{ $hint }}">{{ __('admin.contributions.fee_hint') }}</p>
+                            @error('fees.'.$gift->id) <p class="{{ $error }}">{{ $message }}</p> @enderror
+                        </div>
+
                         @if ($gift->memorial !== null)
                             <div class="flex flex-col gap-1.5">
                                 <label for="funded-{{ $gift->id }}" class="text-label font-medium text-ink">{{ __('admin.contributions.funded_until') }}</label>
