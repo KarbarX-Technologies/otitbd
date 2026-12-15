@@ -382,6 +382,8 @@ return [
         'name_shown' => 'may be shown',
         'name_hidden' => 'not to be shown',
         'open_receipt' => 'Open receipt',
+        'amount_seen' => 'Amount in the statement (taka)',
+        'amount_hint' => 'If the giver typed it wrong, type what the statement shows; the ledger uses this.',
         'funded_until' => 'Page funded until (year)',
         'funded_hint' => 'Set on the page when you approve. Left as it is, nothing changes.',
         'year_invalid' => 'Type :year or a later year.',

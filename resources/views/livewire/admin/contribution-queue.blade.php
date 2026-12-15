@@ -44,6 +44,14 @@
                             @endif
                         </dl>
 
+                        <div class="flex flex-col gap-1.5">
+                            <label for="amount-{{ $gift->id }}" class="text-label font-medium text-ink">{{ __('admin.contributions.amount_seen') }}</label>
+                            <input id="amount-{{ $gift->id }}" type="text" inputmode="decimal" wire:model="amounts.{{ $gift->id }}" class="{{ $field }}"
+                                @error('amounts.'.$gift->id) aria-invalid="true" @enderror>
+                            <p class="{{ $hint }}">{{ __('admin.contributions.amount_hint') }}</p>
+                            @error('amounts.'.$gift->id) <p class="{{ $error }}">{{ $message }}</p> @enderror
+                        </div>
+
                         @if ($gift->memorial !== null)
                             <div class="flex flex-col gap-1.5">
                                 <label for="funded-{{ $gift->id }}" class="text-label font-medium text-ink">{{ __('admin.contributions.funded_until') }}</label>

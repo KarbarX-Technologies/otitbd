@@ -4,17 +4,20 @@ namespace App\Livewire\Admin;
 
 use App\Enums\ContributionStatus;
 use App\Models\Contribution;
+use App\Support\Money;
 use App\Support\Numerals;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Component;
 
 /**
  * Reported gifts, which an admin checks against the bKash or bank statement. Approving puts
- * the gift on the public ledger and, for a page's gift, may move the page's "funded until"
- * year to the one the admin types. A gift is decided once.
+ * the gift on the public ledger, with the amount corrected to the statement if the giver typed
+ * it wrong, and, for a page's gift, may move the page's "funded until" year to the one the
+ * admin types. A gift is decided once.
  */
 class ContributionQueue extends Component
 {
@@ -31,6 +34,13 @@ class ContributionQueue extends Component
      */
     public array $fundedUntil = [];
 
+    /**
+     * The amount in taka for each waiting gift, by gift id: what the giver typed, until corrected.
+     *
+     * @var array<int|string, string>
+     */
+    public array $amounts = [];
+
     public function mount(): void
     {
         Gate::authorize('admin');
@@ -45,10 +55,12 @@ class ContributionQueue extends Component
             return;
         }
 
+        $paisa = $this->typedAmount($gift);
         $year = $this->typedYear($gift);
 
-        DB::transaction(function () use ($gift, $year): void {
+        DB::transaction(function () use ($gift, $paisa, $year): void {
             $decided = Contribution::query()->pending()->whereKey($gift->id)->update([
+                'amount_paisa' => $paisa,
                 'status' => ContributionStatus::Approved,
                 'decided_by' => Auth::id(),
                 'decided_at' => now(),
@@ -59,7 +71,7 @@ class ContributionQueue extends Component
             }
         });
 
-        unset($this->fundedUntil[$id]);
+        unset($this->fundedUntil[$id], $this->amounts[$id]);
     }
 
     public function decline(int $id): void
@@ -72,13 +84,16 @@ class ContributionQueue extends Component
             'decided_at' => now(),
         ]);
 
-        unset($this->fundedUntil[$id]);
+        unset($this->fundedUntil[$id], $this->amounts[$id]);
     }
 
     public function render(): View
     {
         $pending = Contribution::query()->pending()->with('memorial')->oldest('id')->get();
         foreach ($pending as $gift) {
+            if (! array_key_exists($gift->id, $this->amounts)) {
+                $this->amounts[$gift->id] = str_replace(',', '', Money::taka($gift->amount_paisa));
+            }
             if ($gift->memorial !== null && ! array_key_exists($gift->id, $this->fundedUntil)) {
                 $this->fundedUntil[$gift->id] = (string) ($gift->memorial->funded_until ?? '');
             }
@@ -94,6 +109,19 @@ class ContributionQueue extends Component
     public static function waitingCount(): int
     {
         return Contribution::query()->pending()->count();
+    }
+
+    /** The amount to approve, in paisa: as typed by the admin, at least 1 taka. */
+    private function typedAmount(Contribution $gift): int
+    {
+        $typed = $this->amounts[$gift->id] ?? '';
+        $paisa = $typed === '' ? $gift->amount_paisa : Money::toPaisa($typed);
+
+        if ($paisa === null || $paisa < 100) {
+            throw ValidationException::withMessages(['amounts.'.$gift->id => __('contribute.amount_invalid')]);
+        }
+
+        return $paisa;
     }
 
     /**

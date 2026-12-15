@@ -241,6 +241,30 @@ describe('the admin queue', function () {
         expect($gift->refresh()->status)->toBe(ContributionStatus::Pending);
     });
 
+    it('approves the amount the admin corrects, as seen in the statement', function () {
+        $gift = Contribution::factory()->create(['amount_paisa' => 50000]);
+        signInAsGiftAdmin();
+
+        Livewire::test(ContributionQueue::class)
+            ->assertSet("amounts.{$gift->id}", '500.00')
+            ->set("amounts.{$gift->id}", '৪৫০')
+            ->call('approve', $gift->id)->assertHasNoErrors();
+
+        expect($gift->refresh()->amount_paisa)->toBe(45000)
+            ->and($gift->status)->toBe(ContributionStatus::Approved);
+    });
+
+    it('refuses a corrected amount that is not an amount', function () {
+        $gift = Contribution::factory()->create(['amount_paisa' => 50000]);
+        signInAsGiftAdmin();
+
+        Livewire::test(ContributionQueue::class)->set("amounts.{$gift->id}", '0')
+            ->call('approve', $gift->id)->assertHasErrors("amounts.{$gift->id}");
+
+        expect($gift->refresh()->status)->toBe(ContributionStatus::Pending)
+            ->and($gift->amount_paisa)->toBe(50000);
+    });
+
     it('declines a gift, and a decided gift cannot be decided again', function () {
         $gift = Contribution::factory()->create();
         signInAsGiftAdmin();
