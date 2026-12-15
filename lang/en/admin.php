@@ -370,6 +370,7 @@ return [
         'bank_hint' => 'Bank, branch, account name and number, routing number; one per line.',
     ],
     'contributions' => [
+        'waiting_link' => ':count gift is waiting to be checked|:count gifts are waiting to be checked',
         'intro' => 'Gifts people have reported. Approve one only after seeing the money in the bKash or bank statement; once approved it shows in the cost ledger.',
         'pending_heading' => 'Waiting (:count)',
         'pending_empty' => 'No gifts waiting.',

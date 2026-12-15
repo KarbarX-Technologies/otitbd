@@ -348,3 +348,23 @@ describe('the contribute link on a page', function () {
         get(route('contribute', ['m' => $link, 'key' => $link->link_token]))->assertOk()->assertSee('লিংকের মানুষ');
     });
 });
+
+describe('the admin dashboard', function () {
+    it('links to the gifts waiting, counting only waiting ones', function () {
+        Contribution::factory()->count(2)->create();
+        Contribution::factory()->approved()->create();
+        Contribution::factory()->declined()->create();
+        signInAsGiftAdmin();
+
+        get(route('admin.dashboard'))->assertOk()
+            ->assertSee('২টি অবদান যাচাইয়ের অপেক্ষায়')
+            ->assertSee(route('admin.contributions').'" class="self-start', false);
+    });
+
+    it('says nothing when no gift is waiting', function () {
+        Contribution::factory()->approved()->create();
+        signInAsGiftAdmin();
+
+        get(route('admin.dashboard'))->assertOk()->assertDontSee(route('admin.contributions').'" class="self-start', false);
+    });
+});
