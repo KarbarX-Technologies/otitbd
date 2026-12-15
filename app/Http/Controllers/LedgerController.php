@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CostCategory;
+use App\Models\Contribution;
 use App\Models\Cost;
 use App\Models\Memorial;
 use App\Models\SmsMessage;
@@ -11,7 +12,8 @@ use Illuminate\View\View;
 
 /**
  * The public cost ledger: every bill, the totals, and what one memorial page costs this year.
- * SMS costs come from the SMS log; every other cost is entered by an admin.
+ * SMS costs come from the SMS log; every other cost is entered by an admin. Gifts appear once
+ * an admin approves them, never with the sender's number or transaction id.
  */
 class LedgerController extends Controller
 {
@@ -26,6 +28,7 @@ class LedgerController extends Controller
         $allTime = $this->byCategory(null);
         $yearTotal = array_sum($thisYear);
         $memorialCount = Memorial::query()->count();
+        $receivedAll = (int) Contribution::query()->approved()->sum('amount_paisa');
 
         return view('ledger', [
             'year' => $yearStart->year,
@@ -35,6 +38,10 @@ class LedgerController extends Controller
             'memorialCount' => $memorialCount,
             'costPerMemorialPaisa' => $memorialCount > 0 ? intdiv($yearTotal + intdiv($memorialCount, 2), $memorialCount) : null,
             'costs' => Cost::query()->latest('spent_on')->latest('id')->simplePaginate(50),
+            'receivedYearPaisa' => (int) Contribution::query()->approved()->where('decided_at', '>=', $yearStart->copy()->utc())->sum('amount_paisa'),
+            'receivedAllPaisa' => $receivedAll,
+            'balancePaisa' => $receivedAll - array_sum($allTime),
+            'gifts' => Contribution::query()->approved()->with('memorial')->latest('decided_at')->latest('id')->simplePaginate(50, pageName: 'gifts'),
         ]);
     }
 

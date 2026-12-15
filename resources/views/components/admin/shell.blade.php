@@ -3,6 +3,7 @@
     $waiting = [
         'admin.messages' => \App\Livewire\Admin\MessageQueue::query()->pending()->count(),
         'admin.death-reports' => \App\Livewire\Admin\DeathReportQueue::waitingCount(),
+        'admin.contributions' => \App\Livewire\Admin\ContributionQueue::waitingCount(),
     ];
     $links = [
         'admin.dashboard' => 'admin.nav.dashboard',
@@ -10,6 +11,7 @@
         'admin.memorials.*' => 'admin.nav.memorials',
         'admin.messages' => 'admin.nav.messages',
         'admin.death-reports' => 'admin.nav.death_reports',
+        'admin.contributions' => 'admin.nav.contributions',
         'admin.costs.*' => 'admin.nav.costs',
         'admin.otp' => 'admin.nav.otp',
         'admin.sms-log' => 'admin.nav.sms_log',

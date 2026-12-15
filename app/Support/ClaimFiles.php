@@ -6,8 +6,8 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Where papers sent with a death claim are kept: the private R2 backup bucket, under
- * `claims/`, never the public media bucket. Off the live site without R2, the server's
+ * Where papers sent with a death claim (and receipts sent with a gift, under `receipts/`) are
+ * kept: the private R2 backup bucket, under `claims/`, never the public media bucket. Off the live site without R2, the server's
  * private disk stands in. Each file row remembers which.
  */
 class ClaimFiles

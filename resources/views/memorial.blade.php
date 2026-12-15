@@ -195,7 +195,7 @@
                     </p>
                 @endif
                 <p class="text-meta leading-[1.7]">{{ __('memorial.contribute_text') }}</p>
-                <a href="{{ route('contribute') }}"
+                <a href="{{ route('contribute', $memorial->visibility === \App\Enums\Visibility::Link ? ['m' => $memorial, 'key' => $memorial->link_token] : ['m' => $memorial]) }}"
                     class="inline-flex min-h-12 items-center justify-center self-start rounded-[14px] border border-sage bg-bg px-6 text-ui font-medium text-sage hover:bg-surface-raised">{{ __('memorial.contribute') }}</a>
             </aside>
         </div>

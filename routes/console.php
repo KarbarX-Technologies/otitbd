@@ -24,6 +24,7 @@ Schedule::command('otitbd:forget-sms-phones')->daily();
 
 // Papers sent with a death claim are deleted 30 days after the decision.
 Schedule::command('otitbd:prune-claim-files')->daily();
+Schedule::command('otitbd:prune-receipts')->daily();
 
 // Repeating bills (server, domain...) are added to the public cost ledger on their due date.
 Schedule::command('otitbd:add-recurring-costs')->daily();

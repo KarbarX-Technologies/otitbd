@@ -41,7 +41,8 @@ Route::view('/about', 'about')->name('about');
 Route::get('/ledger', LedgerController::class)->name('ledger');
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::view('/contact', 'coming-soon')->name('contact');
-Route::view('/contribute', 'coming-soon')->name('contribute');
+// Report a gift sent by bKash or bank; an admin checks it before it reaches the ledger.
+Route::view('/contribute', 'contribute')->name('contribute');
 
 // Sign in with a code sent by SMS; a new number becomes a new account.
 Route::middleware('guest')->controller(OtpLoginController::class)->group(function () {
@@ -110,6 +111,8 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
     Route::view('/messages', 'admin.messages')->name('messages');
     Route::view('/death-reports', 'admin.death-reports')->name('death-reports');
+    Route::view('/contributions', 'admin.contributions')->name('contributions');
+    Route::get('/contributions/{contribution}/receipt', Admin\ContributionReceiptController::class)->name('contributions.receipt');
     Route::get('/death-reports/files/{file}', Admin\DeathReportFileController::class)->name('death-reports.file');
     Route::view('/integrations', 'admin.integrations')->name('integrations');
     Route::view('/backups', 'admin.backups')->name('backups');

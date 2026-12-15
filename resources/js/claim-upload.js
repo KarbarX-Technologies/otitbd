@@ -1,11 +1,12 @@
 /*
- * A death claim's papers and photos: picked here, kept in the page until the claim is sent,
- * then each sent straight to private storage with an address the server signs, one at a time.
- * Papers are not shrunk: they must stay readable.
+ * A death claim's papers and photos, or a gift's receipt: picked here, kept in the page until
+ * the form is sent (by the component's `submit` method), then each sent straight to private
+ * storage with an address the server signs, one at a time. Papers are not shrunk: they must
+ * stay readable.
  */
 import { put } from './media-upload.js';
 
-export default (text, maxFiles, maxBytes, types) => ({
+export default (text, maxFiles, maxBytes, types, submit = 'submitClaim') => ({
     text,
     files: [],
     problem: '',
@@ -40,7 +41,7 @@ export default (text, maxFiles, maxBytes, types) => ({
             return;
         }
         this.sending = true;
-        const claim = await this.$wire.submitClaim();
+        const claim = await this.$wire[submit]();
         if (!claim) {
             this.sending = false;
             return;

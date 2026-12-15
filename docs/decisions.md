@@ -245,6 +245,24 @@ the owner answers it; then move it to Decided with the date.
     the same CORS rule as the media bucket (`PUT` from the site with the
     `Content-Type` header). The claim form never says whether a page exists.
 
+## Decided (2026-12-15, gifts without a gateway)
+
+- No payment gateway yet. Gifts are sent by bKash or bank transfer and
+  reported on `/contribute` (no sign-in): amount, transaction id or bank
+  reference, the bKash number sent from, an optional name, an optional
+  receipt. An admin checks the statement and approves or declines; only
+  approved gifts reach the public ledger.
+- The ledger never shows the sender's number, the transaction id or the
+  receipt. The giver's name only when they tick "show my name"; a page's
+  name only when the page is publicly listed.
+- Receipts go to the private backup bucket (`receipts/`) like claim papers
+  and are deleted 30 days after the decision.
+- "Funded until" moves only when the admin types the new year while
+  approving a page's gift; no formula.
+- The bKash number, its type (personal, agent, merchant) and the bank
+  details are set on the admin panel.
+- Recurring giving waits for a gateway; a giver simply sends again.
+
 ## OPEN (owner to answer)
 
 2. **Famous people.** Partly decided (see বরেণ্য above). Still open:
