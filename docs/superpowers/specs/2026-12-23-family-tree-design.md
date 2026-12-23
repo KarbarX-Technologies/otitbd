@@ -15,16 +15,15 @@ person without consent.
 
 ## Scope
 
-The whole feature has five pieces. This spec covers the first two.
+Built after `2026-12-23-family-members-design.md`, which lets relatives join a
+page. "The family" of a page below means its owner and its active members.
 
-1. **Core:** people, links, privacy rules, adding relatives by hand
-2. **Tree view:** close family (phone first), whole tree, Bangla relation names
-3. Later: asking to link with a page another family looks after
-4. Later: family members who can see and edit, beyond the owner
-5. Later: merging two entries for one person
+This spec covers people, links, privacy rules, adding relatives, the tree view
+and the relation names. Two later specs build on it:
 
-Until piece 4, "the family" means the one person who looks after the page,
-as it does everywhere else on the site today.
+- **Finding and merging repeats:** suggesting a page that may already exist,
+  linking with a page another family looks after, merging two entries
+- **"Are we related?"** between a visitor and a page, or two people who agree
 
 Not in this spec: photos for people without a page, adoption or step
 relations, divorce, GEDCOM import, printing the tree, any SMS or email.
@@ -45,7 +44,7 @@ Proposed here, for the owner to confirm with this spec:
   public until the family turns on "show to everyone" for that person.
 - **B.** Two sets of relation words, chosen by the family by example, never
   by naming a religion (see Relation names).
-- **C.** An account can hold at most 500 people.
+- **C.** A page can hold at most 500 people.
 
 ## Data
 
@@ -57,20 +56,25 @@ Two relation types only, `parent_of` and `spouse_of`. Everything else
 | Column | Notes |
 |---|---|
 | `id`, `slug` | `slug` is a random ULID used in addresses |
-| `owner_id` | Account that looks after the entry. Null when nobody does |
+| `home_memorial_id` | The page this person was added from. Its family looks after the entry |
+| `added_by` | The account that added them; null once that account is gone |
 | `memorial_id` | Null or one memorial; unique |
-| `user_id` | Null or the account this person *is* ("this is me"); unique |
+| `user_id` | Null or the account this person *is*; unique. Set only by that person, by "এটি আমি" or by accepting an invitation |
 | `name_bn`, `name_en` | `name_bn` required; `name_en` optional |
 | `gender` | `male`, `female` or null (not known) |
 | `is_living` | Required; no default, so it is never guessed |
 | `birth_year`, `birth_about`, `death_year`, `death_about` | Year only, with an "about" mark |
 | `show_publicly` | Default false. Has no effect on a living person |
 
-- When a person has a memorial, the name, dates, living state and portrait
-  come from the memorial. The person's own columns are not shown.
-- When a memorial is deleted, its name, years and living state are copied to
-  the person first, so the tree keeps no hole.
-- `memorials` does not change.
+- When a person has a memorial the viewer may open, the name, dates, living
+  state and portrait come from the memorial. A viewer from the home page's
+  family who may not open it sees the entry's own name and years, without a
+  link.
+- When a memorial is deleted, the people added from it are deleted too, unless
+  they have a page of their own, which then becomes their home page. A family
+  asking us to remove a page means the names on it as well. The confirmation says how many.
+- `memorials` does not change. `memorial_invites` gets a `person_id`, so an
+  invitation can say "you are this person".
 
 ### `family_links`
 
@@ -82,20 +86,21 @@ Two relation types only, `parent_of` and `spouse_of`. Everything else
 
 Unique on type and both people. Deleting a person deletes their links.
 
-In this spec a link can be made only between two people with the same owner, so
-it is approved when it is made. If one of them later gets another owner, the
-link stays; either owner may remove it. Piece 3 adds asking.
+In this spec a link joins two people with the same home page, or two pages with
+the same owner, so it is approved when it is made. If one of the pages later
+gets another owner, the link stays; either owner may remove it. Asking another
+page's owner comes with the next spec.
 
 ### `person_merge_requests`
 
 `person_id`, `duplicate_id`, `requested_by`, `status`, `decided_by`,
 `decided_at`. The table is made now because the schema must hold it from day
-one (`CLAUDE.md`). Nothing uses it until piece 5.
+one (`CLAUDE.md`). Nothing uses it until the next spec.
 
 ### Rules for links
 
 Checked in one action, `LinkPeople`, inside a transaction that locks the
-owner's account row, so two taps at once cannot break a rule:
+home page's row, so two taps at once cannot break a rule:
 
 - nobody is linked to themselves
 - a person has at most two parents
@@ -111,9 +116,16 @@ Enforced in `PersonPolicy` and in query scopes, not only in the views.
 
 | Who | Sees | Can do |
 |---|---|---|
-| The entry's owner | Everyone they look after | Add, edit, link, remove |
-| Anyone who may open the memorial page | The public view below | Nothing |
-| Admin, not the owner | The same as any visitor | Nothing |
+| Owner of the home page | Everyone added from it | Add, edit, link, remove anyone |
+| Member of the home page | Everyone added from it | Add relatives; edit and remove those they added |
+| The person themselves | Their own entry | Correct their name; take themselves out |
+| Anyone else who may open the page | The public view below | Nothing |
+| Admin, not in the family | The same as any visitor | Nothing |
+
+A living person is therefore seen only by the family of the page they were
+added from. Someone who belongs to two pages, say their father's side and
+their mother's side, sees both joined together; their cousins on each side see
+only their own.
 
 ### The public view
 
@@ -136,22 +148,20 @@ Rules that stop a leak:
 - The living, hidden people and their number never appear in the HTML,
   Livewire state, page titles, sitemaps or logs.
 - Name-only people are not in search, "আজ স্মরণে" or the sitemap.
-- A person's own page address (`/my/family/...`) answers 404 to everyone but
-  the owner.
+- A person's own page address (`/my/family/...`) answers 404 to everyone
+  outside the home page's family.
 - The public view is `noindex` in this spec.
 
 ### When things change hands
 
-- **Page gets a new owner** (an admin gives it to a relative, or an heir's
-  death report is approved): the person entry follows the page. Links stay.
-  Each owner sees the people they look after; the other side follows the
-  public rules until piece 4.
-- **Account deleted:** people without a page are deleted with it, because
-  they may be living and nobody is left to answer for them. People with a
-  page stay, with no owner, like the page. `DeleteUser` does this.
+- **Page gets a new owner:** the people added from it stay with the page. The
+  new owner looks after them. Nothing else changes.
+- **Account deleted:** the people they added stay with the page, whose family
+  looks after them. Their own entry stays as a name, no longer tied to an
+  account.
 - **Page without an owner** (বরেণ্য, or one an admin is preparing): no tree
   can be started from it.
-- **A living relative dies:** the owner marks the entry as passed away. A
+- **A living relative dies:** the family marks the entry as passed away. A
   living person's own page still goes only through the death report.
 
 ## Relation names
@@ -160,8 +170,8 @@ Rules that stop a leak:
 and returns a key such as `father.brother`. The words are in
 `lang/bn/kinship.php` and `lang/en/kinship.php`.
 
-- The owner sees names from their own side, if they marked an entry as
-  "this is me". Otherwise, and for every visitor, names are from the side of
+- A family member sees names from their own side, once an entry is marked as
+  them. Otherwise, and for every visitor, names are from the side of
   the person in the middle.
 - Bangla words cover parents, grandparents, great-grandparents, children,
   grandchildren, siblings, spouses, uncles and aunts on both sides, nieces,
@@ -171,8 +181,8 @@ and returns a key such as `father.brother`. The words are in
 - When gender is not known, a neutral word is used: সন্তান, ভাই বা বোন,
   স্বামী বা স্ত্রী, বাবা বা মা.
 
-Two word sets, asked once, by example, when the first relative is added, and
-changeable later on the tree page. Kept on the account (`users.kin_words`):
+Two word sets, asked once, by example, the first time someone opens the tree,
+and changeable later on the tree page. Kept on the account (`users.kin_words`):
 
 - দাদা, নানা, চাচা, ফুফু, খালা
 - ঠাকুরদা, দাদু, কাকা, পিসি, মাসি
@@ -215,12 +225,15 @@ available as a nested list.
    known, the form asks for a parent first.
 4. **Person without a page.** Make a memorial page (passed away only, opens
    the existing form with name and years filled in), add a relative, correct
-   the name or years, connect a page the owner already has, "এটি আমি", "show
-   to everyone" (passed away only), remove.
+   the name or years, connect a page they already own, "এটি আমি", remove. "Show
+   to everyone" is the owner's (passed away only). For a living person, "WhatsApp-এ
+   ডাকুন" sends an invitation to join as that person.
 5. **First time.** The person alone, with dashed places for father, mother,
-   spouse and child.
+   spouse and child. A member who has just joined from an invitation gets one
+   gentle question about the side only they know: "আপনার নানাবাড়ির কথা যোগ
+   করবেন?" It is asked once.
 
-The memorial page gets a "পরিবার" section with a link to the tree. The owner
+The memorial page gets a "পরিবার" section with a link to the tree. The family
 always sees it; a visitor only when at least one relative is visible.
 
 Removing a person asks first and says what is lost: "তাঁর সাথে ৩ জনের সম্পর্ক
@@ -265,7 +278,7 @@ no new dependency.
 | Already two parents | বাবা ও মা দুজনেই গাছে আছেন। |
 | Parent younger than child | বাবা বা মায়ের জন্মের বছর সন্তানের পরে হতে পারে না। |
 | Would be their own ancestor | এভাবে যোগ করলে সম্পর্ক মেলে না। আবার দেখে নিন। |
-| 500 people reached | একটি হিসাবে ৫০০ জন পর্যন্ত রাখা যায়। |
+| 500 people reached | একটি পাতায় ৫০০ জন পর্যন্ত রাখা যায়। |
 
 What was typed stays in the form after an error.
 
@@ -279,8 +292,12 @@ owner says so.
 ## Privacy page
 
 `lang/*/privacy.php` gets a line before the switch goes on: what we keep about
-relatives, that the living are seen only by the person who added them, and
-that a person can ask us to remove their name.
+relatives, that the living are seen only by the family of the page they were
+added from, and that a person can take their own name out or ask us to.
+
+The tree page says once, in small text, that it is a family's memory and not
+a legal document: "এটি পরিবারের স্মৃতি থেকে লেখা, কোনো আইনি দলিল নয়।" Trees can be
+pulled into inheritance disputes, and ours is not checked by anyone.
 
 ## Tests
 
@@ -290,11 +307,12 @@ Pest feature tests on PostgreSQL, written first.
   relative's family-only page and a link-only page never appear in the
   public response, in either view, in HTML or Livewire state; no connection
   is shown through a hidden person; a relative vanishes from the public view
-  when their page stops being public or the বরেণ্য switch goes off; other
-  accounts and admins cannot open, edit or remove an entry.
+  when their page stops being public or the বরেণ্য switch goes off; people
+  outside the family, and admins, cannot open, edit or remove an entry; a
+  member of two pages does not carry one side's living people to the other.
 - **Links:** each rule above, two spouses, two requests at once.
 - **Hand-over:** new page owner, deleted account, deleted memorial, approved
-  death report.
+  death report, a member who leaves.
 - **Relation names:** every listed relation in both word sets, unknown
   gender, a distant relative.
 - **Layout:** no overlap, cousin marriage, two spouses, a single person, 500

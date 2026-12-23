@@ -302,10 +302,14 @@ the owner answers it; then move it to Decided with the date.
   not pages; this replaces "links between pages" above.
 - The look is approved: `design/family-tree/`. Every page of the feature uses
   the scene.
-- Built in five pieces: core, tree view, linking with another family's page,
-  family members, merging. The first two are in
-  `docs/superpowers/specs/2026-12-23-family-tree-design.md`, which waits for
-  the owner's review.
+- One person has one page, and the family shares it. A relative who has joined
+  adds photos, stories and relatives straight away; the page's owner approves
+  what the public sees and can remove anything.
+- An owner can hand their page to someone else by themselves; an admin can
+  also move it.
+- Order: (1) family members, shared photos and handing over a page, (2) the
+  tree, (3) finding and merging repeats, (4) "are we related?". Specs for the
+  first two are in `docs/superpowers/specs/` and wait for the owner's review.
 
 ## OPEN (owner to answer)
 
