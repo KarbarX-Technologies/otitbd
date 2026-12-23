@@ -129,3 +129,13 @@ it('writes a member\'s email safely into the admin\'s button', function () {
     get(route('admin.memorials.edit', $page))->assertSee('o\u0027neil@example.com', false)
         ->assertDontSee('o&#039;neil@example.com', false);
 });
+
+it('moves the page of an owner with a very long name', function () {
+    $page = familyPage();
+    $old = $page->owner;
+    $old?->update(['name' => str_repeat('ক', 100)]);
+
+    app(TransferMemorial::class)->handle($page, User::factory()->create(), TransferKind::Owner, $old);
+
+    expect($page->members()->sole()->name)->toBe(str_repeat('ক', 80));
+});

@@ -10,6 +10,7 @@ use App\Models\MemorialTransfer;
 use App\Models\User;
 use App\Notifications\PageMoved;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Give a page to another person, or to nobody. The only place an existing page's owner
@@ -37,7 +38,8 @@ class TransferMemorial
             }
             if ($from !== null && $from->id !== $page->subject_user_id) {
                 $page->members()->updateOrCreate(['user_id' => $from->id], [
-                    'name' => $from->name,
+                    // An account's name may be longer than a member's.
+                    'name' => $from->name === null ? null : Str::substr($from->name, 0, 80),
                     'status' => MemberStatus::Active,
                     'decided_by' => $by?->id,
                     'decided_at' => now(),
