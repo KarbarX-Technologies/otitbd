@@ -16,7 +16,7 @@
     $paragraphs = preg_split('/\R\s*\R/u', trim((string) $memorial->story), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $shareText = __('memorial.share_text', ['name' => $memorial->name]).' '.$pageUrl;
 @endphp
-<x-layouts.app :title="$memorial->name" :noindex="$memorial->visibility !== Visibility::Public">
+<x-layouts.app :title="$memorial->name" :noindex="$memorial->visibility !== Visibility::Public" mood="calm">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
         <div class="flex w-full max-w-280 min-w-0 flex-col gap-10 md:grid md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-x-18 md:gap-y-6">
             {{-- Portrait, name, years, place, sharing --}}
@@ -30,10 +30,9 @@
                 @endcan
                 @php($portrait = $media->first(fn ($item) => $item->kind === \App\Enums\MediaKind::Photo))
                 <figure class="flex flex-col gap-1.5 self-center md:self-stretch">
-                    <x-portrait :src="$portrait?->url()" :alt="$memorial->name" eager
-                        class="w-72.5 rounded-[20px] shadow-raised md:w-full md:rounded-panel" />
+                    <x-scene.frame :person="['photo' => $portrait?->url(), 'name' => $memorial->name]" eager class="mb-9! self-center" />
                     @if ($portrait?->credit)
-                        <figcaption class="max-w-72.5 text-[13px] leading-normal text-muted md:max-w-none">
+                        <figcaption class="max-w-72.5 self-center text-center text-[13px] leading-normal text-muted">
                             {{ __('media.credit') }}
                             @if ($portrait->credit_url)
                                 <a href="{{ $portrait->credit_url }}" target="_blank" rel="noopener noreferrer nofollow" class="underline underline-offset-3">{{ $portrait->credit }}</a>
@@ -87,7 +86,7 @@
             </div>
 
             {{-- Story, photos and videos, বরেণ্য circle and sources, then visitors' messages --}}
-            <div class="flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
+            <div class="glass sheet flex min-w-0 flex-col gap-14 md:col-start-2 md:row-span-2 md:row-start-1">
                     @if ($paragraphs !== [])
                         <section aria-labelledby="story-heading" class="flex flex-col gap-3.5">
                             <h2 id="story-heading" class="text-2xl md:text-3xl">{{ __('memorial.story') }}</h2>
@@ -111,7 +110,7 @@
                                             @if ($item->kind === \App\Enums\MediaKind::Video)
                                                 <video controls playsinline preload="none" poster="{{ $item->thumbUrl() }}" src="{{ $item->url() }}"
                                                     width="{{ $item->width }}" height="{{ $item->height }}" aria-label="@digits($alt)"
-                                                    class="max-h-[80vh] w-full rounded-card bg-ink object-contain"></video>
+                                                    class="max-h-[80vh] w-full rounded-card bg-black object-contain"></video>
                                             @else
                                                 <a href="{{ $item->url() }}" class="block aspect-square overflow-hidden rounded-card bg-sage-tint">
                                                     <img src="{{ $item->thumbUrl() }}" alt="@digits($alt)" loading="lazy" decoding="async"

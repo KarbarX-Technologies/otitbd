@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Memorial;
 use App\Models\User;
 use App\Support\NotableSection;
 use App\Support\Scene;
@@ -155,6 +156,13 @@ it('gives each kind of page its own amount of scene', function (string $route, s
     'contribute' => ['contribute', 'quiet'],
     'contact' => ['contact', 'quiet'],
 ]);
+
+it('gives a memorial the calmest scene and its printed card none', function () {
+    $memorial = Memorial::factory()->create(['visibility' => 'public']);
+
+    get(route('memorials.show', $memorial))->assertOk()->assertSee('data-mood="calm"', false);
+    get(route('memorials.card', $memorial))->assertOk()->assertDontSee('data-mood=', false);
+});
 
 it('leaves the admin panel without a scene', function () {
     actingAs(User::factory()->create(['is_admin' => true]))->get(route('admin.dashboard'))->assertOk()

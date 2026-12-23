@@ -46,7 +46,7 @@ describe('the portrait', function () {
         Media::factory()->create(['memorial_id' => $memorial->id, 'kind' => MediaKind::Video]);
 
         expect($memorial->portrait)->toBeNull();
-        get(route('memorials.show', $memorial))->assertOk()->assertSee('viewBox="0 0 80 100"', false);
+        get(route('memorials.show', $memorial))->assertOk()->assertSee('<svg viewBox="0 0 120 150" aria-hidden="true" class="arch-photo', false);
     });
 
     it('never puts a family-only page\'s photo on a public page', function () {
