@@ -3786,6 +3786,38 @@ it('shows the owner\'s own story to everyone at once', function () {
     expect(MemorialStory::sole()->audience)->toBe(Audience::Everyone);
 });
 
+it('takes an owner with a very long name', function () {
+    $page = familyPage();
+    $page->owner?->update(['name' => str_repeat('ক', 100)]);
+    actingAs($page->owner);
+
+    Livewire::test(StoryEditor::class, ['memorial' => $page])->set('body', STORY)->call('save')->assertHasNoErrors();
+    expect(MemorialStory::sole()->author_name)->toBe(str_repeat('ক', 100));
+});
+
+it('lets the writer take back their name and their story', function () {
+    $page = familyPage(['visibility' => 'public']);
+    $member = memberOf($page);
+    $other = MemorialStory::factory()->for($page)->create(['audience' => Audience::Everyone]);
+    MemorialStory::factory()->for($page)->create(['user_id' => $member->id, 'audience' => Audience::Everyone, 'show_name' => true]);
+    actingAs($member);
+
+    $editor = Livewire::test(StoryEditor::class, ['memorial' => $page])->assertSet('showName', true)->set('showName', false)->call('save');
+    expect($page->stories()->where('user_id', $member->id)->sole()->only(['show_name', 'audience']))->toBe(['show_name' => false, 'audience' => Audience::Waiting]);
+    $editor->call('remove')->assertSet('body', '');
+    expect(MemorialStory::sole()->id)->toBe($other->id);
+});
+
+it('stops saving once someone is no longer in the family', function () {
+    $page = familyPage();
+    actingAs(memberOf($page));
+    $open = Livewire::test(StoryEditor::class, ['memorial' => $page])->set('body', STORY);
+    $page->members()->delete();
+
+    $open->call('save')->assertForbidden();
+    expect(MemorialStory::query()->count())->toBe(0);
+});
+
 it('names the writer to the public only if they ticked it', function () {
     $page = familyPage(['visibility' => 'public']);
     $story = MemorialStory::factory()->for($page)->create(['audience' => Audience::Everyone, 'show_name' => false]);
@@ -3862,7 +3894,7 @@ Expected: FAIL, `Class "App\Livewire\StoryEditor" not found`
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->text('body');
             // Copied, so the story is still signed after its writer leaves the family.
-            $table->string('author_name', 80)->nullable();
+            $table->string('author_name')->nullable();
             $table->string('author_relation', 40)->nullable();
             $table->boolean('show_name')->default(false);
             $table->string('audience', 10)->default('waiting');

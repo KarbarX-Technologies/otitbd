@@ -36,6 +36,7 @@ class MemorialController extends Controller
             'memorial' => $memorial,
             'media' => $media,
             'portrait' => $media->first(fn (Media $item): bool => $item->kind === MediaKind::Photo && $item->audience === Audience::Everyone),
+            'stories' => $memorial->stories()->visibleTo($request->user(), $memorial)->get(),
             'names' => $isFamily ? $memorial->familyNames() : [],
             'messages' => $memorial->messages()->approved()->get(),
             'circle' => $memorial->notable_field ? $memorial->notableCircle() : ['groups' => [], 'links' => []],

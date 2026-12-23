@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\TransferKind;
 use App\Enums\TransferStatus;
+use App\Models\MemorialStory;
 use App\Models\MemorialTransfer;
 use App\Models\OtpCode;
 use App\Models\User;
@@ -35,6 +36,8 @@ class DeleteUser
                 ->delete();
 
             // memorials.owner_id is set to null by its foreign key.
+            // Their memories stay on the page, signed by nobody.
+            MemorialStory::query()->where('user_id', $user->id)->update(['author_name' => null, 'author_relation' => null]);
             $user->delete();
         });
     }

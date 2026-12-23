@@ -104,6 +104,23 @@
                         </section>
                     @endif
 
+                    @if ($stories->isNotEmpty())
+                        <section aria-labelledby="stories-heading" class="flex flex-col gap-5">
+                            <h2 id="stories-heading" class="text-2xl md:text-3xl">{{ __('family.stories_heading') }}</h2>
+                            @foreach ($stories as $story)
+                                <figure class="flex max-w-[70ch] flex-col gap-2">
+                                    <blockquote class="text-md leading-[1.85] break-words">{!! nl2br(e($story->body), false) !!}</blockquote>
+                                    <figcaption class="flex flex-wrap items-center gap-x-2 text-meta font-medium text-sage">
+                                        {{ $story->signature($isFamily) }}
+                                        @if ($isFamily && $story->audience !== \App\Enums\Audience::Everyone)
+                                            <span class="rounded-full bg-sage-tint px-2.5 py-0.5 text-label font-normal text-ink">{{ __('family.family_only') }}</span>
+                                        @endif
+                                    </figcaption>
+                                </figure>
+                            @endforeach
+                        </section>
+                    @endif
+
                     @if ($media->isNotEmpty())
                         {{-- Small WebP copies, loaded as they scroll into view; a video loads only when tapped. --}}
                         <section aria-labelledby="media-heading" class="flex flex-col gap-3.5">

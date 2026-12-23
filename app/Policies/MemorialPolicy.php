@@ -63,6 +63,12 @@ class MemorialPolicy
         return $this->manageMedia($user, $memorial) || ($memorial->takesMembers() && $memorial->hasActiveMember($user));
     }
 
+    /** Write one's own memory: the owner and members, on a page that has an owner. */
+    public function tellStory(User $user, Memorial $memorial): bool
+    {
+        return $memorial->takesMembers() && $memorial->isFamily($user);
+    }
+
     /** Approve or delete visitors' messages: the family decides what is shown on their page. */
     public function moderate(User $user, Memorial $memorial): bool
     {

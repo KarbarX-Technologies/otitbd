@@ -344,6 +344,16 @@ class Memorial extends Model
     }
 
     /**
+     * The family's own memories, oldest first; show only visibleTo() ones.
+     *
+     * @return HasMany<MemorialStory, $this>
+     */
+    public function stories(): HasMany
+    {
+        return $this->hasMany(MemorialStory::class)->orderBy('id');
+    }
+
+    /**
      * Visitors' messages, newest first; only approved() ones may be shown.
      *
      * @return HasMany<MemorialMessage, $this>

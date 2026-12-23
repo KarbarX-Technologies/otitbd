@@ -10,6 +10,7 @@
             @endcannot
             <div class="glass sheet flex flex-col gap-6">
                 <livewire:media-manager :memorial="$memorial" />
+                <livewire:story-editor :memorial="$memorial" />
             </div>
             <a href="{{ route('memorials.show', $memorial) }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ __('family.back') }}</a>
         </div>

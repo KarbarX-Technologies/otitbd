@@ -49,6 +49,7 @@ class LeaveFamily
         if ($gone && $takeAway) {
             // One by one, so each file goes with its row.
             $memorial->media()->where('uploaded_by', $member->user_id)->get()->each(fn (Media $media) => $media->delete());
+            $memorial->stories()->where('user_id', $member->user_id)->delete();
         }
     }
 }
