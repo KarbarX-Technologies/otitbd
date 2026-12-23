@@ -2,6 +2,9 @@
 
 namespace App\Actions;
 
+use App\Enums\TransferKind;
+use App\Enums\TransferStatus;
+use App\Models\MemorialTransfer;
 use App\Models\OtpCode;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +26,13 @@ class DeleteUser
             if ($user->phone !== null) {
                 OtpCode::query()->where('phone', $user->phone)->delete();
             }
+
+            // Their own offers and requests, and offers made to them, go too. A member's request to an
+            // admin stays when the owner leaves; past changes of owner stay, without the name.
+            MemorialTransfer::query()->where('status', TransferStatus::Pending)
+                ->where(fn ($query) => $query->where('to_user_id', $user->id)
+                    ->orWhere(fn ($offer) => $offer->where('kind', TransferKind::Owner)->where('from_user_id', $user->id)))
+                ->delete();
 
             // memorials.owner_id is set to null by its foreign key.
             $user->delete();

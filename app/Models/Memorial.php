@@ -269,6 +269,16 @@ class Memorial extends Model
             && $this->members()->active()->where('user_id', $user->id)->exists();
     }
 
+    /**
+     * Offers, requests and past changes of owner, newest first.
+     *
+     * @return HasMany<MemorialTransfer, $this>
+     */
+    public function transfers(): HasMany
+    {
+        return $this->hasMany(MemorialTransfer::class)->latest('id');
+    }
+
     /** The page's family: its owner and the relatives who joined. */
     public function isFamily(?User $user): bool
     {

@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\DeathReportStatus;
+use App\Enums\TransferKind;
 use App\Enums\Visibility;
 use App\Models\DeathReport;
 use App\Models\Memorial;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ApproveDeathReport
 {
+    public function __construct(private TransferMemorial $transfer) {}
+
     public function handle(DeathReport $report, User $admin, ?Memorial $memorial = null): bool
     {
         return DB::transaction(function () use ($report, $admin, $memorial): bool {
@@ -53,9 +56,11 @@ class ApproveDeathReport
                 'death_date' => $report->death_date,
                 'death_precision' => $report->death_precision,
                 'visibility' => Visibility::Family,
-                'owner_id' => $report->reporter_id ?? $memorial->owner_id,
             ])->save();
             $memorial->heirs()->delete();
+            if ($report->reporter !== null) {
+                $this->transfer->handle($memorial, $report->reporter, TransferKind::Death, $admin);
+            }
 
             $report->update([
                 'memorial_id' => $memorial->id,

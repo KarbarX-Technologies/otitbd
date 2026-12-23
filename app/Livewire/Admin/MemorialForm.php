@@ -2,13 +2,17 @@
 
 namespace App\Livewire\Admin;
 
+use App\Actions\TransferMemorial;
 use App\Enums\NotableField;
+use App\Enums\TransferKind;
 use App\Enums\Visibility;
 use App\Livewire\Concerns\MemorialFields;
 use App\Models\Memorial;
 use App\Models\User;
 use App\Support\Numerals;
 use App\Support\Phone;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -37,6 +41,9 @@ class MemorialForm extends Component
 
     /** The owner's mobile number, or the confirmed email of someone who has an account. */
     public string $ownerPhone = '';
+
+    /** Why the page moves, asked only when it already has an owner. */
+    public string $transferReason = '';
 
     public string $notableField = '';
 
@@ -70,6 +77,7 @@ class MemorialForm extends Component
         $fields = $this->validatedFields($this->isLiving, [
             'fundedUntil' => ['nullable', 'integer', 'between:2000,2200'],
             'ownerPhone' => ['nullable', 'string', 'max:255'],
+            'transferReason' => ['nullable', 'string', 'max:1000'],
             'notableField' => ['nullable', Rule::enum(NotableField::class)],
             'sourcesText' => ['nullable', 'string', 'max:5000'],
         ], [
@@ -90,15 +98,24 @@ class MemorialForm extends Component
 
         $memorial = $this->memorialId !== null ? Memorial::query()->findOrFail($this->memorialId) : new Memorial;
 
-        $memorial->fill([
-            ...$fields,
-            'is_living' => $this->isLiving,
-            'living_consent_at' => $this->isLiving && $this->livingConsent ? ($memorial->living_consent_at ?? now()) : null,
-            'funded_until' => $this->fundedUntil !== '' ? (int) $this->fundedUntil : null,
-            'owner_id' => $this->ownerId(),
-            'notable_field' => $this->notableField !== '' ? $this->notableField : null,
-            'sources' => $sources !== [] ? $sources : null,
-        ])->save();
+        // Together, so a missing reason leaves no half-saved page and no new account.
+        DB::transaction(function () use ($memorial, $fields, $sources): void {
+            $owner = $this->owner();
+            if ($memorial->owner_id !== null && $memorial->owner_id !== $owner?->id && blank($this->transferReason)) {
+                throw ValidationException::withMessages(['transferReason' => __('admin.memorial.transfer_reason_required')]);
+            }
+
+            $memorial->fill([
+                ...$fields,
+                'is_living' => $this->isLiving,
+                'living_consent_at' => $this->isLiving && $this->livingConsent ? ($memorial->living_consent_at ?? now()) : null,
+                'funded_until' => $this->fundedUntil !== '' ? (int) $this->fundedUntil : null,
+                'notable_field' => $this->notableField !== '' ? $this->notableField : null,
+                'sources' => $sources !== [] ? $sources : null,
+            ])->save();
+
+            app(TransferMemorial::class)->handle($memorial, $owner, TransferKind::Admin, Auth::user(), filled($this->transferReason) ? trim($this->transferReason) : null);
+        });
 
         session()->flash('status', __('admin.memorial.saved', ['name' => $memorial->name_bn]));
 
@@ -114,7 +131,14 @@ class MemorialForm extends Component
 
     public function render(): View
     {
-        return view('livewire.admin.memorial-form', $this->areaOptions());
+        $memorial = $this->memorialId !== null ? Memorial::query()->find($this->memorialId) : null;
+
+        return view('livewire.admin.memorial-form', $this->areaOptions() + [
+            'hasOwner' => $memorial?->owner_id !== null,
+            // Shown only once the owner is gone: who could look after the page next.
+            'nextOwners' => $memorial !== null && $memorial->owner_id === null
+                ? $memorial->members()->active()->with('user')->get() : collect(),
+        ]);
     }
 
     /**
@@ -140,7 +164,7 @@ class MemorialForm extends Component
      * The owner by phone (a number that has never signed in gets an account to sign in to later),
      * or by an email its account has confirmed; an unconfirmed address could be anyone's.
      */
-    private function ownerId(): ?int
+    private function owner(): ?User
     {
         if (blank($this->ownerPhone)) {
             return null;
@@ -152,7 +176,7 @@ class MemorialForm extends Component
                 throw ValidationException::withMessages(['ownerPhone' => __('admin.memorial.owner_email_unknown')]);
             }
 
-            return $owner->id;
+            return $owner;
         }
 
         $phone = Phone::toE164($this->ownerPhone);
@@ -160,6 +184,6 @@ class MemorialForm extends Component
             throw ValidationException::withMessages(['ownerPhone' => __('auth.phone_invalid')]);
         }
 
-        return User::query()->firstOrCreate(['phone' => $phone])->id;
+        return User::query()->firstOrCreate(['phone' => $phone]);
     }
 }

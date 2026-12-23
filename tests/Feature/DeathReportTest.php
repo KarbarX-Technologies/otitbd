@@ -227,3 +227,13 @@ describe('the admin', function () {
         expect($report->fresh()?->status)->toBe(DeathReportStatus::Pending);
     });
 });
+
+it('never makes the person who died a member of their own page', function () {
+    $page = ownPageNaming('+8801812345678');
+    $report = DeathReport::factory()->create(['memorial_id' => $page->id, 'reporter_id' => heir()->id]);
+
+    app(ApproveDeathReport::class)->handle($report, admin_user());
+
+    expect($page->fresh()?->owner_id)->toBe($report->reporter_id)
+        ->and($page->members()->count())->toBe(0);
+});

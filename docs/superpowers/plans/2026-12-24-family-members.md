@@ -1334,9 +1334,11 @@ with `use App\Enums\TransferKind;`.
 `DeleteUser`: before `$user->delete();`
 
 ```php
-            // Requests that waited on this person go with them; past changes of owner stay, without the name.
+            // Their own offers and requests, and offers made to them, go too. A member's request to an
+            // admin stays when the owner leaves; past changes of owner stay, without the name.
             MemorialTransfer::query()->where('status', TransferStatus::Pending)
-                ->where(fn ($query) => $query->where('from_user_id', $user->id)->orWhere('to_user_id', $user->id))
+                ->where(fn ($query) => $query->where('to_user_id', $user->id)
+                    ->orWhere(fn ($offer) => $offer->where('kind', TransferKind::Owner)->where('from_user_id', $user->id)))
                 ->delete();
 ```
 
@@ -1398,7 +1400,7 @@ In `resources/views/livewire/admin/memorial-form.blade.php`, after the `@error('
                 <ul class="flex flex-wrap gap-2">
                     @foreach ($nextOwners as $member)
                         @php($contact = $member->user->phone !== null ? \App\Support\Phone::local($member->user->phone) : $member->user->email)
-                        <li><button type="button" wire:click="$set('ownerPhone', '{{ $contact }}')" class="inline-flex min-h-11 cursor-pointer items-center rounded-button border border-sage-mid px-4 text-ui text-sage hover:bg-sage-tint">{{ $member->label() }}@if ($member->relation) · {{ $member->relation }}@endif</button></li>
+                        <li><button type="button" wire:click="$set('ownerPhone', {{ Js::from($contact) }})" class="inline-flex min-h-11 cursor-pointer items-center rounded-button border border-sage-mid px-4 text-ui text-sage hover:bg-sage-tint">{{ $member->label() }}@if ($member->relation) · {{ $member->relation }}@endif</button></li>
                     @endforeach
                 </ul>
             @endif

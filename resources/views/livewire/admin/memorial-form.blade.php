@@ -63,6 +63,20 @@
                 @error('ownerPhone') aria-invalid="true" @enderror>
             <p id="owner-hint" class="{{ $hint }}">{{ __('admin.memorial.owner_hint') }}</p>
             @error('ownerPhone') <p class="{{ $error }}">@digits($message)</p> @enderror
+            @if ($nextOwners->isNotEmpty())
+                <p class="{{ $hint }}">{{ __('admin.memorial.next_owners') }}</p>
+                <ul class="flex flex-wrap gap-2">
+                    @foreach ($nextOwners as $member)
+                        @php($contact = $member->user->phone !== null ? \App\Support\Phone::local($member->user->phone) : $member->user->email)
+                        <li><button type="button" wire:click="$set('ownerPhone', {{ Js::from($contact) }})" class="inline-flex min-h-11 cursor-pointer items-center rounded-button border border-sage-mid px-4 text-ui text-sage hover:bg-sage-tint">{{ $member->label() }}@if ($member->relation) · {{ $member->relation }}@endif</button></li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($hasOwner)
+                <label for="transfer-reason" class="{{ $label }}">{{ __('admin.memorial.transfer_reason') }}</label>
+                <input id="transfer-reason" type="text" maxlength="1000" wire:model="transferReason" class="{{ $field }}" @error('transferReason') aria-invalid="true" @enderror>
+                @error('transferReason') <p class="{{ $error }}">{{ $message }}</p> @enderror
+            @endif
         </div>
     </div>
 
