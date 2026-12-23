@@ -19,7 +19,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * The owner's photos and videos on the edit page. The browser shrinks each photo (videos go as
+ * A page's photos and videos, for whoever manages them: the owner, or an admin on a page with
+ * no owner. The browser shrinks each photo (videos go as
  * they are), asks start() for a short-lived upload address, sends the file straight to storage
  * (R2), then calls finish().
  * The server never trusts the browser: the size is checked once the file is there, and the
@@ -44,7 +45,7 @@ class MediaManager extends Component
 
     public function mount(Memorial $memorial): void
     {
-        Gate::authorize('update', $memorial);
+        Gate::authorize('manageMedia', $memorial);
 
         $this->memorialId = $memorial->id;
         $this->captions = $memorial->media()->pluck('caption', 'id')->map(fn (?string $c): string => (string) $c)->all();
@@ -161,11 +162,11 @@ class MediaManager extends Component
         return $kind === MediaKind::Video ? MediaLimits::videoMaxBytes() : MediaLimits::photoMaxBytes();
     }
 
-    /** The page, checked again on every call: the owner only. */
+    /** The page, checked again on every call. */
     private function memorial(): Memorial
     {
         $memorial = Memorial::query()->findOrFail($this->memorialId);
-        Gate::authorize('update', $memorial);
+        Gate::authorize('manageMedia', $memorial);
 
         return $memorial;
     }

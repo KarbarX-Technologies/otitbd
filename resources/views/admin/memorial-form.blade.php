@@ -1,6 +1,13 @@
 <x-admin.shell :title="$memorial ? __('admin.memorial.edit_title') : __('admin.memorial.new')">
     <livewire:admin.memorial-form :memorial="$memorial" />
 
+    {{-- Photos, only until a relative looks after the page. The first one is the portrait. --}}
+    @if ($memorial)
+        @can('manageMedia', $memorial)
+            <div class="mt-8"><livewire:media-manager :memorial="$memorial" /></div>
+        @endcan
+    @endif
+
     {{-- A page nobody looks after (বরেণ্য): an admin approves its visitors' messages. --}}
     @if ($memorial && $memorial->owner_id === null)
         <div class="mt-8"><livewire:message-moderation :memorial="$memorial" /></div>

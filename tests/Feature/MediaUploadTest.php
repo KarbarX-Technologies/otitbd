@@ -297,3 +297,54 @@ it('shows the photo section on the owner\'s edit page only', function () {
     get(route('memorials.edit', $memorial))->assertOk()->assertSee('id="media-heading"', false);
     get(route('memorials.create'))->assertOk()->assertDontSee('id="media-heading"', false);
 });
+
+describe('an admin', function () {
+    it('can add a photo to a page nobody looks after', function () {
+        $memorial = Memorial::factory()->familyOnly()->create();
+        actingAs(User::factory()->create(['is_admin' => true]));
+
+        get(route('admin.memorials.edit', $memorial))->assertOk()->assertSee('id="media-heading"', false);
+        Livewire::test(MediaManager::class, ['memorial' => $memorial])->call('start', 'photo', 300_000, 'image/jpeg');
+
+        expect($memorial->media()->sole()->status)->toBe(MediaStatus::Uploading);
+    });
+
+    it('cannot manage the photos of a family that has its own owner', function () {
+        $memorial = Memorial::factory()->create(['owner_id' => User::factory()->create()->id]);
+        actingAs(User::factory()->create(['is_admin' => true]));
+
+        get(route('admin.memorials.edit', $memorial))->assertOk()->assertDontSee('id="media-heading"', false);
+        Livewire::test(MediaManager::class, ['memorial' => $memorial])->assertForbidden();
+    });
+
+    it('loses access as soon as the page is given to a relative, who can manage the photos', function () {
+        $memorial = Memorial::factory()->familyOnly()->create();
+        $media = Media::factory()->create(['memorial_id' => $memorial->id]);
+        actingAs(User::factory()->create(['is_admin' => true]));
+        $open = Livewire::test(MediaManager::class, ['memorial' => $memorial]);
+
+        $relative = User::factory()->create();
+        $memorial->update(['owner_id' => $relative->id]);
+
+        $open->call('remove', $media->id)->assertForbidden();
+        expect($media->fresh())->not->toBeNull();
+
+        actingAs($relative);
+        Livewire::test(MediaManager::class, ['memorial' => $memorial])->call('remove', $media->id);
+        expect($media->fresh())->toBeNull();
+    });
+
+    it('cannot upload to a বরেণ্য page, whose photos need a licence and credit', function () {
+        $memorial = Memorial::factory()->notable()->create();
+        actingAs(User::factory()->create(['is_admin' => true]));
+
+        Livewire::test(MediaManager::class, ['memorial' => $memorial])->assertForbidden();
+    });
+});
+
+it('refuses other signed-in people on a page nobody looks after', function () {
+    $memorial = Memorial::factory()->create();
+    actingAs(User::factory()->create());
+
+    Livewire::test(MediaManager::class, ['memorial' => $memorial])->assertForbidden();
+});

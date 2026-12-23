@@ -99,6 +99,14 @@ class MemorialForm extends Component
         ])->save();
 
         session()->flash('status', __('admin.memorial.saved', ['name' => $memorial->name_bn]));
+
+        // A new page nobody looks after yet opens again, for its photos.
+        if ($memorial->wasRecentlyCreated && Gate::allows('manageMedia', $memorial)) {
+            $this->redirectRoute('admin.memorials.edit', $memorial);
+
+            return;
+        }
+
         $this->redirectRoute('admin.memorials.index');
     }
 

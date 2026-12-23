@@ -54,12 +54,21 @@ describe('a new page', function () {
     it('is family-only unless the admin says otherwise', function () {
         asAdmin();
 
-        form()->call('save')->assertHasNoErrors()->assertRedirect(route('admin.memorials.index'));
+        form()->call('save')->assertHasNoErrors();
 
         $memorial = Memorial::sole();
         expect($memorial->visibility)->toBe(Visibility::Family)
             ->and($memorial->owner_id)->toBeNull()
             ->and($memorial->isPubliclyListed())->toBeFalse();
+    });
+
+    it('opens for photos when nobody looks after it yet, else goes back to the list', function () {
+        asAdmin();
+
+        $component = form()->call('save');
+        $component->assertRedirect(route('admin.memorials.edit', Memorial::sole()));
+
+        form()->set('ownerPhone', '01712345678')->call('save')->assertRedirect(route('admin.memorials.index'));
     });
 
     it('keeps how exactly each date is known, reading Bengali digits', function () {
