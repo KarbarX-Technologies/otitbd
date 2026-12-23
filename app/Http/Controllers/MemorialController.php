@@ -139,4 +139,12 @@ class MemorialController extends Controller
 
         return view('family.add', ['memorial' => $memorial]);
     }
+
+    /** What relatives added, for the owner to decide; not found for anyone else. */
+    public function approve(Memorial $memorial): View
+    {
+        abort_if(Gate::denies('approve', $memorial), 404);
+
+        return view('family.approve', ['memorial' => $memorial]);
+    }
 }

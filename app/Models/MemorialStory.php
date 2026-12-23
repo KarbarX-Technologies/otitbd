@@ -52,6 +52,12 @@ class MemorialStory extends Model
         return implode(', ', array_filter([$this->author_name, $this->author_relation]));
     }
 
+    /** Of what everyone would read, so an owner approves only what they saw. */
+    public function fingerprint(): string
+    {
+        return hash('sha256', ($this->show_name ? '1' : '0').$this->body);
+    }
+
     /** @return BelongsTo<Memorial, $this> */
     public function memorial(): BelongsTo
     {

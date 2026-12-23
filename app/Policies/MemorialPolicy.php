@@ -69,6 +69,12 @@ class MemorialPolicy
         return $memorial->takesMembers() && $memorial->isFamily($user);
     }
 
+    /** Decide who sees what the family added. */
+    public function approve(User $user, Memorial $memorial): bool
+    {
+        return $this->owns($user, $memorial) && $memorial->takesMembers();
+    }
+
     /** Approve or delete visitors' messages: the family decides what is shown on their page. */
     public function moderate(User $user, Memorial $memorial): bool
     {

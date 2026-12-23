@@ -90,6 +90,7 @@ return [
     'approve_remove' => 'Delete',
     'approve_remove_confirm' => 'Delete this? It cannot be brought back.',
     'approve_all' => 'Show all of them to everyone',
+    'approve_changed' => 'This changed after you looked. Read it as it is now, then decide again.',
     'approve_named' => 'Everyone will see their name under it.',
     'approve_unnamed' => 'It will be signed "A family member".',
     'approve_stories' => 'All memories',

@@ -7,6 +7,7 @@ use App\Models\Memorial;
 use App\Models\MemorialStory;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
@@ -52,17 +53,22 @@ class StoryEditor extends Component
         $isOwner = $memorial->owner_id === $user->id;
         $member = $isOwner ? null : $memorial->members()->active()->where('user_id', $user->id)->first();
 
-        $story = $this->story($memorial) ?? $memorial->stories()->make(['user_id' => $user->id]);
-        $story->fill([
-            'body' => $this->body,
-            'show_name' => $this->showName,
-            'author_name' => $member->name ?? $user->name,
-            'author_relation' => $isOwner ? $story->author_relation : $member?->relation,
-        ]);
-        if (! $story->exists || $story->isDirty(['body', 'show_name'])) {
-            $story->audience = $isOwner ? Audience::Everyone : Audience::Waiting;
-        }
-        $story->save();
+        // Locked: an approval at this moment must not stay on words the owner has not read.
+        $story = DB::transaction(function () use ($memorial, $user, $isOwner, $member): MemorialStory {
+            $story = $memorial->stories()->where('user_id', $user->id)->lockForUpdate()->first() ?? $memorial->stories()->make(['user_id' => $user->id]);
+            $story->fill([
+                'body' => $this->body,
+                'show_name' => $this->showName,
+                'author_name' => $member->name ?? $user->name,
+                'author_relation' => $isOwner ? $story->author_relation : $member?->relation,
+            ]);
+            if (! $story->exists || $story->isDirty(['body', 'show_name'])) {
+                $story->audience = $isOwner ? Audience::Everyone : Audience::Waiting;
+            }
+            $story->save();
+
+            return $story;
+        });
 
         $this->saved = __($story->audience === Audience::Waiting ? 'family.story_waits' : 'family.story_saved');
     }

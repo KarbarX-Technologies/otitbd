@@ -118,6 +118,12 @@ class Media extends Model
         return $this->thumb_path === null ? null : MediaStore::files($this->disk)->url($this->thumb_path);
     }
 
+    /** Of the words shown with it, so an owner approves only what they saw. The file never changes. */
+    public function fingerprint(): string
+    {
+        return hash('sha256', (string) $this->caption);
+    }
+
     /** @return BelongsTo<Memorial, $this> */
     public function memorial(): BelongsTo
     {

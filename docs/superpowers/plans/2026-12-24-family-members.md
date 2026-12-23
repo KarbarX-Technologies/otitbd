@@ -4210,11 +4210,11 @@ git add -A && git commit -m "feat: each family member can add one story"
 
 **Files:**
 - Create: `app/Livewire/ApproveContributions.php`, `resources/views/livewire/approve-contributions.blade.php`, `resources/views/family/approve.blade.php`
-- Modify: `MemorialPolicy.php`, `MemorialController.php`, `memorial.blade.php`, `routes/web.php`
+- Modify: `app/Models/{Media,MemorialStory}.php`, `StoryEditor.php`, `MediaManager.php`, `lang/{bn,en}/family.php`, `MemorialPolicy.php`, `MemorialController.php`, `memorial.blade.php`, `routes/web.php`
 - Test: `tests/Feature/ApproveContributionsTest.php`
 
 **Interfaces:**
-- Produces: policy ability `approve`; `ApproveContributions::decide(string $type, int $id, string $audience)`, `remove(string $type, int $id)`, `approveAll(array $mediaIds, array $storyIds)`; route `memorials.approve`.
+- Produces: policy ability `approve`; `Media::fingerprint(): string`, `MemorialStory::fingerprint(): string`; `ApproveContributions::decide(string $type, int $id, string $audience, string $seen = '')`, `remove(string $type, int $id)`, `approveAll(array $media, array $stories)` (id => fingerprint); route `memorials.approve`.
 
 - [ ] **Step 1: Write the failing test** `tests/Feature/ApproveContributionsTest.php`
 
@@ -4223,6 +4223,7 @@ git add -A && git commit -m "feat: each family member can add one story"
 
 use App\Enums\Audience;
 use App\Livewire\ApproveContributions;
+use App\Livewire\MediaManager;
 use App\Models\Media;
 use App\Models\MemorialStory;
 use App\Models\User;
@@ -4241,10 +4242,10 @@ it('lets the owner choose everyone, only the family, or delete', function () {
     actingAs($page->owner);
 
     Livewire::test(ApproveContributions::class, ['memorial' => $page])->assertSee(__('family.approve_consent'))
-        ->call('decide', 'media', $a->id, 'everyone')
+        ->call('decide', 'media', $a->id, 'everyone', $a->fingerprint())
         ->call('decide', 'media', $b->id, 'family')
         ->call('remove', 'media', $c->id)
-        ->call('decide', 'story', $story->id, 'everyone')
+        ->call('decide', 'story', $story->id, 'everyone', $story->fingerprint())
         ->assertSee(__('family.approve_none'));
 
     expect($a->fresh()?->audience)->toBe(Audience::Everyone)->and($b->fresh()?->audience)->toBe(Audience::Family)
@@ -4268,7 +4269,7 @@ it('approves all that was on the screen, not what arrived since or was kept back
     $elsewhere = Media::factory()->for(familyPage())->create(['audience' => Audience::Waiting]);
     actingAs($page->owner);
 
-    Livewire::test(ApproveContributions::class, ['memorial' => $page])->call('approveAll', [$seen->id, $kept->id, $elsewhere->id], []);
+    Livewire::test(ApproveContributions::class, ['memorial' => $page])->call('approveAll', [$seen->id => $seen->fingerprint(), $kept->id => $kept->fingerprint(), $elsewhere->id => $elsewhere->fingerprint()], []);
 
     expect($seen->fresh()?->audience)->toBe(Audience::Everyone)->and($kept->fresh()?->audience)->toBe(Audience::Family)
         ->and($late->fresh()?->audience)->toBe(Audience::Waiting)->and($elsewhere->fresh()?->audience)->toBe(Audience::Waiting);
@@ -4276,14 +4277,64 @@ it('approves all that was on the screen, not what arrived since or was kept back
 
 it('will not touch another page or set a photo back to waiting', function () {
     $page = familyPage();
-    $mine = Media::factory()->for($page)->create(['audience' => Audience::Family]);
+    $mine = Media::factory()->for($page)->create(['audience' => Audience::Everyone]);
     $other = Media::factory()->for(familyPage())->create(['audience' => Audience::Waiting]);
     actingAs($page->owner);
 
     Livewire::test(ApproveContributions::class, ['memorial' => $page])
-        ->call('decide', 'media', $other->id, 'everyone')->call('remove', 'media', $other->id)->call('decide', 'media', $mine->id, 'waiting');
+        ->call('decide', 'media', $other->id, 'everyone', $other->fingerprint())->call('remove', 'media', $other->id)->call('decide', 'media', $mine->id, 'waiting');
 
-    expect($other->fresh()?->audience)->toBe(Audience::Waiting)->and($mine->fresh()?->audience)->toBe(Audience::Family);
+    expect($other->fresh()?->audience)->toBe(Audience::Waiting)->and($mine->fresh()?->audience)->toBe(Audience::Everyone);
+});
+
+it('never shows everyone words the owner has not seen', function () {
+    $page = familyPage();
+    $story = MemorialStory::factory()->for($page)->create();
+    $photo = Media::factory()->for($page)->create(['audience' => Audience::Waiting, 'caption' => 'আগের লেখা']);
+    $unchanged = Media::factory()->for($page)->create(['audience' => Audience::Waiting]);
+    [$seenStory, $seenPhoto] = [$story->fingerprint(), $photo->fingerprint()];
+    actingAs($page->owner);
+    $screen = Livewire::test(ApproveContributions::class, ['memorial' => $page]);
+    $story->update(['body' => 'বদলানো কথা']);
+    $photo->update(['caption' => 'বদলানো লেখা']);
+
+    $screen->call('decide', 'story', $story->id, 'everyone', $seenStory)->assertHasErrors('story-'.$story->id)->assertSee('বদলানো কথা')
+        ->call('decide', 'media', $photo->id, 'everyone')->assertHasErrors('media-'.$photo->id)
+        ->call('approveAll', [$photo->id => $seenPhoto, $unchanged->id => $unchanged->fingerprint()], [$story->id => $seenStory]);
+    expect($story->fresh()?->audience)->toBe(Audience::Waiting)->and($photo->fresh()?->audience)->toBe(Audience::Waiting)
+        ->and($unchanged->fresh()?->audience)->toBe(Audience::Everyone);
+
+    $screen->call('decide', 'story', $story->id, 'everyone', $story->fingerprint())->assertHasNoErrors();
+    expect($story->fresh()?->audience)->toBe(Audience::Everyone);
+});
+
+it('counts a changed choice about the name as a change', function () {
+    $story = MemorialStory::factory()->create(['show_name' => false]);
+    $seen = $story->fingerprint();
+
+    expect($story->fill(['show_name' => true])->fingerprint())->not->toBe($seen);
+});
+
+it('shows everyone the caption that was on the edit screen', function () {
+    $page = familyPage();
+    $photo = Media::factory()->for($page)->create(['audience' => Audience::Waiting, 'caption' => 'যা দেখা গেছে']);
+    actingAs($page->owner);
+    $screen = Livewire::test(MediaManager::class, ['memorial' => $page]);
+    $photo->update(['caption' => 'না দেখা লেখা']);
+    $late = Media::factory()->for($page)->create(['audience' => Audience::Waiting, 'caption' => 'পরে এসেছে']);
+
+    $screen->call('setAudience', $photo->id, 'everyone')->assertSet("captions.{$late->id}", 'পরে এসেছে');
+    expect($photo->fresh()?->only(['caption', 'audience']))->toBe(['caption' => 'যা দেখা গেছে', 'audience' => Audience::Everyone]);
+});
+
+it('links the screen for the owner only', function () {
+    $page = familyPage(['visibility' => 'public']);
+    $link = route('memorials.approve', $page);
+    actingAs(memberOf($page));
+    get(route('memorials.show', $page))->assertDontSee($link);
+    actingAs($page->owner);
+    get(route('memorials.show', $page))->assertSee($link);
+    get($link)->assertOk();
 });
 
 it('is the owner\'s alone', function () {
@@ -4334,6 +4385,7 @@ use App\Enums\MediaStatus;
 use App\Models\Media;
 use App\Models\Memorial;
 use App\Models\MemorialStory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
@@ -4355,11 +4407,13 @@ class ApproveContributions extends Component
         $this->memorialId = $memorial->id;
     }
 
-    public function decide(string $type, int $id, string $audience): void
+    /** $seen is the fingerprint of what the screen showed; only showing everyone needs it. */
+    public function decide(string $type, int $id, string $audience, string $seen = ''): void
     {
-        $audience = Audience::tryFrom($audience);
-        if ($audience === Audience::Everyone || $audience === Audience::Family) {
-            $this->item($type, $id)?->update(['audience' => $audience]);
+        if ($audience === Audience::Everyone->value) {
+            $this->showEveryone($type, $id, $seen);
+        } elseif ($audience === Audience::Family->value) {
+            $this->item($type, $id)?->update(['audience' => Audience::Family]);
         }
     }
 
@@ -4369,17 +4423,18 @@ class ApproveContributions extends Component
     }
 
     /**
-     * Show everyone all that was on the screen. The screen sends what it showed, so a photo that
-     * arrived since is never approved unseen.
+     * Show everyone all that was on the screen. The screen sends what it showed, so what arrived
+     * or changed since is never approved unseen.
      *
-     * @param  array<int, int>  $mediaIds
-     * @param  array<int, int>  $storyIds
+     * @param  array<int, string>  $media  Fingerprint by id.
+     * @param  array<int, string>  $stories  Fingerprint by id.
      */
-    public function approveAll(array $mediaIds, array $storyIds): void
+    public function approveAll(array $media, array $stories): void
     {
-        $memorial = $this->memorial();
-        foreach ([$memorial->media()->whereKey(array_map(intval(...), $mediaIds)), $memorial->stories()->whereKey(array_map(intval(...), $storyIds))] as $items) {
-            $items->where('audience', Audience::Waiting)->update(['audience' => Audience::Everyone]);
+        foreach (['media' => $media, 'story' => $stories] as $type => $shown) {
+            foreach ($shown as $id => $seen) {
+                $this->showEveryone($type, (int) $id, (string) $seen, onlyWaiting: true);
+            }
         }
     }
 
@@ -4397,13 +4452,31 @@ class ApproveContributions extends Component
         ]);
     }
 
-    private function item(string $type, int $id): Media|MemorialStory|null
+    /** Its writer may have changed it since the owner looked: then it is shown again, not approved. */
+    private function showEveryone(string $type, int $id, string $seen, bool $onlyWaiting = false): void
+    {
+        DB::transaction(function () use ($type, $id, $seen, $onlyWaiting): void {
+            $item = $this->item($type, $id, lock: true);
+            if ($item === null || ($onlyWaiting && $item->audience !== Audience::Waiting)) {
+                return;
+            }
+            if (! hash_equals($item->fingerprint(), $seen)) {
+                $this->addError($type.'-'.$id, __('family.approve_changed'));
+
+                return;
+            }
+
+            $item->update(['audience' => Audience::Everyone]);
+        });
+    }
+
+    private function item(string $type, int $id, bool $lock = false): Media|MemorialStory|null
     {
         $memorial = $this->memorial();
 
         return match ($type) {
-            'media' => $memorial->media()->whereKey($id)->first(),
-            'story' => $memorial->stories()->whereKey($id)->first(),
+            'media' => $memorial->media()->whereKey($id)->when($lock, fn ($query) => $query->lockForUpdate())->first(),
+            'story' => $memorial->stories()->whereKey($id)->when($lock, fn ($query) => $query->lockForUpdate())->first(),
             default => null,
         };
     }
@@ -4417,6 +4490,35 @@ class ApproveContributions extends Component
         return $memorial;
     }
 }
+```
+
+`Media`:
+
+```php
+    /** Of the words shown with it, so an owner approves only what they saw. The file never changes. */
+    public function fingerprint(): string
+    {
+        return hash('sha256', (string) $this->caption);
+    }
+```
+
+`MemorialStory`:
+
+```php
+    /** Of what everyone would read, so an owner approves only what they saw. */
+    public function fingerprint(): string
+    {
+        return hash('sha256', ($this->show_name ? '1' : '0').$this->body);
+    }
+```
+
+`StoryEditor::save()` and `MediaManager::saveCaption()` read the row inside `DB::transaction` with `lockForUpdate()`: an approval at the same moment would otherwise stay on the new words. In `MediaManager::setAudience()`, showing everyone also saves the caption on the screen, and `render()` adds the captions of photos that arrived since.
+
+`lang/{bn,en}/family.php`, after `approve_all`:
+
+```php
+    'approve_changed' => 'আপনি দেখার পর এটি বদলেছে। এখন যা আছে, দেখে আবার অনুমতি দিন।',
+    'approve_changed' => 'This changed after you looked. Read it as it is now, then decide again.',
 ```
 
 - [ ] **Step 4: Views.** Match `design/family-members/06`. `family/approve.blade.php`:
@@ -4463,8 +4565,9 @@ class ApproveContributions extends Component
                 @endif
                 @if ($item->caption)<p class="leading-[1.7]">{{ $item->caption }}</p>@endif
                 <p class="text-meta text-muted">{{ $by }}</p>
+                @error('media-'.$item->id) <p role="alert" class="text-meta leading-[1.6] text-gold">{{ $message }}</p> @enderror
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" wire:click="decide('media', {{ $item->id }}, 'everyone')" class="{{ $main }}">{{ __('family.approve_everyone') }}</button>
+                    <button type="button" wire:click="decide('media', {{ $item->id }}, 'everyone', '{{ $item->fingerprint() }}')" class="{{ $main }}">{{ __('family.approve_everyone') }}</button>
                     <button type="button" wire:click="decide('media', {{ $item->id }}, 'family')" class="{{ $outline }}">{{ __('family.approve_family') }}</button>
                 </div>
                 <button type="button" wire:click="remove('media', {{ $item->id }})" wire:confirm="{{ __('family.approve_remove_confirm') }}" class="{{ $quiet }}">{{ __('family.approve_remove') }}</button>
@@ -4475,8 +4578,9 @@ class ApproveContributions extends Component
             <article wire:key="story-{{ $story->id }}" class="glass sheet flex flex-col gap-3">
                 <p class="leading-[1.85] break-words">{!! nl2br(e($story->body), false) !!}</p>
                 <p class="text-meta text-muted">{{ $story->signature(true) }} · {{ __($story->show_name ? 'family.approve_named' : 'family.approve_unnamed') }}</p>
+                @error('story-'.$story->id) <p role="alert" class="text-meta leading-[1.6] text-gold">{{ $message }}</p> @enderror
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" wire:click="decide('story', {{ $story->id }}, 'everyone')" class="{{ $main }}">{{ __('family.approve_everyone') }}</button>
+                    <button type="button" wire:click="decide('story', {{ $story->id }}, 'everyone', '{{ $story->fingerprint() }}')" class="{{ $main }}">{{ __('family.approve_everyone') }}</button>
                     <button type="button" wire:click="decide('story', {{ $story->id }}, 'family')" class="{{ $outline }}">{{ __('family.approve_family') }}</button>
                 </div>
                 <button type="button" wire:click="remove('story', {{ $story->id }})" wire:confirm="{{ __('family.approve_remove_confirm') }}" class="{{ $quiet }}">{{ __('family.approve_remove') }}</button>
@@ -4484,7 +4588,7 @@ class ApproveContributions extends Component
         @endforeach
 
         @if ($media->count() + $stories->count() > 1)
-            <button type="button" wire:click="approveAll([{{ $media->pluck('id')->implode(',') }}], [{{ $stories->pluck('id')->implode(',') }}])" class="{{ $main }}">{{ __('family.approve_all') }}</button>
+            <button type="button" wire:click="approveAll({{ Js::from($media->mapWithKeys(fn ($item) => [$item->id => $item->fingerprint()])) }}, {{ Js::from($stories->mapWithKeys(fn ($story) => [$story->id => $story->fingerprint()])) }})" class="{{ $main }}">{{ __('family.approve_all') }}</button>
         @endif
     @endif
 
@@ -4498,7 +4602,7 @@ class ApproveContributions extends Component
                         <p class="leading-[1.8] break-words">{!! nl2br(e($story->body), false) !!}</p>
                         <p class="text-meta text-muted">{{ $story->signature(true) }} · {{ __($next === 'family' ? 'family.now_everyone' : 'family.family_only') }}</p>
                         <div class="flex flex-wrap items-center gap-x-5">
-                            <button type="button" wire:click="decide('story', {{ $story->id }}, '{{ $next }}')" class="min-h-11 cursor-pointer text-ui font-medium text-sage underline underline-offset-4">{{ __('family.approve_'.$next) }}</button>
+                            <button type="button" wire:click="decide('story', {{ $story->id }}, '{{ $next }}', '{{ $story->fingerprint() }}')" class="min-h-11 cursor-pointer text-ui font-medium text-sage underline underline-offset-4">{{ __('family.approve_'.$next) }}</button>
                             <button type="button" wire:click="remove('story', {{ $story->id }})" wire:confirm="{{ __('family.approve_remove_confirm') }}" class="{{ $quiet }}">{{ __('family.approve_remove') }}</button>
                         </div>
                     </li>

@@ -14,6 +14,7 @@ use App\Support\MediaStore;
 use App\Support\Video;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -135,22 +136,20 @@ class MediaManager extends Component
 
     public function saveCaption(int $id): void
     {
-        $media = $this->ownMedia($id);
-        if ($media === null) {
-            return;
-        }
+        $caption = $this->shownCaption($id);
+        $manages = Gate::allows('manageMedia', $this->memorial());
 
-        $this->validate(["captions.$id" => ['nullable', 'string', 'max:200']], [], ["captions.$id" => __('media.caption')]);
+        // Locked: an approval at this moment must not stay on words the owner has not read.
+        DB::transaction(function () use ($id, $caption, $manages): void {
+            $media = $this->ownMedia($id, lock: true);
+            if ($media === null || $caption === $media->caption) {
+                return;
+            }
 
-        $caption = trim((string) ($this->captions[$id] ?? ''));
-        $caption = $caption === '' ? null : $caption;
-        if ($caption === $media->caption) {
-            return;
-        }
-
-        // New words from a member have not been seen by the owner yet.
-        $waits = $media->audience === Audience::Everyone && Gate::denies('manageMedia', $this->memorial());
-        $media->update(['caption' => $caption] + ($waits ? ['audience' => Audience::Waiting] : []));
+            // New words from a member have not been seen by the owner yet.
+            $waits = $media->audience === Audience::Everyone && ! $manages;
+            $media->update(['caption' => $caption] + ($waits ? ['audience' => Audience::Waiting] : []));
+        });
     }
 
     /** Everyone or only the family: for whoever manages the page's photos. */
@@ -158,9 +157,12 @@ class MediaManager extends Component
     {
         abort_unless($this->decides($this->memorial()), 403);
 
-        $audience = Audience::tryFrom($audience);
-        if ($audience === Audience::Everyone || $audience === Audience::Family) {
-            $this->ownMedia($id)?->update(['audience' => $audience]);
+        if ($audience === Audience::Everyone->value) {
+            // With the caption on this screen: a member may have changed theirs since.
+            $caption = $this->shownCaption($id);
+            DB::transaction(fn () => $this->ownMedia($id, lock: true)?->update(['audience' => Audience::Everyone, 'caption' => $caption]));
+        } elseif ($audience === Audience::Family->value) {
+            $this->ownMedia($id)?->update(['audience' => Audience::Family]);
         }
     }
 
@@ -168,6 +170,9 @@ class MediaManager extends Component
     {
         $memorial = $this->memorial();
         $media = $this->editable($memorial)->where('status', '!=', MediaStatus::Uploading)->get();
+
+        // Photos that arrived since the page was opened.
+        $this->captions += $media->pluck('caption', 'id')->map(fn (?string $c): string => (string) $c)->all();
 
         return view('livewire.media-manager', [
             'media' => $media,
@@ -194,9 +199,18 @@ class MediaManager extends Component
         return $memorial;
     }
 
-    private function ownMedia(int $id): ?Media
+    private function ownMedia(int $id, bool $lock = false): ?Media
     {
-        return $this->editable($this->memorial())->whereKey($id)->first();
+        return $this->editable($this->memorial())->whereKey($id)->when($lock, fn ($query) => $query->lockForUpdate())->first();
+    }
+
+    /** The caption as it is on the screen, checked. */
+    private function shownCaption(int $id): ?string
+    {
+        $this->validate(["captions.$id" => ['nullable', 'string', 'max:200']], [], ["captions.$id" => __('media.caption')]);
+        $caption = trim((string) ($this->captions[$id] ?? ''));
+
+        return $caption === '' ? null : $caption;
     }
 
     /** Only a page that relatives can join has photos for the family alone. */
