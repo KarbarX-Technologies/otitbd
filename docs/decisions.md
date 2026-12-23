@@ -267,6 +267,20 @@ the owner answers it; then move it to Decided with the date.
   take the money out (such as a bKash cash-out fee); a fee goes to the
   ledger under "payment fees" with the gift's number in the note.
 
+## Decided (2026-12-23, home page scene)
+
+- The home page is one calm scene that follows the time of day in
+  Bangladesh. The look is in `DESIGN.md`, "Home page scene".
+- Weather comes from Open-Meteo.com for Shariatpur, fetched by our server
+  every 30 minutes and cached. The visitor's own location is never used.
+  When the fetch fails or is over 2 hours old, the sky is clear with a light
+  wind and no weather words are shown. The footer credits the source.
+- The moon has its real phase, so a crescent is allowed as the moon in the
+  sky and nowhere else. It crosses from sunset to sunrise every night; its
+  real rising and setting times are not followed.
+- "আজ স্মরণে": one person gets a large frame, two or more get equal smaller
+  frames, and a day without anyone shows a quiet message in the same panel.
+
 ## OPEN (owner to answer)
 
 2. **Famous people.** Partly decided (see বরেণ্য above). Still open:

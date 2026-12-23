@@ -28,4 +28,10 @@ return [
     'cta_title' => 'Keep the memory of your loved one with care',
     'cta_text' => 'There is no rush. Start today and add memories slowly, over time.',
     'cta_button' => 'Create a memorial',
+    // The home page's sky.
+    'scene_place' => 'Shariatpur',
+    'theme' => ['dawn' => 'Dawn', 'day' => 'Day', 'dusk' => 'Dusk', 'night' => 'Night'],
+    'full_moon_night' => 'Full moon night',
+    'weather' => ['clear' => 'Clear sky', 'clouds' => 'Cloudy', 'fog' => 'Fog', 'rain' => 'Rain'],
+    'temperature' => ':degrees°C',
 ];

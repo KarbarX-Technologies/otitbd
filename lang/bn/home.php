@@ -28,4 +28,10 @@ return [
     'cta_title' => 'প্রিয়জনের স্মৃতি যত্নে রাখুন',
     'cta_text' => 'তাড়া নেই। আজ শুরু করুন, পরে ধীরে ধীরে স্মৃতি যোগ করুন।',
     'cta_button' => 'একটি স্মৃতিঘর তৈরি করুন',
+    // The home page's sky.
+    'scene_place' => 'শরীয়তপুর',
+    'theme' => ['dawn' => 'ভোর', 'day' => 'দিন', 'dusk' => 'গোধূলি', 'night' => 'রাত'],
+    'full_moon_night' => 'পূর্ণিমার রাত',
+    'weather' => ['clear' => 'পরিষ্কার আকাশ', 'clouds' => 'মেঘলা', 'fog' => 'কুয়াশা', 'rain' => 'বৃষ্টি'],
+    'temperature' => ':degrees° সে.',
 ];

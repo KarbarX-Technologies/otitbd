@@ -1,4 +1,5 @@
-@props(['title' => null, 'noindex' => false])
+@props(['title' => null, 'noindex' => false, 'scene' => null, 'shore' => null])
+{{-- scene: the home page's sky (App\Support\Scene). shore: what stands by the water, above the footer. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -13,17 +14,30 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <meta name="theme-color" content="#f7f3ea">
-    @fonts
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <meta name="theme-color" content="{{ $scene?->skyColour() ?? '#f7f3ea' }}">
+    @fonts(['noto-sans-bengali', $scene ? 'noto-serif-bengali-home' : 'noto-serif-bengali'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', ...($scene ? ['resources/css/scene.css', 'resources/js/scene.js'] : [])])
 </head>
-<body class="flex min-h-screen flex-col">
+<body @class(['flex min-h-screen flex-col', 'scene' => $scene])
+    @if ($scene) data-theme="{{ $scene->theme }}" data-weather="{{ $scene->weather }}" data-wind="{{ $scene->wind }}" data-moon="{{ round($scene->moon, 4) }}" data-changes="{{ json_encode($scene->changes()) }}" @endif>
+    @if ($scene)
+        <x-scene.sky :scene="$scene" />
+    @endif
+
     <x-site-header />
 
     <main class="flex grow flex-col">
         {{ $slot }}
     </main>
 
-    <x-site-footer />
+    @if ($scene)
+        <div class="shore">
+            <x-scene.water />
+            {{ $shore }}
+            <x-site-footer weather-credit />
+        </div>
+    @else
+        <x-site-footer />
+    @endif
 </body>
 </html>

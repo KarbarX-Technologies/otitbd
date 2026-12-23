@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/scene.css', 'resources/js/scene.js'],
             refresh: true,
             fonts: [
                 google('Noto Sans Bengali', {
@@ -18,6 +18,13 @@ export default defineConfig({
                     weights: [500],
                     subsets: ['bengali', 'latin'],
                     preload: [{ weight: 500 }],
+                }),
+                /* The home page only; its layout asks for this alias in place of the one above. */
+                google('Noto Serif Bengali', {
+                    alias: 'noto-serif-bengali-home',
+                    weights: [600],
+                    subsets: ['bengali', 'latin'],
+                    preload: [{ weight: 600 }],
                 }),
             ],
         }),

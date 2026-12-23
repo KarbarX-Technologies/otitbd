@@ -34,3 +34,6 @@ Schedule::command('otitbd:add-storage-cost')->dailyAt('01:30')->timezone(config(
 
 // Database backups: the admin page's "Backup now", or the schedule set there.
 Schedule::command('otitbd:backup-tick')->everyMinute();
+
+// Weather, sunrise and sunset for the home page's scene.
+Schedule::command('otitbd:fetch-weather')->everyThirtyMinutes();
