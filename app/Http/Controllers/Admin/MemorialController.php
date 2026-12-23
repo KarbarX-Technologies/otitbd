@@ -17,7 +17,7 @@ class MemorialController extends Controller
         $search = trim((string) $request->query('q', ''));
 
         $memorials = Memorial::query()
-            ->with(['district:id,name_bn,name_en', 'owner:id,phone'])
+            ->with(['district:id,name_bn,name_en', 'owner:id,phone,email'])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
                 $query->where(fn (Builder $match) => $match->where('name_bn', 'ilike', $like)->orWhere('name_en', 'ilike', $like));

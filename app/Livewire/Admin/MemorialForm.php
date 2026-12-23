@@ -35,6 +35,7 @@ class MemorialForm extends Component
 
     public string $fundedUntil = '';
 
+    /** The owner's mobile number, or the confirmed email of someone who has an account. */
     public string $ownerPhone = '';
 
     public string $notableField = '';
@@ -57,7 +58,8 @@ class MemorialForm extends Component
         $this->fundedUntil = (string) $memorial->funded_until;
         $this->notableField = (string) $memorial->notable_field?->value;
         $this->sourcesText = collect($memorial->sources ?? [])->map(fn (array $source): string => $source['title'].' | '.$source['url'])->implode("\n");
-        $this->ownerPhone = $memorial->owner_id !== null ? Phone::local((string) User::query()->whereKey($memorial->owner_id)->value('phone')) : '';
+        $owner = $memorial->owner;
+        $this->ownerPhone = $owner?->phone !== null ? Phone::local($owner->phone) : (string) $owner?->email;
     }
 
     public function save(): void
@@ -67,7 +69,7 @@ class MemorialForm extends Component
         $this->fundedUntil = Numerals::toWestern(trim($this->fundedUntil));
         $fields = $this->validatedFields($this->isLiving, [
             'fundedUntil' => ['nullable', 'integer', 'between:2000,2200'],
-            'ownerPhone' => ['nullable', 'string', 'max:30'],
+            'ownerPhone' => ['nullable', 'string', 'max:255'],
             'notableField' => ['nullable', Rule::enum(NotableField::class)],
             'sourcesText' => ['nullable', 'string', 'max:5000'],
         ], [
@@ -134,11 +136,23 @@ class MemorialForm extends Component
         return $sources;
     }
 
-    /** The owner by phone; a number that has never signed in gets an account to sign in to later. */
+    /**
+     * The owner by phone (a number that has never signed in gets an account to sign in to later),
+     * or by an email its account has confirmed; an unconfirmed address could be anyone's.
+     */
     private function ownerId(): ?int
     {
         if (blank($this->ownerPhone)) {
             return null;
+        }
+
+        if (str_contains($this->ownerPhone, '@')) {
+            $owner = User::query()->where('email', mb_strtolower(trim($this->ownerPhone)))->whereNotNull('email_verified_at')->first();
+            if ($owner === null) {
+                throw ValidationException::withMessages(['ownerPhone' => __('admin.memorial.owner_email_unknown')]);
+            }
+
+            return $owner->id;
         }
 
         $phone = Phone::toE164($this->ownerPhone);

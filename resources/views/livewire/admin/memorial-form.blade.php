@@ -59,7 +59,7 @@
         </div>
         <div class="flex flex-col gap-2">
             <label for="owner-phone" class="{{ $label }}">{{ __('admin.memorial.owner') }}</label>
-            <input id="owner-phone" type="tel" inputmode="tel" wire:model="ownerPhone" placeholder="@digits('01XXXXXXXXX')" aria-describedby="owner-hint" class="{{ $field }}"
+            <input id="owner-phone" type="text" autocapitalize="none" autocomplete="off" wire:model="ownerPhone" placeholder="@digits('01XXXXXXXXX')" aria-describedby="owner-hint" class="{{ $field }}"
                 @error('ownerPhone') aria-invalid="true" @enderror>
             <p id="owner-hint" class="{{ $hint }}">{{ __('admin.memorial.owner_hint') }}</p>
             @error('ownerPhone') <p class="{{ $error }}">@digits($message)</p> @enderror

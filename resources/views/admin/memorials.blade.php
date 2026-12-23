@@ -47,7 +47,7 @@
                     <td class="whitespace-nowrap">{{ __('admin.memorial.visibility_short.'.$memorial->visibility->value) }}</td>
                     <td class="whitespace-nowrap">{{ $memorial->district?->name }}</td>
                     <td class="whitespace-nowrap">@digits($memorial->death_year ?? '')</td>
-                    <td class="whitespace-nowrap">@digits($memorial->owner?->phone ? Phone::local($memorial->owner->phone) : '')</td>
+                    <td class="whitespace-nowrap">@if ($memorial->owner?->phone) @digits(Phone::local($memorial->owner->phone)) @else {{ $memorial->owner?->email }} @endif</td>
                     <td class="whitespace-nowrap text-right">
                         <a href="{{ route('admin.memorials.edit', $memorial) }}" aria-label="{{ __('admin.memorial.edit_label', ['name' => $memorial->name_bn]) }}" class="inline-flex min-h-11 items-center px-2 text-meta font-medium">{{ __('admin.memorial.edit') }}</a>
                         @if ($viewUrl)

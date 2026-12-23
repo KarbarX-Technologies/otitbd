@@ -288,6 +288,13 @@ the owner answers it; then move it to Decided with the date.
   or rain. Pages with forms keep still.
 - The admin pages and the printed QR card do not use it.
 
+## Decided (2026-12-23, pages an admin prepares)
+
+- An admin may add photos and videos to a page only while it has no owner.
+  Once it is given to a relative (by phone, or by the confirmed email of an
+  account), only the relative manages them. Never on a বরেণ্য page, whose
+  photos need a free licence and credit.
+
 ## OPEN (owner to answer)
 
 2. **Famous people.** Partly decided (see বরেণ্য above). Still open:

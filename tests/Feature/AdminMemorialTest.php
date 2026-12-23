@@ -137,6 +137,55 @@ describe('a new page', function () {
     });
 });
 
+describe('giving a page to a relative', function () {
+    it('lets the relative named by phone open and edit it', function () {
+        $relative = User::factory()->create(['phone' => '+8801712345678']);
+        $memorial = Memorial::factory()->familyOnly()->create();
+        asAdmin();
+
+        Livewire::test(MemorialForm::class, ['memorial' => $memorial])->set('ownerPhone', '01712345678')->call('save')->assertHasNoErrors();
+
+        actingAs($relative);
+        get(route('memorials.show', $memorial))->assertOk();
+        get(route('memorials.edit', $memorial))->assertOk();
+    });
+
+    it('finds a relative by their confirmed email, whatever its case', function () {
+        $relative = User::factory()->create(['phone' => null, 'email' => 'rina@example.com', 'email_verified_at' => now()]);
+        $memorial = Memorial::factory()->familyOnly()->create();
+        asAdmin();
+
+        Livewire::test(MemorialForm::class, ['memorial' => $memorial])->set('ownerPhone', ' Rina@Example.com ')->call('save')->assertHasNoErrors();
+
+        expect($memorial->fresh()?->owner_id)->toBe($relative->id);
+        actingAs($relative);
+        get(route('memorials.edit', $memorial))->assertOk();
+    });
+
+    it('refuses an email that is unknown or not confirmed', function (string $email) {
+        User::factory()->create(['phone' => null, 'email' => 'waiting@example.com', 'email_verified_at' => null]);
+        $memorial = Memorial::factory()->familyOnly()->create();
+        asAdmin();
+
+        Livewire::test(MemorialForm::class, ['memorial' => $memorial])->set('ownerPhone', $email)->call('save')
+            ->assertHasErrors('ownerPhone')->assertSee(__('admin.memorial.owner_email_unknown'));
+
+        expect($memorial->fresh()?->owner_id)->toBeNull();
+    })->with(['unknown' => 'nobody@example.com', 'not confirmed' => 'waiting@example.com']);
+
+    it('keeps an owner who has only an email when the page is saved again', function () {
+        $relative = User::factory()->create(['phone' => null, 'email' => 'rina@example.com', 'email_verified_at' => now()]);
+        $memorial = Memorial::factory()->create(['owner_id' => $relative->id]);
+        asAdmin();
+
+        get(route('admin.memorials.index'))->assertSee('rina@example.com');
+        Livewire::test(MemorialForm::class, ['memorial' => $memorial])
+            ->assertSet('ownerPhone', 'rina@example.com')->call('save')->assertHasNoErrors();
+
+        expect($memorial->fresh()?->owner_id)->toBe($relative->id);
+    });
+});
+
 describe('a living person', function () {
     it('can never be made public without their consent', function () {
         asAdmin();
