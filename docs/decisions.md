@@ -309,7 +309,19 @@ the owner answers it; then move it to Decided with the date.
   also move it.
 - Order: (1) family members, shared photos and handing over a page, (2) the
   tree, (3) finding and merging repeats, (4) "are we related?". Specs for the
-  first two are in `docs/superpowers/specs/` and wait for the owner's review.
+  first two are in `docs/superpowers/specs/`.
+- A relative who has passed away and has only a name is always shown to anyone
+  who may open the page; there is no switch. Living people stay hidden without
+  their consent, and so does a relative whose own page is family-only or
+  link-only.
+- Families choose their relation words by example (দাদা/চাচা/ফুফু or
+  ঠাকুরদা/কাকা/পিসি); religion is never named. A tree holds at most 500 people
+  per page.
+- Handing over a page: the new owner must accept, and the old owner stays as a
+  family member. A family member may ask an admin for the page when its owner
+  has died or cannot be reached.
+- A family member's name is public beside their story only if they tick it;
+  otherwise it says "পরিবারের একজন".
 
 ## OPEN (owner to answer)
 

@@ -1,6 +1,7 @@
 # Family members, shared photos and handing over a page
 
-Date: 2026-12-23. Status: waiting for the owner's review.
+Date: 2026-12-23. Status: the owner agreed to D, E and F on 2026-12-23. Next:
+pictures of the screens, then the build plan.
 
 Built before the family tree (`2026-12-23-family-tree-design.md`), which uses
 it. It is useful without the tree, so it is not behind the tree's switch.
@@ -21,8 +22,6 @@ Decided by the owner on 2026-12-23:
   remove anything.
 - The owner can hand the page to someone else by themselves. An admin can
   also move it.
-
-Proposed here, for the owner to confirm with this spec:
 
 - **D.** The new owner must accept before the page moves. The old owner stays
   as a family member.

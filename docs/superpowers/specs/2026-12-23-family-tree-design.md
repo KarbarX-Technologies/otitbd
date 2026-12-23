@@ -1,6 +1,7 @@
 # Family tree: core and tree view
 
-Date: 2026-12-23. Status: waiting for the owner's review.
+Date: 2026-12-23. Status: the owner answered A, B and C on 2026-12-23. Built
+after the family members spec.
 
 Look: `design/family-tree/` (pictures) and the canvas at
 https://claude.ai/artifact/172JGjLzdQt8jCPSFxwyHQ. All people in it are
@@ -38,10 +39,10 @@ Decided by the owner on 2026-12-23:
 - Every page of this feature uses the scene. Admin pages and the printed QR
   card stay without it, as decided earlier the same day.
 
-Proposed here, for the owner to confirm with this spec:
-
-- **A.** A relative who has passed away and has no page is hidden from the
-  public until the family turns on "show to everyone" for that person.
+- **A.** A relative who has passed away and has only a name is always shown to
+  anyone who may open the page, because they are part of the family. There is
+  no switch for it. A living person stays hidden, and so does a relative whose
+  own page is family-only or link-only.
 - **B.** Two sets of relation words, chosen by the family by example, never
   by naming a religion (see Relation names).
 - **C.** A page can hold at most 500 people.
@@ -64,7 +65,6 @@ Two relation types only, `parent_of` and `spouse_of`. Everything else
 | `gender` | `male`, `female` or null (not known) |
 | `is_living` | Required; no default, so it is never guessed |
 | `birth_year`, `birth_about`, `death_year`, `death_about` | Year only, with an "about" mark |
-| `show_publicly` | Default false. Has no effect on a living person |
 
 - When a person has a memorial the viewer may open, the name, dates, living
   state and portrait come from the memorial. A viewer from the home page's
@@ -133,7 +133,7 @@ A person is in it only if one of these is true:
 
 - they have a memorial that is publicly listed today
   (`Memorial::publiclyListed()`, so a living person only with consent)
-- they have no memorial, have passed away, and `show_publicly` is on
+- they have no memorial and have passed away
 
 The person whose page is open is always included, for a visitor allowed to
 open that page.
@@ -145,8 +145,12 @@ Rules that stop a leak:
 - No count, gap or "hidden" note says that somebody is missing.
 - A family-only or link-only page of a relative is not shown, not even as a
   name.
-- The living, hidden people and their number never appear in the HTML,
-  Livewire state, page titles, sitemaps or logs.
+- Hidden people and their number never appear in the HTML, Livewire state,
+  page titles, sitemaps or logs.
+- A name is public as soon as somebody in the family marks the person as
+  passed away. So the form never picks living or passed away by itself, and
+  says who will see the name before it is saved (see Messages). The owner can
+  correct or remove an entry a member added.
 - Name-only people are not in search, "আজ স্মরণে" or the sitemap.
 - A person's own page address (`/my/family/...`) answers 404 to everyone
   outside the home page's family.
@@ -161,7 +165,8 @@ Rules that stop a leak:
   account.
 - **Page without an owner** (বরেণ্য, or one an admin is preparing): no tree
   can be started from it.
-- **A living relative dies:** the family marks the entry as passed away. A
+- **A living relative dies:** the family marks the entry as passed away, and
+  the name is then in the public view. The same notice is shown first. A
   living person's own page still goes only through the death report.
 
 ## Relation names
@@ -225,9 +230,9 @@ available as a nested list.
    known, the form asks for a parent first.
 4. **Person without a page.** Make a memorial page (passed away only, opens
    the existing form with name and years filled in), add a relative, correct
-   the name or years, connect a page they already own, "এটি আমি", remove. "Show
-   to everyone" is the owner's (passed away only). For a living person, "WhatsApp-এ
-   ডাকুন" sends an invitation to join as that person.
+   the name or years, connect a page they already own, "এটি আমি", remove.
+   For a living person, "WhatsApp-এ ডাকুন" sends an invitation to join as that
+   person.
 5. **First time.** The person alone, with dashed places for father, mother,
    spouse and child. A member who has just joined from an invitation gets one
    gentle question about the side only they know: "আপনার নানাবাড়ির কথা যোগ
@@ -273,6 +278,8 @@ no new dependency.
 
 | When | Bangla |
 |---|---|
+| "জীবিত" is chosen | জীবিত মানুষের নাম শুধু আপনার পরিবার দেখবে। তাঁর সম্মতি ছাড়া বাইরের কেউ দেখবে না। |
+| "প্রয়াত" is chosen | এই পাতা যাঁরা খুলতে পারেন, সবাই তাঁর নাম দেখবেন। |
 | Name missing | নামটি লিখুন। |
 | Living or not is not chosen | তিনি জীবিত না প্রয়াত, বেছে নিন। |
 | Already two parents | বাবা ও মা দুজনেই গাছে আছেন। |
@@ -303,13 +310,14 @@ pulled into inheritance disputes, and ours is not checked by anyone.
 
 Pest feature tests on PostgreSQL, written first.
 
-- **Privacy:** a living person without consent, a hidden name-only person, a
-  relative's family-only page and a link-only page never appear in the
-  public response, in either view, in HTML or Livewire state; no connection
-  is shown through a hidden person; a relative vanishes from the public view
-  when their page stops being public or the বরেণ্য switch goes off; people
-  outside the family, and admins, cannot open, edit or remove an entry; a
-  member of two pages does not carry one side's living people to the other.
+- **Privacy:** a living person without consent, a relative's family-only page
+  and a link-only page never appear in the public response, in either view, in
+  HTML or Livewire state; no connection is shown through a hidden person; a
+  relative vanishes from the public view when their page stops being public or
+  the বরেণ্য switch goes off; a name-only person is shown once marked as passed
+  away, and gone again if marked as living; people outside the family, and
+  admins, cannot open, edit or remove an entry; a member of two pages does not
+  carry one side's living people to the other.
 - **Links:** each rule above, two spouses, two requests at once.
 - **Hand-over:** new page owner, deleted account, deleted memorial, approved
   death report, a member who leaves.
