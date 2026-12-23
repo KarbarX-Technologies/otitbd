@@ -295,6 +295,18 @@ the owner answers it; then move it to Decided with the date.
   account), only the relative manages them. Never on a বরেণ্য page, whose
   photos need a free licence and credit.
 
+## Decided (2026-12-23, family tree)
+
+- Anyone can be in the family tree, living or passed away, with only a name.
+  A memorial page is optional. Links (`parent_of`, `spouse_of`) join people,
+  not pages; this replaces "links between pages" above.
+- The look is approved: `design/family-tree/`. Every page of the feature uses
+  the scene.
+- Built in five pieces: core, tree view, linking with another family's page,
+  family members, merging. The first two are in
+  `docs/superpowers/specs/2026-12-23-family-tree-design.md`, which waits for
+  the owner's review.
+
 ## OPEN (owner to answer)
 
 2. **Famous people.** Partly decided (see বরেণ্য above). Still open:
