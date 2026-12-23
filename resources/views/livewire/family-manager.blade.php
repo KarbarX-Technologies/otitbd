@@ -68,6 +68,8 @@
                         </span>
                         @if ($member->user_id === $user->id)
                             <span class="rounded-full bg-sage-tint px-3 py-0.5 text-label font-medium text-ink">{{ __('family.you') }}</span>
+                        @elseif ($isOwner)
+                            <button type="button" wire:click="remove({{ $member->id }})" wire:confirm="{{ __('family.remove_confirm') }}" class="{{ $quiet }} shrink-0">{{ __('family.remove') }}<span class="sr-only"> {{ $member->label() }}</span></button>
                         @endif
                     </li>
                 @endforeach
@@ -81,6 +83,16 @@
         @can('transfer', $memorial)
             <a href="{{ route('memorials.hand-over', $memorial) }}" class="{{ $outline }}">{{ __('family.hand_title') }}</a>
         @endcan
+        @unless ($isOwner)
+            <details class="flex flex-col text-center">
+                <summary class="{{ $quiet }} justify-center">{{ __('family.leave') }}</summary>
+                <div class="glass sheet mt-3 flex flex-col gap-3">
+                    <p class="leading-[1.7]">{{ __('family.leave_question') }}</p>
+                    <button type="button" wire:click="leave(false)" class="{{ $outline }}">{{ __('family.leave_keep') }}</button>
+                    <button type="button" wire:click="leave(true)" wire:confirm="{{ __('family.leave_take_confirm') }}" class="{{ $outline }}">{{ __('family.leave_take') }}</button>
+                </div>
+            </details>
+        @endunless
         <a href="{{ route('memorials.show', $memorial) }}" class="{{ $quiet }} self-center">{{ __('family.back') }}</a>
     @endif
 </div>

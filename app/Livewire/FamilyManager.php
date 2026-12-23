@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Actions\LeaveFamily;
 use App\Enums\MemberStatus;
 use App\Models\Memorial;
 use App\Models\MemorialInvite;
@@ -66,6 +67,30 @@ class FamilyManager extends Component
     public function decline(int $id): void
     {
         $this->decide($id, MemberStatus::Declined);
+    }
+
+    /** The owner removes a member; their photos and story stay. */
+    public function remove(int $id, LeaveFamily $leave): void
+    {
+        $memorial = $this->memorial();
+        Gate::authorize('manageMembers', $memorial);
+
+        $member = $memorial->members()->active()->whereKey($id)->first();
+        if ($member !== null) {
+            $leave->handle($member, takeAway: false, removedBy: Auth::user());
+        }
+    }
+
+    public function leave(bool $takeAway, LeaveFamily $leave): void
+    {
+        $member = $this->memorial()->members()->active()->where('user_id', Auth::id())->first();
+        if ($member === null) {
+            return;
+        }
+
+        $leave->handle($member, $takeAway);
+        session()->flash('status', __('family.left'));
+        $this->redirectRoute('my.memorials');
     }
 
     public function render(): View

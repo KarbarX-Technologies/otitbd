@@ -31,6 +31,9 @@
                 @if ($isFamily && ! $memorial->isOwnPageWhileAlive())
                     <a href="{{ route('memorials.members', $memorial) }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.members_link') }}</a>
+                @elseif (! $isFamily && $memorial->takesMembers())
+                    <a href="{{ route('memorials.join', $memorial->visibility === Visibility::Link ? [$memorial, 'key' => $memorial->link_token] : $memorial) }}" rel="nofollow"
+                        class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.join_ask') }}</a>
                 @endif
                 @php($portrait = $media->first(fn ($item) => $item->kind === \App\Enums\MediaKind::Photo))
                 <figure class="flex flex-col gap-1.5 self-center md:self-stretch">

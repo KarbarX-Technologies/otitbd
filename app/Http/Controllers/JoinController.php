@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 /** Joining a page's family. Plain form posts, so they work without a script on slow phones. */
 class JoinController extends Controller
@@ -42,6 +43,28 @@ class JoinController extends Controller
         return $invite === null ? $this->closed() : $this->join($request, $invite->memorial, $join, $invite);
     }
 
+    /** Someone who may open the page says they are in the family. */
+    public function ask(Request $request, Memorial $memorial): Response|RedirectResponse
+    {
+        $key = $this->authorizeAsking($request, $memorial);
+
+        $waiting = $memorial->members()->pending()->where('user_id', $request->user()?->id)->first();
+        if ($waiting !== null) {
+            return redirect()->route('family.waiting', $waiting);
+        }
+
+        return $memorial->isFamily($request->user())
+            ? redirect()->route('memorials.show', $memorial)
+            : response()->view('family.join', ['memorial' => $memorial, 'inviter' => null, 'action' => route('memorials.join.store', $memorial), 'key' => $key]);
+    }
+
+    public function storeAsk(Request $request, Memorial $memorial, JoinFamily $join): RedirectResponse|Response
+    {
+        $this->authorizeAsking($request, $memorial);
+
+        return $this->join($request, $memorial, $join, null);
+    }
+
     /** While they wait for a yes. */
     public function waiting(Request $request, MemorialMember $member): RedirectResponse|Response
     {
@@ -55,6 +78,16 @@ class JoinController extends Controller
             'memorial' => $member->memorial,
             'inviter' => $member->inviter !== null && ! $member->waitsForOwner() ? $this->nameIn($member->memorial, $member->inviter) : null,
         ]);
+    }
+
+    /** Only on a page they may already open; any other does not exist. Returns the link's key. */
+    private function authorizeAsking(Request $request, Memorial $memorial): ?string
+    {
+        $key = $request->input('key');
+        $key = is_string($key) ? $key : null;
+        abort_if(! $memorial->takesMembers() || Gate::denies('view', [$memorial, $key]), 404);
+
+        return $key;
     }
 
     private function join(Request $request, Memorial $memorial, JoinFamily $join, ?MemorialInvite $invite): RedirectResponse|Response

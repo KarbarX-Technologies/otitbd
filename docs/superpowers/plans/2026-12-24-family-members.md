@@ -3035,6 +3035,40 @@ it('lets the owner remove a member, whose photos stay and whose access ends at o
     get(route('memorials.show', $page))->assertNotFound();
 });
 
+it('ends an offer made to the phone number of someone removed', function () {
+    $page = familyPage();
+    $member = memberOf($page);
+    $offer = MemorialTransfer::factory()->for($page)->create(['from_user_id' => $page->owner_id, 'to_user_id' => null, 'to_phone' => $member->phone]);
+
+    actingAs($page->owner);
+    Livewire::test(FamilyManager::class, ['memorial' => $page])->call('remove', MemorialMember::sole()->id);
+
+    expect($offer->fresh()?->status)->toBe(TransferStatus::Cancelled)->and($offer->fresh()?->to_phone)->toBeNull();
+});
+
+it('makes someone who was removed wait before asking again', function () {
+    $page = familyPage(['visibility' => 'public']);
+    $member = memberOf($page);
+    actingAs($page->owner);
+    Livewire::test(FamilyManager::class, ['memorial' => $page])->call('remove', MemorialMember::sole()->id);
+
+    actingAs($member);
+    askToJoin($page);
+    expect(MemorialMember::sole()->status)->toBe(MemberStatus::Declined);
+});
+
+it('shows someone who already asked that they are waiting', function () {
+    $page = familyPage(['visibility' => 'public']);
+    actingAs(User::factory()->create());
+    askToJoin($page);
+
+    get(route('memorials.join', $page))->assertRedirect(route('family.waiting', MemorialMember::sole()));
+});
+
+it('sends a guest to sign in before asking', function () {
+    get(route('memorials.join', familyPage(['visibility' => 'public'])))->assertRedirect(route('login'));
+});
+
 it('does not let a member remove another', function () {
     $page = familyPage();
     memberOf($page);
@@ -3075,8 +3109,10 @@ namespace App\Actions;
 use App\Enums\MemberStatus;
 use App\Enums\TransferStatus;
 use App\Models\Media;
+use App\Models\Memorial;
 use App\Models\MemorialMember;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -3090,18 +3126,31 @@ class LeaveFamily
     {
         $memorial = $member->memorial;
 
-        DB::transaction(function () use ($member, $memorial, $removedBy): void {
-            $memorial->transfers()->where('status', TransferStatus::Pending)->where('to_user_id', $member->user_id)
-                ->update(['status' => TransferStatus::Cancelled, 'decided_at' => now()]);
+        $gone = DB::transaction(function () use ($member, $memorial, $removedBy): bool {
+            // The page first, as when an offer is accepted: whoever became its owner meanwhile stays.
+            Memorial::query()->lockForUpdate()->findOrFail($memorial->id);
+            $member = $memorial->members()->active()->with('user')->find($member->id);
+            if ($member === null) {
+                return false;
+            }
+
+            // Also an offer made to their number: they must not take the page over afterwards.
+            $phone = $member->user->phone;
+            $memorial->transfers()->where('status', TransferStatus::Pending)
+                ->where(fn (Builder $query) => $query->where('to_user_id', $member->user_id)
+                    ->when($phone !== null, fn (Builder $query) => $query->orWhere('to_phone', $phone)))
+                ->update(['status' => TransferStatus::Cancelled, 'to_phone' => null, 'decided_at' => now()]);
 
             $removedBy === null ? $member->delete() : $member->update([
                 'status' => MemberStatus::Declined,
                 'decided_by' => $removedBy->id,
                 'decided_at' => now(),
             ]);
+
+            return true;
         });
 
-        if ($takeAway) {
+        if ($gone && $takeAway) {
             // One by one, so each file goes with its row.
             $memorial->media()->where('uploaded_by', $member->user_id)->get()->each(fn (Media $media) => $media->delete());
         }
@@ -3116,6 +3165,11 @@ class LeaveFamily
     public function ask(Request $request, Memorial $memorial): Response|RedirectResponse
     {
         $key = $this->authorizeAsking($request, $memorial);
+
+        $waiting = $memorial->members()->pending()->where('user_id', $request->user()?->id)->first();
+        if ($waiting !== null) {
+            return redirect()->route('family.waiting', $waiting);
+        }
 
         return $memorial->isFamily($request->user())
             ? redirect()->route('memorials.show', $memorial)
@@ -3192,6 +3246,13 @@ with `use App\Actions\LeaveFamily;`. In `family-manager.blade.php`, replace the 
                         @endif
 ```
 
+add to `lang/bn/family.php` and `lang/en/family.php` after `leave_take`:
+
+```php
+    'leave_take_confirm' => 'আপনার দেওয়া সব ছবি ও স্মৃতি মুছে যাবে, আর আপনি পরিবার থেকে বেরিয়ে যাবেন। এগুলো আর ফেরত আনা যাবে না।',
+    'leave_take_confirm' => 'All your photos and your story will be deleted and you will leave the family. They cannot be brought back.',
+```
+
 and before the last "back" link:
 
 ```blade
@@ -3201,7 +3262,7 @@ and before the last "back" link:
                 <div class="glass sheet mt-3 flex flex-col gap-3">
                     <p class="leading-[1.7]">{{ __('family.leave_question') }}</p>
                     <button type="button" wire:click="leave(false)" class="{{ $outline }}">{{ __('family.leave_keep') }}</button>
-                    <button type="button" wire:click="leave(true)" wire:confirm="{{ __('media.remove_confirm') }}" class="{{ $outline }}">{{ __('family.leave_take') }}</button>
+                    <button type="button" wire:click="leave(true)" wire:confirm="{{ __('family.leave_take_confirm') }}" class="{{ $outline }}">{{ __('family.leave_take') }}</button>
                 </div>
             </details>
         @endunless

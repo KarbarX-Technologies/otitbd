@@ -34,6 +34,7 @@ return [
     'leave_question' => 'What should happen to your photos and story?',
     'leave_keep' => 'Keep them, I will leave',
     'leave_take' => 'Delete them too',
+    'leave_take_confirm' => 'All your photos and your story will be deleted and you will leave the family. They cannot be brought back.',
     'left' => 'You have left the family.',
 
     'join_title' => 'Join the family',
