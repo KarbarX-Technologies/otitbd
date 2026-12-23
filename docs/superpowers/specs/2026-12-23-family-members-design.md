@@ -1,7 +1,8 @@
 # Family members, shared photos and handing over a page
 
-Date: 2026-12-23. Status: the owner agreed to D, E and F on 2026-12-23. The
-screens are drawn and wait for the owner; the build plan comes after.
+Date: 2026-12-23. Status: the owner agreed to D, E and F, and approved the
+screens, on 2026-12-23. Build plan:
+`docs/superpowers/plans/2026-12-24-family-members.md`, waiting for approval.
 
 Look: `design/family-members/` (pictures), and the second row of the canvas at
 https://claude.ai/artifact/172JGjLzdQt8jCPSFxwyHQ. All people in it are invented.
@@ -42,7 +43,7 @@ Decided by the owner on 2026-12-23:
 | See photos and stories waiting, or kept in the family | All | All | No |
 | Add photos, videos, one story | Yes, public at once | Yes, family at once, public after approval | No |
 | Edit or remove own photos and story | Yes | Yes | No |
-| Remove anyone's photo or story; order photos | Yes | No | No |
+| Remove anyone's photo or story | Yes | No | No |
 | Invite someone | Yes | Yes | No |
 | Accept someone who asks to join | Yes | No | No |
 | Remove a member | Yes | Only themselves | No |
@@ -52,7 +53,11 @@ Decided by the owner on 2026-12-23:
 Admins get no new right to look inside a family's page.
 
 These have no members: a person's own page while alive (OPEN 6), a বরেণ্য
-page, and any page without an owner.
+page, and any page without an owner. When an owner's account is deleted, the
+members who had joined can still open the page and ask an admin for it, but
+nobody can join or add to it until it has an owner.
+
+Putting photos in order is not part of this: no such screen exists yet.
 
 ## Joining
 
@@ -99,7 +104,7 @@ and the owner can remove them. Access ends at once in both cases.
   when a page leaves public view.
 - Each member has one story, up to 5,000 characters, shown under the main
   story with their name and relation. Editing an approved story sends it back
-  for approval.
+  for approval, and so does a member changing the caption of an approved photo.
 
 ## Handing over a page
 
@@ -115,7 +120,7 @@ and the owner can remove them. Access ends at once in both cases.
 4. On accepting, the page moves, and the old owner becomes a family member.
    Visibility, photos, stories, members and funding do not change.
 
-One request at a time for a page. The owner can cancel it until it is
+One offer at a time for a page. The owner can cancel it until it is
 accepted; it ends by itself after 30 days. A person's own page while alive
 cannot be handed over: heirs and the death report cover that.
 
@@ -158,15 +163,19 @@ account. The owner has no row.
 
 ### `memorial_stories`
 
-`memorial_id`, `user_id`, `body`, `show_name`, `audience`. Unique on page
-and account.
+`memorial_id`, `user_id`, `body`, `author_name`, `author_relation`,
+`show_name`, `audience`. Unique on page and account. The name and relation are
+copied so the story is still signed after its writer leaves the family;
+deleting the account clears both.
 
 ### `memorial_transfers`
 
 `memorial_id`, `from_user_id`, `to_user_id`, `to_phone`, `kind` (`owner`,
-`request`, `admin`), `status` (`pending`, `accepted`, `declined`,
-`cancelled`), `reason`, `owner_answer`, `decided_by`, `decided_at`. At most
-one pending per page, held by a partial unique index. `to_phone` is cleared
+`request`, `admin`, `death`), `status` (`pending`, `accepted`, `declined`,
+`cancelled`), `cause` (`died`, `unreachable`, `other`), `reason`,
+`owner_answer`, `decided_by`, `decided_at`. At most one pending per page and
+kind, held by a partial unique index, so a member's request to an admin never
+stops the owner handing the page over. `to_phone` is cleared
 once it is decided.
 
 ### `media`
@@ -182,12 +191,15 @@ stay, as today; the story stays with "পরিবারের একজন" as 
 ## Where it goes in the code
 
 - `MemorialPolicy::view` lets active members open the page. New abilities:
-  `contribute`, `invite`, `manageMembers`, `approve`, `transfer`.
+  `contribute`, `tellStory`, `seeFamily`, `invite`, `manageMembers`,
+  `confirmMember`, `approve`, `transfer`, `requestPage`.
   `manageMedia` stays the owner's; a member may touch only their own media.
-- `Media::visibleTo($user)` is the one place that decides which photos a
+- `Media::visibleTo($user, $memorial)` is the one place that decides which photos a
   person gets. The memorial page, cards, portrait and QR card all use it.
 - `TransferMemorial` is the one action that changes an owner. The owner's
-  hand-over, the admin form and `ApproveDeathReport` all go through it.
+  hand-over, the admin form and `ApproveDeathReport` all go through it. The
+  person a page is about never becomes a member of it.
+- The family list is at `/m/{memorial}/members`; `/family` is kept for the tree.
 
 ## Screens
 
@@ -227,12 +239,15 @@ what the public sees.
 
 ## Build order
 
-One commit each, each with its tests:
+One commit each, each with its tests, as in the build plan:
 
-1. `TransferMemorial`, the record, and a reason on the admin form
-2. Handing over by phone number, accepted by the new owner
-3. Members, invitations, asking to join, leaving
-4. Members' photos and videos, with approval
-5. Members' stories
-6. Handing over to a member; asking an admin for the page
-7. Counts, email, privacy page
+1. Members, and who may open a page
+2. `TransferMemorial`, the record, and a reason on the admin form
+3. The owner hands over the page
+4. Invitations
+5. Asking to join, leaving, removing
+6. Members' photos and videos
+7. Members' stories
+8. The owner's approval screen
+9. Asking an admin for the page
+10. Counts, email, privacy page
