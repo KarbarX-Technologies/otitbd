@@ -11,7 +11,9 @@
                 <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
             @endif
 
-            <livewire:contribute-form :page="request()->query('m')" :page-key="request()->query('key')" />
+            <div class="glass sheet">
+                <livewire:contribute-form :page="request()->query('m')" :page-key="request()->query('key')" />
+            </div>
         </div>
     </div>
 </x-layouts.app>

@@ -1,5 +1,5 @@
 /*
- * The home page only: one scene (sky, banyan, mist, water) in four themes.
+ * One scene (sky, banyan, mist, water) in four themes: all of it on the home page, less elsewhere (data-mood).
  * The shared header, footer and search form take the theme through the colour tokens of app.css.
  * Movement: CSS animates `transform`; scene.js sets the separate `translate` and `rotate`.
  */
@@ -14,7 +14,7 @@
     --color-sage: var(--link); --color-sage-dark: var(--ink); --color-sage-line: var(--link); --color-sage-mid: var(--mute);
     --color-sage-tint: var(--tint); --color-gold: var(--link); --color-gold-tint: var(--tint);
 
-    --font-serif: var(--font-noto-serif-bengali-home), Georgia, serif;
+    --font-serif: var(--font-noto-serif-bengali-scene), Georgia, serif;
 
     position: relative;
     overflow-x: clip;
@@ -23,11 +23,11 @@
 }
 
 .scene[data-theme='dawn'] {
-    --bg: #faf3ea; --tint: #f3e3d6; --s0: #b6bfe0; --s1: #f2cfc6; --w0: #efd6cd; --w1: #bfb3cc; --glow: rgb(255 226 190 / 0.95); --lf: #84915a;
+    --bg: #faf3ea; --mute: #39433b; --link: #22492f; --tint: #f3e3d6; --s0: #b6bfe0; --s1: #f2cfc6; --w0: #efd6cd; --w1: #bfb3cc; --glow: rgb(255 226 190 / 0.95); --lf: #84915a;
 }
 
 .scene[data-theme='dusk'] {
-    --bg: #f9f0e4; --glass: rgb(255 252 245 / 0.92); --tint: #f2dfcf; --rule: rgb(110 76 66 / 0.2);
+    --bg: #f9f0e4; --mute: #39433b; --link: #22492f; --glass: rgb(255 252 245 / 0.92); --tint: #f2dfcf; --rule: rgb(110 76 66 / 0.2);
     --s0: #9f9fcb; --s1: #eebcae; --w0: #efc9b2; --w1: #b294b1; --glow: rgb(255 220 158 / 0.95); --glint: #fff3d2; --lf: #8a8748;
 }
 
@@ -185,6 +185,8 @@
 }
 @media (min-width: 1366px) {
     .sky > .orb { left: calc(8px + var(--p) * (50vw - 528px - var(--size))); top: calc(32vh + var(--low) * 14vh); }
+    /* The text is wider on the other pages: the margin is 40px narrower. */
+    .scene:not([data-mood='full']) .orb { left: calc(8px + var(--p) * (50vw - 576px - var(--size))); }
 }
 @media (max-width: 1365px) {
     /* Light text scrolls over the moon here, so it dims. */
@@ -239,6 +241,20 @@
 .water-glow { left: 50%; bottom: 0; width: clamp(260px, 44vw, 640px); height: 300px; margin-left: calc(clamp(260px, 44vw, 640px) / -2); background: radial-gradient(50% 100% at 50% 0, var(--glow), transparent); opacity: 0.7; }
 .ripple { position: absolute; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--glint), transparent); animation: ripple 7s steps(70) infinite alternate; }
 .grass { left: -2%; bottom: -4px; width: 104%; height: 140px; }
+
+/* Every page but the home page: a low sky, leaves only in the top corners, water at the end. */
+.sheet { padding: clamp(20px, 3vw, 40px); border-radius: 28px; }
+.scene:not([data-mood='full']) {
+    > main { padding-top: clamp(64px, 7vw, 112px); }
+    .sky { height: 620px; }
+    .ridge { opacity: 0.6; }
+    .canopy canvas { height: clamp(150px, 16vw, 250px); }
+    .canopy.l canvas { width: 34vw; }
+    .canopy.r canvas { width: 38vw; }
+    .side { width: 11vw; }
+    .shore { margin-top: 0; padding-top: 150px; }
+}
+.scene[data-mood='still'] :is(.sway, .ripple) { animation: none; }
 
 /*
  * Movement. Paused off screen (.off) and while the tab is hidden (.asleep). A slow device gets the still picture (.light).

@@ -122,16 +122,25 @@ Colour, border and shadow transitions only, `.6s ease`. No transforms on
 hover, no scroll reveals, no animation library. All transitions off under
 `prefers-reduced-motion: reduce`.
 
-### Home page scene (exception, owner 2026-12-23)
+### The scene (exception, owner 2026-12-23)
 
-The home page only. Every other page keeps the rules above. Source: `resources/css/scene.css`,
+Every public and account page. The admin pages and the printed QR card do not use it and keep the
+rules above. Source: `resources/css/scene.css`,
 `resources/js/scene.js`; reference drawing: `design/serene-frontpage.html`.
 
 - **One scene:** sky, banyan, misty tree line, water and grass behind the whole page. Drawn with
   code; no images, no library.
+- **How much of it a page gets** (`mood` on `x-layouts.app`):
+  - `full`: the home page only. Everything, with petals, fireflies and rain.
+  - `quiet` (the default): reading pages. A low sky, leaves in the top corners, water at the end;
+    leaf sprays at the sides from 1366px.
+  - `calm`: a memorial page. As `quiet`, with no side leaves. The main portrait has the arch and wreath.
+  - `still`: sign-in, account and form pages. As `calm`, and nothing sways.
+  - `off`: admin.
+- **Text on the sky:** long text sits on a soft panel (`glass sheet`). Short text may sit on the sky.
 - **Four themes:** dawn, day, dusk, night, from the real sunrise and sunset. Colours are tokens
   under `.scene`; text keeps at least 4.5:1 in all four.
-- **Motion allowed here:** leaves sway, layers move with the scroll (parallax), blossoms open once.
+- **Motion allowed in the scene:** leaves sway, layers move with the scroll (parallax), blossoms open once.
   Only `transform`, `translate`, `rotate` and `opacity` move. All of it stops under
   `prefers-reduced-motion`, off screen and in a hidden tab.
 - **Light on slow devices:** no blur, filter or mask effects; soft layers are small drawings, stretched.

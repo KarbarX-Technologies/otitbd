@@ -2,7 +2,7 @@
     $today_date = now(config('app.display_timezone'))->locale(app()->getLocale());
     $scene = App\Support\Scene::current();
 @endphp
-<x-layouts.app :title="__('home.title')" :scene="$scene">
+<x-layouts.app :title="__('home.title')" mood="full" :scene="$scene">
     {{-- Title and search --}}
     <section class="hero" data-p=".09">
         <h1>{{ __('home.title') }}</h1>

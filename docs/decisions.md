@@ -270,7 +270,7 @@ the owner answers it; then move it to Decided with the date.
 ## Decided (2026-12-23, home page scene)
 
 - The home page is one calm scene that follows the time of day in
-  Bangladesh. The look is in `DESIGN.md`, "Home page scene".
+  Bangladesh. The look is in `DESIGN.md`, "The scene".
 - Weather comes from Open-Meteo.com for Shariatpur, fetched by our server
   every 30 minutes and cached. The visitor's own location is never used.
   When the fetch fails or is over 2 hours old, the sky is clear with a light
@@ -280,6 +280,13 @@ the owner answers it; then move it to Decided with the date.
   real rising and setting times are not followed.
 - "আজ স্মরণে": one person gets a large frame, two or more get equal smaller
   frames, and a day without anyone shows a quiet message in the same panel.
+
+## Decided (2026-12-23, the scene on every page)
+
+- Every public and account page uses the scene, quieter than the home page.
+  A memorial page is the calmest of the public pages: no petals, fireflies
+  or rain. Pages with forms keep still.
+- The admin pages and the printed QR card do not use it.
 
 ## OPEN (owner to answer)
 

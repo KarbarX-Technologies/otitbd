@@ -1,3 +1,4 @@
+@props(['full' => true])
 {{-- Still water and grass behind the closing words and the footer. --}}
 <div class="water" aria-hidden="true">
     <div class="water-air"></div>
@@ -6,5 +7,7 @@
     <div class="water-glow"></div>
     <div data-shimmer></div>
     <canvas class="grass" data-k="grass" data-m="14"></canvas>
-    <div data-flies></div>
+    @if ($full)
+        <div data-flies></div>
+    @endif
 </div>

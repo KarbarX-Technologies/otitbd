@@ -20,7 +20,7 @@
         'admin.settings' => 'admin.nav.settings',
     ];
 @endphp
-<x-layouts.app :title="$title.' · '.__('admin.title')" :noindex="true">
+<x-layouts.app :title="$title.' · '.__('admin.title')" :noindex="true" mood="off">
     <div class="flex grow justify-center px-5 pt-4 pb-16 md:px-10 md:pt-8">
         <div class="flex w-full max-w-280 min-w-0 flex-col gap-6">
             <nav aria-label="{{ __('admin.menu') }}" class="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">

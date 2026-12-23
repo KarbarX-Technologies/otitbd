@@ -1,9 +1,12 @@
 <?php
 
+use App\Models\User;
+use App\Support\NotableSection;
 use App\Support\Scene;
 use App\Support\Weather;
 use Carbon\Carbon;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withSession;
@@ -134,6 +137,27 @@ it('forces a scene from the address off the live site only', function () {
     get($address)->assertSee('data-theme="day"', false)->assertSee('data-weather="clear"', false)->assertSee('data-wind="light"', false);
 });
 
-it('leaves other pages without the scene', function () {
-    get(route('about'))->assertOk()->assertDontSee('data-theme=', false)->assertDontSeeText('Open-Meteo');
+it('gives each kind of page its own amount of scene', function (string $route, string $mood) {
+    NotableSection::setEnabled(true);
+
+    get(route($route))->assertOk()
+        ->assertSee('data-mood="'.$mood.'"', false)
+        ->assertSee('data-theme=', false)
+        ->assertSeeText('Weather data by Open-Meteo.com');
+})->with([
+    'home, all of it' => ['home', 'full'],
+    'about' => ['about', 'quiet'],
+    'privacy' => ['privacy', 'quiet'],
+    'districts' => ['districts.index', 'quiet'],
+    'notable' => ['notable.index', 'quiet'],
+    'search' => ['search', 'quiet'],
+    'ledger' => ['ledger', 'quiet'],
+    'contribute' => ['contribute', 'quiet'],
+    'contact' => ['contact', 'quiet'],
+]);
+
+it('leaves the admin panel without a scene', function () {
+    actingAs(User::factory()->create(['is_admin' => true]))->get(route('admin.dashboard'))->assertOk()
+        ->assertDontSee('data-mood=', false)
+        ->assertDontSeeText('Open-Meteo');
 });

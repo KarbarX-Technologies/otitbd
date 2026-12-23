@@ -19,9 +19,9 @@ export default defineConfig({
                     subsets: ['bengali', 'latin'],
                     preload: [{ weight: 500 }],
                 }),
-                /* The home page only; its layout asks for this alias in place of the one above. */
+                /* Pages with the scene; the layout asks for this alias in place of the one above. */
                 google('Noto Serif Bengali', {
-                    alias: 'noto-serif-bengali-home',
+                    alias: 'noto-serif-bengali-scene',
                     weights: [600],
                     subsets: ['bengali', 'latin'],
                     preload: [{ weight: 600 }],

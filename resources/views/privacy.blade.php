@@ -16,21 +16,23 @@
                 <p class="text-md leading-[1.75] md:text-lg">{{ __('privacy.summary') }}</p>
             </div>
 
-            @foreach (__('privacy.sections') as $number => $section)
-                <section aria-labelledby="privacy-{{ $number + 1 }}" class="flex flex-col gap-3">
-                    <h2 id="privacy-{{ $number + 1 }}" class="text-2xl">@digits($number + 1). {{ $section['heading'] }}</h2>
-                    <ul class="flex list-disc flex-col gap-2 ps-5 marker:text-sage-mid">
-                        @foreach ($section['items'] as $item)
-                            <li class="leading-[1.75] [&_strong]:font-medium [&_strong]:text-ink">{!! Str::inlineMarkdown($item) !!}</li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endforeach
+            <div class="glass sheet flex flex-col gap-10">
+                @foreach (__('privacy.sections') as $number => $section)
+                    <section aria-labelledby="privacy-{{ $number + 1 }}" class="flex flex-col gap-3">
+                        <h2 id="privacy-{{ $number + 1 }}" class="text-2xl">@digits($number + 1). {{ $section['heading'] }}</h2>
+                        <ul class="flex list-disc flex-col gap-2 ps-5 marker:text-sage-mid">
+                            @foreach ($section['items'] as $item)
+                                <li class="leading-[1.75] [&_strong]:font-medium [&_strong]:text-ink">{!! Str::inlineMarkdown($item) !!}</li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endforeach
 
-            <a href="{{ route('contact') }}" class="inline-flex min-h-11 items-center gap-2 self-start text-ui font-medium underline decoration-sage-mid underline-offset-[5px]">
-                {{ __('privacy.contact_link') }}
-                <x-icon name="arrow-right" class="size-4.5" />
-            </a>
+                <a href="{{ route('contact') }}" class="inline-flex min-h-11 items-center gap-2 self-start text-ui font-medium underline decoration-sage-mid underline-offset-[5px]">
+                    {{ __('privacy.contact_link') }}
+                    <x-icon name="arrow-right" class="size-4.5" />
+                </a>
+            </div>
         </article>
     </div>
 </x-layouts.app>

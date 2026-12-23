@@ -34,7 +34,7 @@
             </dl>
 
             {{-- By category --}}
-            <section aria-labelledby="by-category" class="flex flex-col gap-4">
+            <section aria-labelledby="by-category" class="glass sheet flex flex-col gap-4">
                 <h2 id="by-category" class="text-2xl">{{ __('ledger.by_category') }}</h2>
                 <x-admin.table>
                     <thead>
@@ -63,7 +63,7 @@
             </section>
 
             {{-- Money received: approved gifts only --}}
-            <section aria-labelledby="received" class="flex flex-col gap-4">
+            <section aria-labelledby="received" class="glass sheet flex flex-col gap-4">
                 <h2 id="received" class="text-2xl">{{ __('ledger.received') }}</h2>
                 <dl class="grid gap-4 md:grid-cols-3">
                     <div class="flex flex-col gap-1 rounded-card border border-line bg-surface p-5">
@@ -116,7 +116,7 @@
             </section>
 
             {{-- Every entry --}}
-            <section aria-labelledby="entries" class="flex flex-col gap-4">
+            <section aria-labelledby="entries" class="glass sheet flex flex-col gap-4">
                 <h2 id="entries" class="text-2xl">{{ __('ledger.entries') }}</h2>
                 @if ($costs->isEmpty())
                     <p class="rounded-card border border-line bg-surface p-5 leading-[1.7]">{{ __('ledger.empty') }}</p>

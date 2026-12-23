@@ -1,5 +1,5 @@
 /*
- * The home page's scene. Paints the banyan, mist, wreaths and grass on 2D canvases, each once
+ * The scene behind the pages (all of it on the home page, less elsewhere). Paints the banyan, mist, wreaths and grass on 2D canvases, each once
  * per theme or width change and only when it comes near the screen. The movement is cheap:
  * CSS sways `transform`; one requestAnimationFrame loop sets `translate` (parallax) and
  * `rotate` (a lean with scroll speed), and stops when everything has settled.
@@ -8,6 +8,9 @@
 const root = document.body;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const phone = window.matchMedia('(max-width: 639px)');
+/* How much of the scene this page has; see layouts/app.blade.php. */
+const mood = root.dataset.mood;
+const isFull = mood === 'full';
 
 const PALETTES = {
     day: { d: ['#2b5638', '#356542'], m: ['#4a7d47', '#3d6f42'], l: ['#8ab35c', '#6d9d4f'], far: ['#8fb79b', '#9fc3a6'], t: ['#54463a', '#6d5a48', '#a38c70'], r: ['#b9d6d0', '#98bfae', '#7ba98d'] },
@@ -291,7 +294,7 @@ function draw_canopy(g, W, H, a, vw) {
     const { d, m, l, t } = palette;
     const isLeft = a === 'l';
     const r = rng(isLeft ? 1201 : 907);
-    const size = vw < 700 ? 13 : 22;
+    const size = !isFull || vw < 700 ? 13 : 22;
     const envelope = (u) => 0.09 + 0.78 * Math.pow(1 - u, 2.7);
     const pass = (n, tone, reach) => {
         for (let i = 0; i < n; i++) {
@@ -316,7 +319,7 @@ function draw_side(g, W, H, a, vw, seed) {
     const { d, m, l, t, far } = palette;
     const isFar = a[1] === 'f';
     const r = rng(seed * 131 + 17);
-    const size = (vw < 1181 ? 15 : 22) * (isFar ? 0.8 : 1);
+    const size = (W < 200 ? 15 : 22) * (isFar ? 0.8 : 1);
     if (a[0] === 'r') {
         g.translate(W, 0);
         g.scale(-1, 1);
@@ -506,7 +509,15 @@ function furnish() {
     const edges = place('edges');
 
     /* side, top %, height, drift. Every second spray has a soft one behind it, but not on phones. */
-    [['l', 23, 460, -0.1], ['r', 30, 520, 0.09], ['l', 41, 520, 0.1], ['r', 50, 460, -0.1], ['l', 60, 500, -0.09], ['r', 68, 520, 0.1], ['l', 75, 420, 0.08]].forEach(([side, top, height, drift], i) => {
+    const sides = [['l', 23, 460, -0.1], ['r', 30, 520, 0.09], ['l', 41, 520, 0.1], ['r', 50, 460, -0.1], ['l', 60, 500, -0.09], ['r', 68, 520, 0.1], ['l', 75, 420, 0.08]];
+    /* On the other pages: only beside the text on a wide screen, fewer on a short page. An odd step keeps both sides in use. */
+    const gap = Math.ceil(5600 / root.offsetHeight) | 1;
+    const isRoomy = window.matchMedia('(min-width: 1366px)').matches;
+    const shown = (i) => isFull || (mood === 'quiet' && isRoomy && i % gap === 0);
+    sides.forEach(([side, top, height, drift], i) => {
+        if (!shown(i)) {
+            return;
+        }
         (phone.matches || i % 2 ? [false] : [true, false]).forEach((far) => {
             const box = add(edges, 'div', `side ${side}${far ? ' back' : ''}`, { top: `${top + (far ? 4.5 : 0)}%`, height: `${height}px` }, {
                 rail: '', p: far ? 0.26 : drift * 1.5, m: far ? 5 : 14, g: (side === 'l' ? -1 : 1) * (far ? 0.6 : 1),
@@ -515,7 +526,7 @@ function furnish() {
         });
     });
 
-    for (let i = 0; i < 16; i += phone.matches ? 4 : 2) {
+    for (let i = 0; isFull && i < 16; i += phone.matches ? 4 : 2) {
         const size = `${Math.round(15 + r() * 10)}px`;
         const style = { left: `${i % 4 < 2 ? 88 + r() * 9 : 1 + r() * 7}%`, top: `${4 + i * 5.4}%`, width: size, animationDelay: `${-Math.round(r() * 480) / 20}s` };
         if (i % 3 === 1) {
@@ -530,7 +541,7 @@ function furnish() {
         add(place('stars'), 'i', 'star', { left: `${r() * 100}%`, top: `${r() * 52}%`, width: size, height: size, opacity: 0.3 + r() * 0.6 });
     }
 
-    if (root.dataset.weather === 'rain') {
+    if (isFull && root.dataset.weather === 'rain') {
         place('rain').dataset.live = '';
         for (let i = 0; i < some(36); i++) {
             add(place('rain'), 'i', 'drop', { left: `${r() * 104}%`, animationDelay: `${-r() * 1.1}s` });
@@ -543,8 +554,10 @@ function furnish() {
         add(place('shimmer'), 'i', 'ripple', { left: `${50 - width / 2 + (r() - 0.5) * 7}%`, bottom: `${290 - i * 15 - r() * 6}px`, width: `${width}%`, height: `${1.5 + i * 0.14}px`, animationDelay: `${-r() * 7}s` });
     }
 
-    place('flies').dataset.live = '';
-    for (let i = 0; i < some(6); i++) {
+    if (isFull) {
+        place('flies').dataset.live = '';
+    }
+    for (let i = 0; isFull && i < some(6); i++) {
         add(place('flies'), 'i', 'fly', { left: `${4 + r() * 92}%`, bottom: `${60 + r() * 360}px`, animationDelay: `${-r() * 14}s` });
     }
 
@@ -588,7 +601,7 @@ function wake() {
 
 function move(time) {
     frame = 0;
-    if (calm.matches || root.classList.contains('light')) {
+    if (calm.matches || mood === 'still' || root.classList.contains('light')) {
         layers.forEach(({ el }) => {
             el.style.translate = '';
             el.style.rotate = '';
@@ -711,7 +724,7 @@ function followClock() {
         if (due && due.theme !== root.dataset.theme) {
             root.dataset.theme = due.theme;
             crossing = due.crossing;
-            document.querySelector('[data-theme-words]').textContent = due.words;
+            document.querySelectorAll('[data-theme-words]').forEach((el) => (el.textContent = due.words));
             document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--s0');
             repaint();
         }
@@ -728,7 +741,7 @@ furnish();
 watch();
 measure();
 followClock();
-if (!calm.matches) {
+if (!calm.matches && mood !== 'still') {
     watchSpeed();
 }
 
