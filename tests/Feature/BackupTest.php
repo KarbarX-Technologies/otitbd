@@ -29,7 +29,12 @@ beforeEach(function () {
     app()->useStoragePath($storage);
 });
 
-afterEach(fn () => File::deleteDirectory(storage_path()));
+/** Runs even when the setup failed before the switch above; storage_path() is then the real folder. */
+afterEach(function () {
+    if (str_starts_with(storage_path(), sys_get_temp_dir().'/otitbd-backup-test-')) {
+        File::deleteDirectory(storage_path());
+    }
+});
 
 function signInAsBackupAdmin(): void
 {
