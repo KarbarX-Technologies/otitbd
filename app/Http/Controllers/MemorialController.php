@@ -31,6 +31,7 @@ class MemorialController extends Controller
             'messages' => $memorial->messages()->approved()->get(),
             'circle' => $memorial->notable_field ? $memorial->notableCircle() : ['groups' => [], 'links' => []],
             'pageUrl' => $this->pageUrl($memorial),
+            'isFamily' => $memorial->isFamily($request->user()),
         ]);
     }
 
@@ -111,5 +112,13 @@ class MemorialController extends Controller
         abort_if(Gate::denies('transfer', $memorial), 404);
 
         return view('family.hand-over', ['memorial' => $memorial]);
+    }
+
+    /** The page's family; not found for anyone else. */
+    public function members(Memorial $memorial): View
+    {
+        abort_if(Gate::denies('seeFamily', $memorial), 404);
+
+        return view('family.members', ['memorial' => $memorial]);
     }
 }

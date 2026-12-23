@@ -60,6 +60,12 @@ class MemorialMember extends Model
         return filled($this->name) ? (string) $this->name : (string) __('family.someone');
     }
 
+    /** Only the owner can let them in: they asked by themselves, or someone other than their inviter said no before. */
+    public function waitsForOwner(): bool
+    {
+        return $this->invited_by === null || ($this->decided_by !== null && $this->decided_by !== $this->invited_by);
+    }
+
     /** @return BelongsTo<Memorial, $this> */
     public function memorial(): BelongsTo
     {

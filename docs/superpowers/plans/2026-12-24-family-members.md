@@ -2074,7 +2074,8 @@ it('stores only a hash of the link\'s secret', function () {
     $page = familyPage();
     $token = MemorialInvite::issue($page, $page->owner);
 
-    expect(MemorialInvite::sole()->token_hash)->toBe(hash('sha256', $token))->not->toContain($token);
+    expect(MemorialInvite::sole()->token_hash)->toBe(hash('sha256', $token))
+        ->and(MemorialInvite::sole()->toJson())->not->toContain($token);
 });
 
 it('names nobody in the title, which WhatsApp shows as the preview', function () {
@@ -2085,7 +2086,8 @@ it('names nobody in the title, which WhatsApp shows as the preview', function ()
         ->assertSee('নাসরিন আক্তার')->assertSee('content="noindex"', false)->getContent();
 
     expect(preg_match('#<head>(.*?)</head>#s', (string) $html, $head))->toBe(1)
-        ->and($head[1])->not->toContain('আব্দুল মালেক')->not->toContain('নাসরিন');
+        ->and($head[1])->not->toContain('আব্দুল মালেক')
+        ->and($head[1])->not->toContain('নাসরিন');
 });
 
 it('brings a guest back to the link after they sign in', function () {
@@ -2196,6 +2198,34 @@ it('shows the waiting screen only to the person waiting', function () {
     get(route('family.waiting', $waiting))->assertOk();
     actingAs(User::factory()->create());
     get(route('family.waiting', $waiting))->assertNotFound();
+});
+
+it('leaves only the owner to let back in someone who was removed', function () {
+    $page = familyPage();
+    $inviter = memberOf($page);
+    $removed = memberOf($page, ['name' => 'রিনা', 'status' => MemberStatus::Declined, 'decided_by' => $page->owner_id, 'decided_at' => now()]);
+    $row = $page->members()->where('user_id', $removed->id)->sole();
+
+    actingAs($removed);
+    post(route('family.join.store', MemorialInvite::issue($page, $inviter)), ['name' => 'রিনা', 'relation' => 'বোন']);
+    get(route('family.waiting', $row))->assertSee(__('family.wait_asked'));
+
+    actingAs($inviter);
+    Livewire::test(FamilyManager::class, ['memorial' => $page])->assertDontSee('রিনা')->call('confirm', $row->id)->assertForbidden();
+    actingAs($page->owner);
+    Livewire::test(FamilyManager::class, ['memorial' => $page])->assertSee('রিনা')->call('confirm', $row->id);
+    expect($row->fresh()?->status)->toBe(MemberStatus::Active);
+});
+
+it('links the family list from the page, for the family only', function () {
+    $page = familyPage(['visibility' => 'public']);
+    $link = route('memorials.members', $page);
+
+    get(route('memorials.show', $page))->assertDontSee($link);
+    actingAs(memberOf($page));
+    get(route('memorials.show', $page))->assertSee($link);
+    actingAs($page->owner);
+    get(route('memorials.show', $page))->assertSee($link);
 });
 
 it('cannot invite to a page without an owner', function () {
@@ -2337,9 +2367,9 @@ class JoinFamily
     public function handle(Memorial $memorial, User $user, string $name, string $relation, ?MemorialInvite $invite = null): string
     {
         return DB::transaction(function () use ($memorial, $user, $name, $relation, $invite): string {
-            // The account, then the page: two requests at once cannot pass a limit together.
-            User::query()->lockForUpdate()->findOrFail($user->id);
+            // The page, then the account: two requests at once cannot pass a limit together.
             $memorial = Memorial::query()->lockForUpdate()->findOrFail($memorial->id);
+            User::query()->lockForUpdate()->findOrFail($user->id);
 
             if (! $memorial->takesMembers()) {
                 return self::CLOSED;
@@ -2373,7 +2403,8 @@ class JoinFamily
                 'relation' => $relation,
                 'status' => MemberStatus::Pending,
                 'invited_by' => $invite?->created_by,
-                'decided_by' => null,
+                // Who said no before, if anyone: another member cannot undo that (waitsForOwner).
+                'decided_by' => $row?->decided_by,
                 'decided_at' => null,
             ]);
             if (blank($user->name)) {
@@ -2411,11 +2442,19 @@ class JoinFamily
     public function confirmMember(User $user, Memorial $memorial, MemorialMember $member): bool
     {
         return $member->memorial_id === $memorial->id && $memorial->takesMembers()
-            && ($this->owns($user, $memorial) || ($member->invited_by === $user->id && $memorial->hasActiveMember($user)));
+            && ($this->owns($user, $memorial) || (! $member->waitsForOwner() && $member->invited_by === $user->id && $memorial->hasActiveMember($user)));
     }
 ```
 
-with `use App\Models\MemorialMember;`.
+with `use App\Models\MemorialMember;`. In `MemorialMember`:
+
+```php
+    /** Only the owner can let them in: they asked by themselves, or someone other than their inviter said no before. */
+    public function waitsForOwner(): bool
+    {
+        return $this->invited_by === null || ($this->decided_by !== null && $this->decided_by !== $this->invited_by);
+    }
+```
 
 - [ ] **Step 6: Controller and routes**
 
@@ -2477,7 +2516,7 @@ class JoinController extends Controller
 
         return response()->view('family.join-waiting', [
             'memorial' => $member->memorial,
-            'inviter' => $member->inviter !== null ? $this->nameIn($member->memorial, $member->inviter) : null,
+            'inviter' => $member->inviter !== null && ! $member->waitsForOwner() ? $this->nameIn($member->memorial, $member->inviter) : null,
         ]);
     }
 
@@ -2549,6 +2588,15 @@ In the `auth` group:
 
         return view('family.members', ['memorial' => $memorial]);
     }
+```
+
+`MemorialController::show`: add `'isFamily' => $memorial->isFamily($request->user()),` to the view data. In `memorial.blade.php`, directly after the `@endcan` of `@can('update', $memorial)`:
+
+```blade
+                @if ($isFamily && ! $memorial->isOwnPageWhileAlive())
+                    <a href="{{ route('memorials.members', $memorial) }}"
+                        class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.members_link') }}</a>
+                @endif
 ```
 
 - [ ] **Step 7: Write `app/Livewire/FamilyManager.php`**
@@ -2639,7 +2687,8 @@ class FamilyManager extends Component
             'owner' => $memorial->owner,
             'active' => $active,
             'pending' => ! $memorial->takesMembers() ? collect() : $memorial->members()->pending()->with(['user', 'inviter'])
-                ->when(! $isOwner, fn ($query) => $query->where('invited_by', $user->id))->get(),
+                ->when(! $isOwner, fn ($query) => $query->where('invited_by', $user->id))->get()
+                ->filter(fn (MemorialMember $member) => $isOwner || ! $member->waitsForOwner()),
             'names' => $active->mapWithKeys(fn (MemorialMember $member) => [$member->user_id => $member->label()]),
         ]);
     }
@@ -2694,7 +2743,7 @@ class FamilyManager extends Component
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-1 text-center">
         <h1 class="font-serif text-[27px] leading-normal font-medium text-ink md:text-4xl">{{ __($inviteUrl ? 'family.invite' : 'family.title') }}</h1>
-        <p class="leading-[1.7]">{{ $memorial->name }} <x-life-years :memorial="$memorial" /></p>
+        <p class="leading-[1.7]">{{ $memorial->name }} <x-life-years :memorial="$memorial" class="before:content-['·_']" /></p>
     </div>
 
     @if ($inviteUrl)
@@ -2707,11 +2756,13 @@ class FamilyManager extends Component
                 <span x-show="!copied">{{ __('family.invite_copy') }}</span><span x-show="copied" x-cloak role="status">{{ __('family.invite_copied') }}</span>
             </button>
         </div>
-        <ul class="glass sheet flex list-disc flex-col gap-2 pl-10 leading-[1.7]">
-            @foreach (__('family.invite_facts') as $fact)
-                <li>{{ $fact }}</li>
-            @endforeach
-        </ul>
+        <div class="glass sheet">
+            <ul class="flex list-disc flex-col gap-2 pl-5 leading-[1.7]">
+                @foreach (__('family.invite_facts') as $fact)
+                    <li>{{ $fact }}</li>
+                @endforeach
+            </ul>
+        </div>
         <button type="button" wire:click="closeInvite" class="{{ $quiet }} self-center">{{ __('family.back') }}</button>
     @else
         @if ($pending->isNotEmpty())
@@ -2786,7 +2837,7 @@ class FamilyManager extends Component
         <div class="flex w-full max-w-130 min-w-0 flex-col gap-6">
             <div class="flex flex-col gap-1 text-center">
                 <h1 class="font-serif text-[25px] leading-normal font-medium text-ink md:text-4xl">{{ $inviter ? __('family.join_invited', ['name' => $inviter]) : __('family.join_title') }}</h1>
-                <p class="leading-[1.7]">{{ __('family.join_page', ['name' => $memorial->name]) }} <x-life-years :memorial="$memorial" /></p>
+                <p class="leading-[1.7]">{{ __('family.join_page', ['name' => $memorial->name]) }} <x-life-years :memorial="$memorial" class="before:content-['·_']" /></p>
             </div>
 
             <div class="glass sheet flex flex-col gap-5">
@@ -3096,12 +3147,9 @@ Routes in the `auth` group (a guest is sent to sign in and back):
     Route::post('/m/{memorial}/join', [JoinController::class, 'storeAsk'])->middleware('throttle:10,1')->name('memorials.join.store');
 ```
 
-`MemorialController::show`: add `'isFamily' => $memorial->isFamily($request->user()),` to the view data. In `memorial.blade.php`, directly after the `@endcan` of `@can('update', $memorial)`:
+In `memorial.blade.php`, before the `@endif` that closes the family link (Task 4):
 
 ```blade
-                @if ($isFamily && ! $memorial->isOwnPageWhileAlive())
-                    <a href="{{ route('memorials.members', $memorial) }}"
-                        class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.members_link') }}</a>
                 @elseif (! $isFamily && $memorial->takesMembers())
                     <a href="{{ route('memorials.join', $memorial->visibility === Visibility::Link ? [$memorial, 'key' => $memorial->link_token] : $memorial) }}" rel="nofollow"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.join_ask') }}</a>

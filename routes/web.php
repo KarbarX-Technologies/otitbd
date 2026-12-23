@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\PasswordLoginController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DistrictController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MemorialController;
@@ -36,6 +37,8 @@ Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorial
 Route::get('/m/{memorial}/card', [MemorialController::class, 'card'])->name('memorials.card');
 // A visitor's message; shown only after the family approves it.
 Route::post('/m/{memorial}/messages', [MemorialMessageController::class, 'store'])->middleware('throttle:30,1')->name('memorials.messages.store');
+// An invitation to join a page's family, opened from WhatsApp.
+Route::get('/join/{token}', [JoinController::class, 'invited'])->middleware('throttle:30,1')->name('family.join');
 Route::get('/districts', DistrictController::class)->name('districts.index');
 Route::get('/borenno', NotableController::class)->name('notable.index');
 Route::view('/about', 'about')->name('about');
@@ -84,6 +87,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/m/{memorial}/hand-over', [MemorialController::class, 'handOver'])->name('memorials.hand-over');
     Route::post('/my/offers/{transfer}/accept', [PageOfferController::class, 'accept'])->name('offers.accept');
     Route::post('/my/offers/{transfer}/decline', [PageOfferController::class, 'decline'])->name('offers.decline');
+    Route::post('/join/{token}', [JoinController::class, 'storeInvited'])->middleware('throttle:10,1')->name('family.join.store');
+    Route::get('/my/joining/{member}', [JoinController::class, 'waiting'])->name('family.waiting');
+    Route::get('/m/{memorial}/members', [MemorialController::class, 'members'])->name('memorials.members');
     Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
     Route::post('/my/account/email', [AccountContactController::class, 'requestEmail'])->middleware('throttle:10,1')->name('account.email');

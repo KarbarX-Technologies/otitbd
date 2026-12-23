@@ -28,6 +28,10 @@
                     <a href="{{ route('memorials.edit', $memorial) }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('editor.edit') }}</a>
                 @endcan
+                @if ($isFamily && ! $memorial->isOwnPageWhileAlive())
+                    <a href="{{ route('memorials.members', $memorial) }}"
+                        class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.members_link') }}</a>
+                @endif
                 @php($portrait = $media->first(fn ($item) => $item->kind === \App\Enums\MediaKind::Photo))
                 <figure class="flex flex-col gap-1.5 self-center md:self-stretch">
                     <x-scene.frame :person="['photo' => $portrait?->url(), 'name' => $memorial->name]" eager class="mb-9! self-center" />

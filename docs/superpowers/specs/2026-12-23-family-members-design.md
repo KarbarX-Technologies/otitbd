@@ -71,6 +71,8 @@ Putting photos in order is not part of this: no such screen exists yet.
 4. The one who invited, or the owner, confirms: "রাফি হোসেন (…৪৫৬) যোগ দিতে
    চান। ইনিই কি তিনি?" Until then they see nothing more. This stops a
    forwarded link from letting a stranger in.
+5. Someone the owner removed or declined can be invited again, but only the
+   owner can let them back in.
 
 The link's preview in WhatsApp names nobody, and the page is `noindex`.
 

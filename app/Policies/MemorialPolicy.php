@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\Visibility;
 use App\Models\Memorial;
+use App\Models\MemorialMember;
 use App\Models\User;
 
 /**
@@ -81,6 +82,31 @@ class MemorialPolicy
     public function transfer(User $user, Memorial $memorial): bool
     {
         return $this->owns($user, $memorial) && $memorial->takesMembers();
+    }
+
+    /** See who is in the family. */
+    public function seeFamily(User $user, Memorial $memorial): bool
+    {
+        return $memorial->isFamily($user) && ! $memorial->isOwnPageWhileAlive();
+    }
+
+    /** Send someone in the family a link to join. */
+    public function invite(User $user, Memorial $memorial): bool
+    {
+        return $memorial->takesMembers() && $memorial->isFamily($user);
+    }
+
+    /** Remove a relative, or answer anyone who asks to join. */
+    public function manageMembers(User $user, Memorial $memorial): bool
+    {
+        return $this->owns($user, $memorial) && $memorial->takesMembers();
+    }
+
+    /** Say yes or no to one person: the owner, or the relative who invited them. */
+    public function confirmMember(User $user, Memorial $memorial, MemorialMember $member): bool
+    {
+        return $member->memorial_id === $memorial->id && $memorial->takesMembers()
+            && ($this->owns($user, $memorial) || (! $member->waitsForOwner() && $member->invited_by === $user->id && $memorial->hasActiveMember($user)));
     }
 
     private function isNamedHeir(User $user, Memorial $memorial): bool
