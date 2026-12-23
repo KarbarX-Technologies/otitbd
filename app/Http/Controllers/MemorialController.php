@@ -104,4 +104,12 @@ class MemorialController extends Controller
 
         return view('memorial-editor', ['memorial' => $memorial, 'own' => $memorial->isOwnPageWhileAlive()]);
     }
+
+    /** The owner gives the page to someone else; not found for anyone but the owner. */
+    public function handOver(Memorial $memorial): View
+    {
+        abort_if(Gate::denies('transfer', $memorial), 404);
+
+        return view('family.hand-over', ['memorial' => $memorial]);
+    }
 }

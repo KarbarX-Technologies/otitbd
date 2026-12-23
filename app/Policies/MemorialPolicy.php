@@ -77,6 +77,12 @@ class MemorialPolicy
         return $this->owns($user, $memorial) || $this->isNamedHeir($user, $memorial);
     }
 
+    /** Give the page to someone else. An own page while alive goes to an heir instead. */
+    public function transfer(User $user, Memorial $memorial): bool
+    {
+        return $this->owns($user, $memorial) && $memorial->takesMembers();
+    }
+
     private function isNamedHeir(User $user, Memorial $memorial): bool
     {
         return $user->phone !== null && $user->phone_verified_at !== null

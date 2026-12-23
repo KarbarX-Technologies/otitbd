@@ -15,6 +15,25 @@
                 </div>
             </div>
 
+            @if (session('status'))
+                <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
+            @endif
+
+            @foreach ($offers as $offer)
+                <section class="glass sheet flex flex-col gap-3" aria-labelledby="offer-{{ $offer->id }}">
+                    <h2 id="offer-{{ $offer->id }}" class="font-serif text-xl font-medium text-ink">{{ $offer->memorial->name }}</h2>
+                    <x-life-years :memorial="$offer->memorial" class="text-meta text-muted" />
+                    <p class="leading-[1.7]">{{ __('family.offer', ['from' => $offer->from?->name ?: __('family.someone')]) }}</p>
+                    <form method="POST" action="{{ route('offers.accept', $offer) }}">@csrf
+                        <button type="submit" class="inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark">{{ __('family.offer_accept') }}</button>
+                    </form>
+                    <form method="POST" action="{{ route('offers.decline', $offer) }}">@csrf
+                        <button type="submit" class="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-button border border-sage-mid px-6 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.offer_decline') }}</button>
+                    </form>
+                    <p class="text-center text-meta text-muted">{{ __('family.offer_days') }}</p>
+                </section>
+            @endforeach
+
             @if ($heirOf->isNotEmpty())
                 <div class="flex flex-col gap-2 rounded-card border border-sage-mid bg-sage-tint p-5">
                     <p class="font-medium text-ink">{{ __('heirs.report.named_box') }}</p>

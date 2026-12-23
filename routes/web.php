@@ -16,6 +16,7 @@ use App\Http\Controllers\MemorialController;
 use App\Http\Controllers\MemorialMessageController;
 use App\Http\Controllers\MyMemorialsController;
 use App\Http\Controllers\NotableController;
+use App\Http\Controllers\PageOfferController;
 use App\Http\Controllers\SearchController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -80,6 +81,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/my/own-page', [MemorialController::class, 'createOwn'])->name('memorials.create-own');
     Route::view('/my/heir', 'heir-pages')->name('my.heir');
     Route::get('/m/{memorial}/edit', [MemorialController::class, 'edit'])->name('memorials.edit');
+    Route::get('/m/{memorial}/hand-over', [MemorialController::class, 'handOver'])->name('memorials.hand-over');
+    Route::post('/my/offers/{transfer}/accept', [PageOfferController::class, 'accept'])->name('offers.accept');
+    Route::post('/my/offers/{transfer}/decline', [PageOfferController::class, 'decline'])->name('offers.decline');
     Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
     Route::post('/my/account/email', [AccountContactController::class, 'requestEmail'])->middleware('throttle:10,1')->name('account.email');

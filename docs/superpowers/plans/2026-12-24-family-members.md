@@ -1660,7 +1660,7 @@ class AcceptPageOffer
         return DB::transaction(function () use ($offer, $user): bool {
             // The page first, always: two acceptances at once wait for each other here.
             $memorial = Memorial::query()->lockForUpdate()->find($offer->memorial_id);
-            $offer = MemorialTransfer::query()->live()->where('kind', TransferKind::Owner)->find($offer->id);
+            $offer = MemorialTransfer::query()->live()->where('kind', TransferKind::Owner)->lockForUpdate()->find($offer->id);
 
             if ($memorial === null || $offer === null || ! $offer->isFor($user)
                 || ! $memorial->takesMembers() || $memorial->owner_id !== $offer->from_user_id) {
@@ -1953,7 +1953,7 @@ class HandOver extends Component
     @else
         <div class="flex flex-col gap-1 text-center">
             <h1 class="{{ $h1 }}">{{ __('family.hand_who') }}</h1>
-            <p class="leading-[1.7]">{{ $memorial->name }} <x-life-years :memorial="$memorial" /></p>
+            <p class="leading-[1.7]">{{ $memorial->name }} <x-life-years :memorial="$memorial" class="before:content-['·_']" /></p>
         </div>
         <form wire:submit="next" novalidate class="flex flex-col gap-5">
             <fieldset class="glass sheet flex min-w-0 flex-col">
@@ -1972,11 +1972,11 @@ class HandOver extends Component
                     <input type="radio" wire:model="choice" value="phone" class="size-6 shrink-0 accent-sage">
                 </label>
                 <label for="hand-phone" class="text-label font-medium text-ink">{{ __('family.hand_phone') }}</label>
-                <input id="hand-phone" type="tel" inputmode="tel" autocomplete="off" wire:model="phone" x-on:focus="$wire.choice = 'phone'" placeholder="@digits('01XXXXXXXXX')"
+                <input id="hand-phone" type="tel" inputmode="tel" autocomplete="off" wire:model="phone" x-on:input="$wire.choice = 'phone'" placeholder="@digits('01XXXXXXXXX')"
                     class="mt-2 h-12 w-full rounded-field border border-field bg-surface-raised px-3.5 text-ui text-ink aria-invalid:border-gold"
                     @error('phone') aria-invalid="true" aria-describedby="hand-phone-error" @enderror>
-                @error('phone') <p id="hand-phone-error" class="{{ $error }}">@digits($message)</p> @enderror
-                @error('choice') <p role="alert" class="{{ $error }}">{{ $message }}</p> @enderror
+                @error('phone') <p id="hand-phone-error" class="mt-2 {{ $error }}">@digits($message)</p> @enderror
+                @error('choice') <p role="alert" class="mt-2 {{ $error }}">{{ $message }}</p> @enderror
             </fieldset>
             <button type="submit" class="{{ $main }}">{{ __('family.hand_next') }}</button>
         </form>

@@ -18,6 +18,9 @@
                         <livewire:heir-manager :memorial="$memorial" />
                     @endif
                     <livewire:message-moderation :memorial="$memorial" />
+                    @can('transfer', $memorial)
+                        <a href="{{ route('memorials.hand-over', $memorial) }}" class="inline-flex min-h-11 items-center self-start text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('family.hand_title') }}</a>
+                    @endcan
                 @endif
             </div>
         </div>

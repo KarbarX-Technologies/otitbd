@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Memorial;
 use App\Models\MemorialMember;
+use App\Models\MemorialTransfer;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -26,6 +27,8 @@ class MyMemorialsController extends Controller
             'hasOwnPage' => $user->ownPage()->exists(),
             // Own pages that named this person's confirmed phone as an heir: names only.
             'heirOf' => Memorial::query()->reportableBy($user)->whereNot('owner_id', $user->id)->orderBy('name_bn')->pluck('name_bn'),
+            // Pages someone would like to give them.
+            'offers' => MemorialTransfer::query()->live()->offeredTo($user)->with(['memorial', 'from'])->latest('id')->get(),
             // The pages Memorial::hasActiveMember() lets them into.
             'joined' => MemorialMember::query()->active()->whereBelongsTo($user)
                 ->whereHas('memorial', fn ($query) => $query->whereNull('notable_field')
