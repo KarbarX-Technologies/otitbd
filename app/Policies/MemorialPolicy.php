@@ -12,7 +12,7 @@ use App\Models\User;
  * - The owner may always open their own page, whatever its visibility.
  * - public: anyone, unless it is a living person who has not consented.
  * - link: anyone holding the secret key from the family's link.
- * - family: family members only. Only the owner for now; more family members come later.
+ * - family: the owner and the relatives who have joined (memorial_members, active).
  *
  * Visitors' messages are approved by the owner; on a page with no owner (বরেণ্য), by an admin.
  * Photos and videos are the owner's; an admin may add them only while a page has no owner, to
@@ -24,7 +24,7 @@ class MemorialPolicy
 {
     public function view(?User $user, Memorial $memorial, ?string $key = null): bool
     {
-        if ($this->owns($user, $memorial)) {
+        if ($memorial->isFamily($user)) {
             return true;
         }
 

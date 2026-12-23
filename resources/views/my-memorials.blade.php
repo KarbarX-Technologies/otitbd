@@ -53,6 +53,25 @@
                 <x-admin.pager :paginator="$memorials" />
             @endif
 
+            @if ($joined->isNotEmpty())
+                <section class="glass sheet flex flex-col gap-2" aria-labelledby="joined-heading">
+                    <h2 id="joined-heading" class="font-serif text-xl font-medium text-ink">{{ __('family.joined_heading') }}</h2>
+                    <ul class="flex flex-col divide-y divide-line">
+                        @foreach ($joined as $member)
+                            <li class="flex items-center justify-between gap-4 py-3">
+                                <span class="flex min-w-0 flex-col">
+                                    <span class="font-serif text-lg font-medium text-ink">{{ $member->memorial->name }}</span>
+                                    @if ($member->relation)
+                                        <span class="text-meta text-muted">{{ __('family.you_are', ['relation' => $member->relation]) }}</span>
+                                    @endif
+                                </span>
+                                <a href="{{ route('memorials.show', $member->memorial) }}" class="inline-flex min-h-11 shrink-0 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6">
                 <a href="{{ route('account.edit') }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('account.link') }}</a>
                 <form method="POST" action="{{ route('logout') }}">

@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Memorial;
+use App\Models\MemorialMember;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** The pages the signed-in person looks after, whatever their visibility. */
+/** The pages the signed-in person looks after, whatever their visibility, and those they have joined. */
 class MyMemorialsController extends Controller
 {
     public function __invoke(Request $request): View
@@ -25,6 +26,11 @@ class MyMemorialsController extends Controller
             'hasOwnPage' => $user->ownPage()->exists(),
             // Own pages that named this person's confirmed phone as an heir: names only.
             'heirOf' => Memorial::query()->reportableBy($user)->whereNot('owner_id', $user->id)->orderBy('name_bn')->pluck('name_bn'),
+            // The pages Memorial::hasActiveMember() lets them into.
+            'joined' => MemorialMember::query()->active()->whereBelongsTo($user)
+                ->whereHas('memorial', fn ($query) => $query->whereNull('notable_field')
+                    ->where(fn ($page) => $page->whereNull('subject_user_id')->orWhere('is_living', false)))
+                ->with('memorial')->latest('id')->get(),
         ]);
     }
 }

@@ -253,6 +253,35 @@ class Memorial extends Model
     }
 
     /**
+     * Relatives who joined or asked to, oldest first. The owner is not among them.
+     *
+     * @return HasMany<MemorialMember, $this>
+     */
+    public function members(): HasMany
+    {
+        return $this->hasMany(MemorialMember::class)->orderBy('id');
+    }
+
+    /** Has this person joined, on a page that can have members? */
+    public function hasActiveMember(User $user): bool
+    {
+        return ! $this->isOwnPageWhileAlive() && $this->notable_field === null
+            && $this->members()->active()->where('user_id', $user->id)->exists();
+    }
+
+    /** The page's family: its owner and the relatives who joined. */
+    public function isFamily(?User $user): bool
+    {
+        return $user !== null && ($this->owner_id === $user->id || $this->hasActiveMember($user));
+    }
+
+    /** May relatives join and add to it? Not an own page while alive, a বরেণ্য page or one with no owner. */
+    public function takesMembers(): bool
+    {
+        return $this->owner_id !== null && $this->notable_field === null && ! $this->isOwnPageWhileAlive();
+    }
+
+    /**
      * Reports that the person of this own page has died, newest first.
      *
      * @return HasMany<DeathReport, $this>
