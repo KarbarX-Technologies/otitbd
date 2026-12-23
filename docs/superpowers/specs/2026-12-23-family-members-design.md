@@ -1,7 +1,10 @@
 # Family members, shared photos and handing over a page
 
-Date: 2026-12-23. Status: the owner agreed to D, E and F on 2026-12-23. Next:
-pictures of the screens, then the build plan.
+Date: 2026-12-23. Status: the owner agreed to D, E and F on 2026-12-23. The
+screens are drawn and wait for the owner; the build plan comes after.
+
+Look: `design/family-members/` (pictures), and the second row of the canvas at
+https://claude.ai/artifact/172JGjLzdQt8jCPSFxwyHQ. All people in it are invented.
 
 Built before the family tree (`2026-12-23-family-tree-design.md`), which uses
 it. It is useful without the tree, so it is not behind the tree's switch.
@@ -36,7 +39,7 @@ Decided by the owner on 2026-12-23:
 | | Owner | Family member | Anyone else |
 |---|---|---|---|
 | Open a family-only or link-only page | Yes | Yes | As today |
-| See photos and stories waiting for approval | All | All | No |
+| See photos and stories waiting, or kept in the family | All | All | No |
 | Add photos, videos, one story | Yes, public at once | Yes, family at once, public after approval | No |
 | Edit or remove own photos and story | Yes | Yes | No |
 | Remove anyone's photo or story; order photos | Yes | No | No |
@@ -84,12 +87,15 @@ and the owner can remove them. Access ends at once in both cases.
 - Everyone in the family sees who added each photo. The public does not.
 - The limits per page (300 photos, 20 videos, set by the admin) are shared by
   the whole family.
-- The portrait is the first **approved** photo in the owner's order.
-- The owner approves one by one or all together. The screen reminds them:
+- The portrait is the first photo **everyone may see** in the owner's order.
+- For each photo, video and story from a member, the owner chooses one of three:
+  "সবাই দেখুক", "শুধু পরিবার" or "মুছে দিন". The first two take it off the
+  waiting list and can be changed later. "সব কটি সবাইকে দেখান" approves all at
+  once. The screen reminds them:
   "ছবিতে জীবিত কেউ থাকলে তাঁর সম্মতি নিয়ে নিন।"
 - On a family-only page approval still applies, so nothing becomes public by
   surprise if the owner opens the page to everyone later.
-- When an approval is taken back, the file gets a new name, as already happens
+- When a photo everyone could see goes back to the family only, the file gets a new name, as already happens
   when a page leaves public view.
 - Each member has one story, up to 5,000 characters, shown under the main
   story with their name and relation. Editing an approved story sends it back
@@ -152,7 +158,7 @@ account. The owner has no row.
 
 ### `memorial_stories`
 
-`memorial_id`, `user_id`, `body`, `show_name`, `approved_at`. Unique on page
+`memorial_id`, `user_id`, `body`, `show_name`, `audience`. Unique on page
 and account.
 
 ### `memorial_transfers`
@@ -165,8 +171,10 @@ once it is decided.
 
 ### `media`
 
-New column `approved_at`. Every existing photo and video is marked approved by
-the migration, so no page changes on the day this ships.
+New column `audience`: `waiting` (new from a member; only the family sees it),
+`family` (the owner decided so) or `everyone` (whoever may open the page).
+Every existing photo and video becomes `everyone` in the migration, so no page
+changes on the day this ships. Stories use the same three.
 
 When an account is deleted: memberships, invitations and requests go; photos
 stay, as today; the story stays with "পরিবারের একজন" as its writer.
@@ -184,9 +192,9 @@ stay, as today; the story stays with "পরিবারের একজন" as 
 ## Screens
 
 All in the scene, mood `still`, phone first: the family list with "invite",
-the invitation, waiting for a yes, approving photos and stories, handing over,
-and the offer under "আমার পাতা". Pictures come before the build, as for the
-tree.
+the invitation, waiting for a yes, the page as the family sees it, approving
+photos and stories, handing over (choose, last look, waiting for an answer), and
+the offer under "আমার পাতা". Drawn in `design/family-members/`.
 
 The admin list of requests stays in the plain admin style.
 
@@ -200,7 +208,8 @@ Pest feature tests on PostgreSQL, written first.
   anyone in without a yes.
 - **Approval:** an unapproved photo or story never reaches a visitor, in HTML,
   Livewire state, cards, portrait, home page or QR card; existing photos stay
-  visible after the migration; taking back approval renames the file.
+  visible after the migration; a photo or story kept for the family
+  never reaches a visitor either; going back to the family only renames the file.
 - **Members' limits:** every "No" in the table above, tried directly against
   the server.
 - **Names:** a member's name is not in the public page unless they ticked it.
