@@ -1,5 +1,5 @@
 @php($title = $memorial ? __('editor.edit_title') : ($own ? __('editor.own_title') : __('editor.create_title')))
-<x-layouts.app :title="$title" :noindex="true">
+<x-layouts.app :title="$title" :noindex="true" mood="still">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
         <div class="flex w-full max-w-190 min-w-0 flex-col gap-6">
             <div class="flex flex-col gap-2">
@@ -9,15 +9,17 @@
                 @endunless
             </div>
 
-            <livewire:memorial-editor :memorial="$memorial" :own="$own" />
+            <div class="glass sheet flex flex-col gap-6">
+                <livewire:memorial-editor :memorial="$memorial" :own="$own" />
 
-            @if ($memorial)
-                <livewire:media-manager :memorial="$memorial" />
-                @if ($own)
-                    <livewire:heir-manager :memorial="$memorial" />
+                @if ($memorial)
+                    <livewire:media-manager :memorial="$memorial" />
+                    @if ($own)
+                        <livewire:heir-manager :memorial="$memorial" />
+                    @endif
+                    <livewire:message-moderation :memorial="$memorial" />
                 @endif
-                <livewire:message-moderation :memorial="$memorial" />
-            @endif
+            </div>
         </div>
     </div>
 </x-layouts.app>

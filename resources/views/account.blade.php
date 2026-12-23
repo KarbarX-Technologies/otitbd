@@ -10,7 +10,7 @@
     $button = 'inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark';
     $section = 'flex flex-col gap-5 rounded-panel border border-line bg-surface p-6 shadow-card md:p-8';
 @endphp
-<x-layouts.app :title="__('account.title')" :noindex="true">
+<x-layouts.app :title="__('account.title')" :noindex="true" mood="still">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
         <div class="flex w-full max-w-110 min-w-0 flex-col gap-6">
             <h1 class="font-serif text-[28px] leading-normal font-medium text-ink md:text-4xl">{{ __('account.title') }}</h1>

@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('editor.mine')" :noindex="true">
+<x-layouts.app :title="__('editor.mine')" :noindex="true" mood="still">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
         <div class="flex w-full max-w-190 min-w-0 flex-col gap-6">
             <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -26,7 +26,7 @@
             @if ($memorials->isEmpty())
                 <p class="rounded-card border border-line bg-surface p-5 leading-[1.7]">{{ __('editor.mine_empty') }}</p>
             @else
-                <ul class="flex flex-col divide-y divide-line border-y border-line">
+                <ul class="glass sheet flex flex-col divide-y divide-line">
                     @foreach ($memorials as $memorial)
                         <li class="flex flex-col gap-2 py-4 md:flex-row md:items-center md:justify-between md:gap-6">
                             <div class="flex min-w-0 flex-col gap-0.5">

@@ -155,6 +155,8 @@ it('gives each kind of page its own amount of scene', function (string $route, s
     'ledger' => ['ledger', 'quiet'],
     'contribute' => ['contribute', 'quiet'],
     'contact' => ['contact', 'quiet'],
+    'login, nothing moves' => ['login', 'still'],
+    'register, nothing moves' => ['register', 'still'],
 ]);
 
 it('gives a memorial the calmest scene and its printed card none', function () {
@@ -163,6 +165,10 @@ it('gives a memorial the calmest scene and its printed card none', function () {
     get(route('memorials.show', $memorial))->assertOk()->assertSee('data-mood="calm"', false);
     get(route('memorials.card', $memorial))->assertOk()->assertDontSee('data-mood=', false);
 });
+
+it('keeps forms still on the account pages', function (string $route) {
+    actingAs(User::factory()->create())->get(route($route))->assertOk()->assertSee('data-mood="still"', false);
+})->with(['my.memorials', 'account.edit', 'memorials.create', 'my.heir']);
 
 it('leaves the admin panel without a scene', function () {
     actingAs(User::factory()->create(['is_admin' => true]))->get(route('admin.dashboard'))->assertOk()

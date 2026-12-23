@@ -2,7 +2,7 @@
     $field = 'h-13 w-full rounded-field border border-field bg-surface-raised px-4 text-lg text-ink hover:border-sage-mid aria-invalid:border-gold';
     $button = 'inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark';
 @endphp
-<x-layouts.app :title="__('auth.reset_title')" :noindex="true">
+<x-layouts.app :title="__('auth.reset_title')" :noindex="true" mood="still">
     <section class="flex grow justify-center px-5 pt-8 pb-16 md:px-10 md:pt-16 md:pb-24">
         <div class="flex w-full max-w-110 flex-col gap-6 self-start rounded-panel border border-line bg-surface p-6 shadow-card md:p-8">
             <x-branch class="h-10 w-20" />

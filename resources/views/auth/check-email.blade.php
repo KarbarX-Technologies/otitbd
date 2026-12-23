@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('auth.check_title')" :noindex="true">
+<x-layouts.app :title="__('auth.check_title')" :noindex="true" mood="still">
     <section class="flex grow justify-center px-5 pt-8 pb-16 md:px-10 md:pt-16 md:pb-24">
         <div class="flex w-full max-w-110 flex-col gap-6 self-start rounded-panel border border-line bg-surface p-6 shadow-card md:p-8">
             <x-branch class="h-10 w-20" />
