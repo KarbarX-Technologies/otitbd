@@ -160,7 +160,34 @@ function bud(g, x, y, length, angle) {
     g.restore();
 }
 
+/** Fade out what is drawn along the gradient. Baked in: a CSS mask costs time on every frame. */
+function fade(g, W, H, gradient) {
+    gradient.addColorStop(0, '#000');
+    gradient.addColorStop(1, 'transparent');
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, W, H);
+}
+
 /* ---------- Drawings, one per canvas[data-k] ---------- */
+
+/** Soft beams around the sun or moon: each from, to (degrees). */
+function draw_rays(g, W, H) {
+    const c = W / 2;
+    g.fillStyle = getComputedStyle(root).getPropertyValue('--glow');
+    /* Read back, the canvas always writes it as rgba(r, g, b, a). */
+    const glow = g.fillStyle;
+    const clear = glow.replace(/[\d.]+\)$/, '0)');
+    const f = g.createConicGradient((-70 * Math.PI) / 180, c, c);
+    [[6, 21], [48, 69], [92, 112], [140, 160], [205, 230], [290, 312]].forEach(([from, to]) => {
+        f.addColorStop(from / 360, clear);
+        f.addColorStop((from + to) / 720, glow);
+        f.addColorStop(to / 360, clear);
+    });
+    g.fillStyle = f;
+    g.fillRect(0, 0, W, H);
+    fade(g, W, H, g.createRadialGradient(c, c, c * 0.1, c, c, c * 0.95));
+}
 
 /** The moon in its real phase (the sun is CSS). */
 function draw_orb(g, W) {
@@ -244,6 +271,7 @@ function draw_trunk(g, W, H) {
         ribbon(g, [[x, 0], [x + 5, H * 0.15], [x - 6, H * 0.3], [x + 3, H * (0.32 + r() * 0.3)]], 2.4, 0.7, t[1]);
     }
     g.globalAlpha = 1;
+    fade(g, W, H, g.createLinearGradient(0, H * 0.62, 0, H * 0.98));
 }
 
 function draw_far(g, W, H, a, vw) {
@@ -251,7 +279,7 @@ function draw_far(g, W, H, a, vw) {
     const r = rng(77);
     const size = vw < 700 ? 12 : 19;
     const tone = (q) => (q() > 0.5 ? far : [far[1], far[0]]);
-    const n = Math.round((W / size) * 2.4);
+    const n = Math.round((W / size) * 1.6);
     for (let i = 0; i < n; i++) {
         const x = r() * W;
         const edge = Math.pow(Math.abs(x / W - 0.5) * 2, 1.7);
@@ -273,7 +301,7 @@ function draw_canopy(g, W, H, a, vw) {
             spray(g, r, x, y, size * (2 + r() * 2.6), Math.PI / 2 + (isLeft ? -0.35 : 0.35) + (r() - 0.5) * 1.7, size, tone, t[0]);
         }
     };
-    const n = Math.round((W * H * 0.3) / (size * size));
+    const n = Math.round((W * H * 0.23) / (size * size));
     pass(n * 0.42, () => d, 0.8);
     pass(n * 0.36, (q) => (q() < 0.72 ? m : d), 0.86);
     pass(n * 0.2, (q) => (q() < 0.42 ? l : m), 0.92);
@@ -413,7 +441,7 @@ function draw_grass(g, W, H) {
 }
 
 const DRAWINGS = {
-    orb: draw_orb, ridge: draw_ridge, trunk: draw_trunk, far: draw_far, canopy: draw_canopy, side: draw_side,
+    orb: draw_orb, rays: draw_rays, ridge: draw_ridge, trunk: draw_trunk, far: draw_far, canopy: draw_canopy, side: draw_side,
     flower: draw_flower, wreath: draw_wreath, sprig: draw_sprig, grass: draw_grass,
 };
 
@@ -426,8 +454,9 @@ function paint(canvas) {
         return;
     }
     canvas.painted = state;
-    /* The tree line is soft: one pixel per pixel is enough. */
-    const ratio = canvas.dataset.k === 'ridge' ? 1 : Math.min(phone.matches ? 1.5 : 2, window.devicePixelRatio || 1);
+    /* The far leaves and the tree line are soft: few pixels, stretched, look like mist and cost no blur filter. */
+    const isSoft = ['ridge', 'far', 'rays'].includes(canvas.dataset.k) || canvas.dataset.a?.[1] === 'f';
+    const ratio = isSoft ? 0.4 : Math.min(1.5, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * ratio);
     canvas.height = Math.round(H * ratio);
     const g = canvas.getContext('2d');
@@ -476,55 +505,54 @@ function furnish() {
     const place = (name) => document.querySelector(`[data-${name}]`);
     const edges = place('edges');
 
-    /* side, top %, height, drift. Every spray has a soft one behind it; phones keep only the near ones. */
+    /* side, top %, height, drift. Every second spray has a soft one behind it, but not on phones. */
     [['l', 23, 460, -0.1], ['r', 30, 520, 0.09], ['l', 41, 520, 0.1], ['r', 50, 460, -0.1], ['l', 60, 500, -0.09], ['r', 68, 520, 0.1], ['l', 75, 420, 0.08]].forEach(([side, top, height, drift], i) => {
-        (phone.matches ? [false] : [true, false]).forEach((far) => {
+        (phone.matches || i % 2 ? [false] : [true, false]).forEach((far) => {
             const box = add(edges, 'div', `side ${side}${far ? ' back' : ''}`, { top: `${top + (far ? 4.5 : 0)}%`, height: `${height}px` }, {
                 rail: '', p: far ? 0.26 : drift * 1.5, m: far ? 5 : 14, g: (side === 'l' ? -1 : 1) * (far ? 0.6 : 1),
             });
-            add(box, 'canvas', 'sway', { animationDelay: `${-r() * 9}s` }, { k: 'side', a: side + (far ? 'f' : 'n'), seed: i + (far ? 40 : 3), live: '' });
+            add(box, 'canvas', far ? '' : 'sway', { animationDelay: `${-Math.round(r() * 180) / 10}s` }, { k: 'side', a: side + (far ? 'f' : 'n'), seed: i + (far ? 40 : 3), live: '' });
         });
     });
 
-    for (let i = 0; i < 16; i += phone.matches ? 2 : 1) {
+    for (let i = 0; i < 16; i += phone.matches ? 4 : 2) {
         const size = `${Math.round(15 + r() * 10)}px`;
-        const style = { left: `${i % 4 < 2 ? 88 + r() * 9 : 1 + r() * 7}%`, top: `${4 + i * 5.4}%`, width: size, animationDelay: `${-r() * 24}s` };
+        const style = { left: `${i % 4 < 2 ? 88 + r() * 9 : 1 + r() * 7}%`, top: `${4 + i * 5.4}%`, width: size, animationDelay: `${-Math.round(r() * 480) / 20}s` };
         if (i % 3 === 1) {
-            add(edges, 'canvas', 'fall', { ...style, height: size, animationDuration: '28s' }, { k: 'flower', a: i, live: '' });
+            add(edges, 'canvas', 'fall', { ...style, height: size }, { k: 'flower', a: i, live: '' });
         } else {
             add(edges, 'div', 'fall', style, { live: '' }).innerHTML = '<svg viewBox="0 0 44 28"><path d="M2 14C10 2 26 0 42 13C27 25 11 25 2 14Z"/><path d="M2 14C15 12 28 12 42 13" fill="none" stroke="#fff" stroke-opacity=".35"/></svg>';
         }
     }
 
-    place('stars').dataset.live = '';
     for (let i = 0; i < some(46); i++) {
         const size = `${1 + r() * 1.4}px`;
-        add(place('stars'), 'i', 'star', { left: `${r() * 100}%`, top: `${r() * 52}%`, width: size, height: size, animationDelay: `${-r() * 5}s` });
+        add(place('stars'), 'i', 'star', { left: `${r() * 100}%`, top: `${r() * 52}%`, width: size, height: size, opacity: 0.3 + r() * 0.6 });
     }
 
     if (root.dataset.weather === 'rain') {
         place('rain').dataset.live = '';
-        for (let i = 0; i < some(60); i++) {
+        for (let i = 0; i < some(36); i++) {
             add(place('rain'), 'i', 'drop', { left: `${r() * 104}%`, animationDelay: `${-r() * 1.1}s` });
         }
     }
 
     place('shimmer').dataset.live = '';
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 16; i += 2) {
         const width = 7 + i * 1.3 + r() * 9;
         add(place('shimmer'), 'i', 'ripple', { left: `${50 - width / 2 + (r() - 0.5) * 7}%`, bottom: `${290 - i * 15 - r() * 6}px`, width: `${width}%`, height: `${1.5 + i * 0.14}px`, animationDelay: `${-r() * 7}s` });
     }
 
     place('flies').dataset.live = '';
-    for (let i = 0; i < some(9); i++) {
+    for (let i = 0; i < some(6); i++) {
         add(place('flies'), 'i', 'fly', { left: `${4 + r() * 92}%`, bottom: `${60 + r() * 360}px`, animationDelay: `${-r() * 14}s` });
     }
 
     /* Blossoms on the rim of each frame: x %, y %, size %. */
     document.querySelectorAll('[data-blooms]').forEach((wreath) => {
         [[17, 83, 22], [83, 85, 19], [30, 89, 16], [74, 20.5, 15], [71, 90, 13], [13, 71, 14], [16.5, 55, 10], [82.5, 31, 11], [63, 13, 10], [85, 66, 9]].slice(0, Number(wreath.dataset.blooms)).forEach(([x, y, size], i) => {
-            const spot = add(wreath, 'span', '', { left: `${x}%`, top: `${y}%`, width: `${size}%`, margin: `-${size / 2}% 0 0 -${size / 2}%`, animationDelay: `${0.15 + i * 0.13}s` }, { rv: 'bloom', m: 3 + (i % 3) * 2 });
-            add(spot, 'canvas', 'twirl', { animationDelay: `${-i * 1.7}s` }, { k: 'flower', a: i * 3 + 1, live: '' });
+            const spot = add(wreath, 'span', '', { left: `${x}%`, top: `${y}%`, width: `${size}%`, margin: `-${size / 2}% 0 0 -${size / 2}%`, animationDelay: `${0.15 + i * 0.13}s` }, { rv: 'bloom' });
+            add(spot, 'canvas', '', {}, { k: 'flower', a: i * 3 + 1 });
         });
     });
 }
@@ -560,7 +588,7 @@ function wake() {
 
 function move(time) {
     frame = 0;
-    if (calm.matches) {
+    if (calm.matches || root.classList.contains('light')) {
         layers.forEach(({ el }) => {
             el.style.translate = '';
             el.style.rotate = '';
@@ -570,6 +598,9 @@ function move(time) {
     }
 
     /* The same speed on 60 Hz and 120 Hz screens. */
+    if (lastTime) {
+        judge(time - lastTime);
+    }
     const ticks = lastTime ? Math.min(3, (time - lastTime) / 16.7) : 1;
     lastTime = time;
     const ease = (share) => 1 - Math.pow(1 - share, ticks);
@@ -599,6 +630,41 @@ function move(time) {
     if (!settled) {
         frame = requestAnimationFrame(move);
     }
+}
+
+/**
+ * A device that draws under about 30 frames a second keeps the picture and loses the movement.
+ * Judged on the running average, so one slow frame does not count.
+ */
+let average = 16;
+let judged = 0;
+
+function judge(gap) {
+    if (gap > 500 || waiting.size) {
+        return;
+    }
+    average += (gap - average) * 0.08;
+    judged++;
+    if (judged > 30 && average > 32) {
+        root.classList.add('light');
+        wake();
+    }
+}
+
+/** Also judge the first seconds, before anybody scrolls. */
+function watchSpeed() {
+    let last = 0;
+    let frames = 0;
+    const next = (time) => {
+        if (last) {
+            judge(time - last);
+        }
+        last = time;
+        if (++frames < 90 && !root.classList.contains('light')) {
+            requestAnimationFrame(next);
+        }
+    };
+    setTimeout(() => requestAnimationFrame(next), 1500);
 }
 
 /* ---------- Start ---------- */
@@ -662,6 +728,9 @@ furnish();
 watch();
 measure();
 followClock();
+if (!calm.matches) {
+    watchSpeed();
+}
 
 let paintedWidth = root.offsetWidth;
 let resizing = 0;

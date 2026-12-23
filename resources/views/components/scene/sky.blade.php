@@ -9,16 +9,16 @@
 <div class="sky" aria-hidden="true">
     <div data-stars></div>
     <div class="orb" style="--p: {{ round($scene->progress, 3) }}" data-crossing="{{ json_encode($scene->crossing) }}">
-        <div class="orb-glow" data-live></div>
-        <div class="orb-rays" data-live></div>
-        <canvas data-k="orb"></canvas>
+        <div class="orb-glow"></div>
+        <canvas class="orb-rays" data-k="rays"></canvas>
+        <canvas class="orb-moon" data-k="orb"></canvas>
     </div>
     <canvas class="ridge" data-k="ridge" data-a="0" data-p=".26" data-m="4" style="top: 560px"></canvas>
     <canvas class="ridge" data-k="ridge" data-a="1" data-p=".18" data-m="8" style="top: 630px"></canvas>
     <canvas class="ridge" data-k="ridge" data-a="2" data-p=".1" data-m="12" style="top: 710px; height: 330px"></canvas>
-    <div class="mist" data-live style="left: -10%; top: 640px; height: 130px"></div>
-    <div class="mist" data-live style="left: -20%; top: 740px; height: 150px; animation-delay: -30s"></div>
-    <div class="mist cloud" data-live style="left: -10%; top: 40px; height: 420px"></div>
+    <div class="mist" style="left: -10%; top: 640px; height: 130px"></div>
+    <div class="mist" style="left: -20%; top: 740px; height: 150px"></div>
+    <div class="mist cloud" style="left: -10%; top: 40px; height: 420px"></div>
     <canvas class="trunk" data-k="trunk" data-p=".06" data-m="10"></canvas>
     <canvas class="far" data-k="far" data-p=".16" data-m="7"></canvas>
     <div class="canopy l" data-p="-.07" data-m="18" data-g="-.35"><canvas class="sway" data-live data-k="canopy" data-a="l"></canvas></div>

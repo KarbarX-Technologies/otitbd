@@ -134,6 +134,9 @@ The home page only. Every other page keeps the rules above. Source: `resources/c
 - **Motion allowed here:** leaves sway, layers move with the scroll (parallax), blossoms open once.
   Only `transform`, `translate`, `rotate` and `opacity` move. All of it stops under
   `prefers-reduced-motion`, off screen and in a hidden tab.
+- **Light on slow devices:** no blur, filter or mask effects; soft layers are small drawings, stretched.
+  Leaves move 10 to 20 steps a second. A device that draws under about 30 frames a second
+  keeps the picture and loses the movement (`.light`).
 - **Sun and moon** stay fixed on the screen while the page scrolls and cross the sky with the
   clock. Below 1366px the moon dims once text scrolls over it.
 - **A crescent** appears only as the real moon in its real phase, never as an ornament.

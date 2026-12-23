@@ -4,7 +4,7 @@
  * Movement: CSS animates `transform`; scene.js sets the separate `translate` and `rotate`.
  */
 .scene {
-    --bg: #f3f5ec; --glass: rgb(255 255 251 / 0.8); --solid: #fffffb; --tint: #e0ecdc; --hi: rgb(255 255 255 / 0.7);
+    --bg: #f3f5ec; --glass: rgb(255 255 251 / 0.92); --solid: #fffffb; --tint: #e0ecdc; --hi: rgb(255 255 255 / 0.7);
     --ink: #26302a; --mute: #4c584f; --rule: rgb(60 90 70 / 0.18); --link: #2c5a3c; --btn: #2f6144; --btn-ink: #fffffb;
     --s0: #a9d3e2; --s1: #cfe6e2; --w0: #c3dedb; --w1: #93bfc1; --glow: rgb(255 244 205 / 0.95); --glint: #fffdf0; --lf: #5f8f52;
     --amp: 0.8deg;
@@ -27,13 +27,13 @@
 }
 
 .scene[data-theme='dusk'] {
-    --bg: #f9f0e4; --glass: rgb(255 252 245 / 0.8); --tint: #f2dfcf; --rule: rgb(110 76 66 / 0.2);
+    --bg: #f9f0e4; --glass: rgb(255 252 245 / 0.92); --tint: #f2dfcf; --rule: rgb(110 76 66 / 0.2);
     --s0: #9f9fcb; --s1: #eebcae; --w0: #efc9b2; --w1: #b294b1; --glow: rgb(255 220 158 / 0.95); --glint: #fff3d2; --lf: #8a8748;
 }
 
 .scene[data-theme='night'] {
     color-scheme: dark;
-    --bg: #0d1a22; --glass: rgb(24 42 51 / 0.72); --solid: #1a2d37; --tint: #1c343c; --hi: rgb(255 255 255 / 0.06);
+    --bg: #0d1a22; --glass: rgb(22 39 48 / 0.94); --solid: #1a2d37; --tint: #1c343c; --hi: rgb(255 255 255 / 0.06);
     --ink: #eff0e6; --mute: #bccac6; --rule: rgb(190 220 215 / 0.16); --link: #b5dcb9; --btn: #b5dcb9; --btn-ink: #0f2219;
     --s0: #050d1a; --s1: #12303f; --w0: #1b3e4c; --w1: #081520; --glow: rgb(196 220 226 / 0.5); --glint: #e6efdc; --lf: #2f6350;
 }
@@ -51,8 +51,6 @@
     background: var(--glass);
     border: 1px solid var(--rule);
     box-shadow: 0 1px 0 var(--hi) inset, 0 18px 50px -24px rgb(20 34 30 / 0.35);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
 }
 
 .scene > header > div {
@@ -60,8 +58,6 @@
     border: 1px solid var(--rule);
     border-radius: 999px;
     background: var(--glass);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
 }
 
 .scene .site-login { color: var(--btn-ink); background: var(--btn); border-color: transparent; font-weight: 600; }
@@ -151,7 +147,7 @@
 
 .medallion-card { display: block; flex: 1; padding: 34px 14px 26px; border-radius: 140px 140px 26px 26px; text-align: center; }
 .medallion { position: relative; display: block; width: 84px; margin: 0 auto 24px; }
-.medallion canvas { position: absolute; left: -24px; top: -20px; width: 132px; height: 132px; animation: breathe 10s ease-in-out infinite alternate; }
+.medallion canvas { position: absolute; left: -24px; top: -20px; width: 132px; height: 132px; }
 
 .medallion :is(img, span) {
     position: relative;
@@ -196,31 +192,22 @@
     .water > :is(.water-glow, [data-shimmer]) { opacity: 0.35; }
 }
 .orb::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, #fffdf0, #fff0c4 75%, #ffe2a0); }
-.orb canvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
-.scene[data-theme='night'] .orb canvas { display: block; }
+.orb canvas { position: absolute; }
+.orb .orb-rays { inset: -400%; width: 900%; height: 900%; opacity: 0.26; }
+.orb .orb-moon { display: none; inset: 0; width: 100%; height: 100%; }
+.scene[data-theme='night'] .orb-moon { display: block; }
 .scene[data-theme='night'] .orb::after { content: none; }
 .scene:is([data-weather='clouds'], [data-weather='rain']) .orb { display: none; }
-.orb-glow { position: absolute; inset: -260%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0.6; animation: breathe 9s ease-in-out infinite alternate; }
-
-.orb-rays {
-    position: absolute;
-    inset: -560%;
-    border-radius: 50%;
-    background: conic-gradient(from 20deg, transparent 0 6deg, var(--glow) 13deg, transparent 21deg 48deg, var(--glow) 60deg, transparent 69deg 92deg, var(--glow) 99deg, transparent 112deg 140deg, var(--glow) 152deg, transparent 160deg 205deg, var(--glow) 216deg, transparent 230deg 290deg, var(--glow) 301deg, transparent 312deg);
-    -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent 92%);
-    mask-image: radial-gradient(closest-side, #000 10%, transparent 92%);
-    opacity: 0.26;
-    animation: rays 40s ease-in-out infinite alternate;
-}
+.orb-glow { position: absolute; inset: -260%; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: 0.6; }
 
 .ridge { left: -2%; width: 104%; height: 300px; }
-.mist { width: 120%; background: radial-gradient(closest-side, var(--bg), transparent); opacity: 0.6; animation: drift 70s ease-in-out infinite alternate; }
+.mist { width: 120%; background: radial-gradient(closest-side, var(--bg), transparent); opacity: 0.6; }
 .scene[data-theme='night'] .mist { opacity: 0.35; }
 .scene[data-weather='fog'] .mist { opacity: 1; }
 .mist.cloud { display: none; background: radial-gradient(closest-side, var(--s1), transparent); }
 .scene:is([data-weather='clouds'], [data-weather='rain']) .mist.cloud { display: block; opacity: 0.9; }
-.trunk { right: -5vw; top: -10px; width: 34vw; height: 900px; -webkit-mask-image: linear-gradient(#000 62%, transparent 98%); mask-image: linear-gradient(#000 62%, transparent 98%); }
-.far { left: -3%; top: -10px; width: 106%; height: clamp(230px, 30vw, 430px); filter: blur(2px); opacity: 0.55; }
+.trunk { right: -5vw; top: -10px; width: 34vw; height: 900px; }
+.far { left: -3%; top: -10px; width: 106%; height: clamp(230px, 30vw, 430px); opacity: 0.55; }
 .canopy { top: -14px; }
 .canopy canvas { height: clamp(270px, 35vw, 500px); transform-origin: inherit; }
 .canopy.l { left: -3vw; transform-origin: 0 0; }
@@ -231,13 +218,13 @@
 .side { width: 17vw; max-width: 300px; }
 .side.l { left: -2.5vw; transform-origin: 0 10%; }
 .side.r { right: -2.5vw; transform-origin: 100% 10%; }
-.side.back { opacity: 0.5; filter: blur(2px); }
+.side.back { opacity: 0.5; }
 .side canvas { width: 100%; height: 100%; transform-origin: inherit; }
 
-.star { position: absolute; border-radius: 50%; background: #f4f1dd; animation: twinkle 5s ease-in-out infinite alternate; }
+.star { position: absolute; border-radius: 50%; background: #f4f1dd; }
 .scene:not([data-theme='night']) [data-stars], .scene:is([data-weather='clouds'], [data-weather='rain']) [data-stars] { display: none; }
 .drop { position: absolute; top: 0; width: 1px; height: 30px; background: var(--mute); opacity: 0.35; animation: rain 1.1s linear infinite; }
-.fly { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #f3e79a; box-shadow: 0 0 10px 4px rgb(243 231 154 / 0.5); animation: fly 14s ease-in-out infinite alternate; }
+.fly { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #f3e79a; box-shadow: 0 0 10px 4px rgb(243 231 154 / 0.5); animation: fly 14s steps(60) infinite alternate; }
 .scene:is([data-theme='dawn'], [data-theme='day'], [data-weather='rain']) [data-flies] { display: none; }
 .fall { fill: var(--lf); opacity: 0; animation: fall 24s linear infinite; }
 .scene[data-wind='still'] .fall { display: none; }
@@ -250,24 +237,34 @@
 .water .ridge { bottom: 200px; height: 210px; }
 .water-still { inset: auto 0 0; height: 300px; background: linear-gradient(180deg, var(--w0), var(--w1)); }
 .water-glow { left: 50%; bottom: 0; width: clamp(260px, 44vw, 640px); height: 300px; margin-left: calc(clamp(260px, 44vw, 640px) / -2); background: radial-gradient(50% 100% at 50% 0, var(--glow), transparent); opacity: 0.7; }
-.ripple { position: absolute; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--glint), transparent); animation: ripple 7s ease-in-out infinite alternate; }
+.ripple { position: absolute; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--glint), transparent); animation: ripple 7s steps(70) infinite alternate; }
 .grass { left: -2%; bottom: -4px; width: 104%; height: 140px; }
 
-/* Movement. Paused off screen (.off) and while the tab is hidden (.asleep). */
-.sway { animation: sway 9s ease-in-out infinite alternate; }
-.scene[data-wind='windy'] .sway { animation-duration: 4s; }
-.twirl { animation: twirl 8s ease-in-out infinite alternate; }
-.scene[data-wind='still'] :is(.sway, .twirl) { animation: none; }
+/*
+ * Movement. Paused off screen (.off) and while the tab is hidden (.asleep). A slow device gets the still picture (.light).
+ * Leaves move in steps of a tenth of a second, a fraction of a pixel each: it looks smooth and
+ * the screen is redrawn 10 times a second instead of 60.
+ */
+.sky > [data-p] { will-change: transform; }
+.sway { animation: sway 18s steps(15) infinite; }
+.scene[data-wind='windy'] .sway { animation-duration: 9s; }
+.scene[data-wind='still'] .sway { animation: none; }
 .in { animation: rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .bloom { animation: bloom 1.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.light :is(.sway, .ripple, .fly) { animation: none; }
+.light :is(.fall, .drop) { display: none; }
+.light .sky > [data-p] { will-change: auto; }
 .off, .off *, .asleep * { animation-play-state: paused !important; }
 
-@keyframes sway { from { transform: rotate(calc(var(--amp) * -1)); } to { transform: rotate(var(--amp)); } }
-@keyframes twirl { from { transform: rotate(-9deg) scale(0.97); } to { transform: rotate(9deg) scale(1.03); } }
-@keyframes breathe { from { transform: scale(0.94); } to { transform: scale(1.07); } }
-@keyframes rays { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
-@keyframes drift { from { transform: translateX(-5%); } to { transform: translateX(6%); } }
-@keyframes twinkle { from { opacity: 0.25; } to { opacity: 0.95; } }
+@keyframes sway {
+    0%, 100% { transform: rotate(calc(var(--amp) * -1)); }
+    8.333%, 91.667% { transform: rotate(calc(var(--amp) * -0.866)); }
+    16.667%, 83.333% { transform: rotate(calc(var(--amp) * -0.5)); }
+    25%, 75% { transform: rotate(0deg); }
+    33.333%, 66.667% { transform: rotate(calc(var(--amp) * 0.5)); }
+    41.667%, 58.333% { transform: rotate(calc(var(--amp) * 0.866)); }
+    50% { transform: rotate(var(--amp)); }
+}
 @keyframes rain { from { transform: translate(0, -80px); } to { transform: translate(-30px, 1040px); } }
 @keyframes ripple { from { transform: scaleX(0.72); opacity: 0.35; } to { transform: scaleX(1.12); opacity: 0.85; } }
 @keyframes settle { from { transform: translateY(16px); } to { transform: none; } }
@@ -282,12 +279,13 @@
     100% { transform: translate(-14px, -40px); opacity: 0.15; }
 }
 
+/* 20 steps a second: each step's count is its share of the 24 seconds. */
 @keyframes fall {
-    0% { transform: translate(0, 0) rotate(0); opacity: 0; }
-    8% { opacity: 0.9; }
-    35% { transform: translate(50px, 170px) rotate(130deg); }
-    65% { transform: translate(-10px, 360px) rotate(220deg); }
-    92% { opacity: 0.7; }
+    0% { transform: translate(0, 0) rotate(0); opacity: 0; animation-timing-function: steps(38); }
+    8% { transform: translate(11px, 39px) rotate(30deg); opacity: 0.9; animation-timing-function: steps(130); }
+    35% { transform: translate(50px, 170px) rotate(130deg); animation-timing-function: steps(144); }
+    65% { transform: translate(-10px, 360px) rotate(220deg); animation-timing-function: steps(130); }
+    92% { transform: translate(44px, 515px) rotate(343deg); opacity: 0.7; animation-timing-function: steps(38); }
     100% { transform: translate(60px, 560px) rotate(380deg); opacity: 0; }
 }
 
@@ -297,14 +295,9 @@
     .side.r { right: -58px; }
 }
 
-/* Phones: blur is slow there, so the panels are more solid instead. */
 @media (max-width: 639px) {
-    .scene { --glass: rgb(255 255 251 / 0.92); }
-    .scene[data-theme='night'] { --glass: rgb(22 39 48 / 0.94); }
-    .glass, .scene > header > div { -webkit-backdrop-filter: none; backdrop-filter: none; }
     .scene > header > div { padding-left: 14px; }
     .trunk { right: -20vw; }
-    .far, .side.back { filter: none; }
     .arch:not(.arch-small) { margin-inline: auto; }
     .grass { height: 90px; }
     .shore > footer { padding-bottom: 96px; }
