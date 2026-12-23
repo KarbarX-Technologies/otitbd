@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\Audience;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Jobs\ProcessPhoto;
@@ -79,6 +80,7 @@ class FetchNotablePhotos extends Command
         $media = $memorial->media()->create([
             'kind' => MediaKind::Photo,
             'status' => MediaStatus::Processing,
+            'audience' => Audience::Everyone,
             'disk' => $store,
             'upload_path' => $path,
             'credit' => $photo['credit'],

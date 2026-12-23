@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Audience;
+use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Enums\Visibility;
+use App\Models\Media;
 use App\Models\Memorial;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\QRCode;
@@ -25,13 +28,19 @@ class MemorialController extends Controller
 
         $memorial->load(['district', 'upazila', 'union']);
 
+        $isFamily = $memorial->isFamily($request->user());
+        $media = $memorial->media()->visibleTo($request->user(), $memorial)->where('status', MediaStatus::Ready)
+            ->when($isFamily, fn ($query) => $query->with('uploader'))->get();
+
         return view('memorial', [
             'memorial' => $memorial,
-            'media' => $memorial->media()->where('status', MediaStatus::Ready)->get(),
+            'media' => $media,
+            'portrait' => $media->first(fn (Media $item): bool => $item->kind === MediaKind::Photo && $item->audience === Audience::Everyone),
+            'names' => $isFamily ? $memorial->familyNames() : [],
             'messages' => $memorial->messages()->approved()->get(),
             'circle' => $memorial->notable_field ? $memorial->notableCircle() : ['groups' => [], 'links' => []],
             'pageUrl' => $this->pageUrl($memorial),
-            'isFamily' => $memorial->isFamily($request->user()),
+            'isFamily' => $isFamily,
         ]);
     }
 
@@ -120,5 +129,13 @@ class MemorialController extends Controller
         abort_if(Gate::denies('seeFamily', $memorial), 404);
 
         return view('family.members', ['memorial' => $memorial]);
+    }
+
+    /** Where a member, or the owner, adds photos and their own story. */
+    public function add(Memorial $memorial): View
+    {
+        abort_if(! $memorial->takesMembers() || Gate::denies('contribute', $memorial), 404);
+
+        return view('family.add', ['memorial' => $memorial]);
     }
 }

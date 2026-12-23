@@ -542,7 +542,7 @@ return [
     'approve_named' => 'সবাই লেখার নিচে তাঁর নাম দেখবেন।',
     'approve_unnamed' => 'লেখার নিচে নাম থাকবে “পরিবারের একজন”।',
     'approve_stories' => 'সব স্মৃতি',
-    'now_everyone' => 'সবাই দেখছেন',
+    'now_everyone' => 'পাতা খুললেই দেখা যায়',
 
     // Handing over
     'hand_title' => 'পাতাটি অন্য কাউকে দিন',
@@ -701,7 +701,7 @@ return [
     'approve_named' => 'Everyone will see their name under it.',
     'approve_unnamed' => 'It will be signed "A family member".',
     'approve_stories' => 'All memories',
-    'now_everyone' => 'Everyone sees it',
+    'now_everyone' => 'Anyone who opens the page sees it',
 
     'hand_title' => 'Give this page to someone else',
     'hand_who' => 'Who will you give the page to?',
@@ -3353,17 +3353,18 @@ it('never names who added a photo to the public', function () {
     $page = familyPage(['visibility' => 'public']);
     $photo = sharedPhoto($page, Audience::Everyone, memberOf($page, ['name' => 'ইমরান চৌধুরী']));
 
-    get(route('memorials.show', $page))->assertSee((string) $photo->thumb_path)->assertDontSee('ইমরান চৌধুরী');
+    get(route('memorials.show', $page))->assertSee((string) $photo->thumb_path)
+        ->assertDontSee('ইমরান চৌধুরী')->assertDontSee((string) $photo->uploader?->name);
 });
 
 it('uses the first photo everyone may see as the portrait', function () {
     $page = familyPage(['visibility' => 'public']);
-    $hidden = sharedPhoto($page, Audience::Family);
+    sharedPhoto($page, Audience::Family);
     $shown = sharedPhoto($page, Audience::Everyone);
 
     expect($page->portrait?->id)->toBe($shown->id);
     actingAs($page->owner);
-    expect(get(route('memorials.show', $page))->viewData('portrait')->id)->toBe($shown->id)->not->toBe($hidden->id);
+    expect(get(route('memorials.show', $page))->viewData('portrait')->id)->toBe($shown->id);
 });
 
 it('makes a member\'s upload wait and the owner\'s public', function () {
@@ -3399,6 +3400,17 @@ it('does not let a member decide who sees a photo', function () {
 
     Livewire::test(MediaManager::class, ['memorial' => $page])->call('setAudience', $mine->id, 'everyone')->assertForbidden();
     expect($mine->fresh()?->audience)->toBe(Audience::Waiting);
+});
+
+it('has no family-only photos on a living person\'s own page', function () {
+    $user = User::factory()->create();
+    $page = Memorial::factory()->living()->create(['owner_id' => $user->id, 'subject_user_id' => $user->id]);
+    $photo = sharedPhoto($page, Audience::Everyone, $page->owner);
+    actingAs($page->owner);
+
+    Livewire::test(MediaManager::class, ['memorial' => $page])->assertDontSee(__('family.approve_family'))
+        ->call('setAudience', $photo->id, 'family')->assertForbidden();
+    expect($photo->fresh()?->audience)->toBe(Audience::Everyone);
 });
 
 it('sends an approved photo back for approval when its adder changes the caption', function () {
@@ -3440,8 +3452,10 @@ it('ends uploading when someone is no longer a member, and on a page without an 
     $orphan = familyPage();
     actingAs(memberOf($orphan));
     get(route('memorials.add', $orphan))->assertOk();
+    $open = Livewire::test(MediaManager::class, ['memorial' => $orphan]);
     $orphan->owner?->delete();
     get(route('memorials.add', $orphan))->assertNotFound();
+    $open->call('start', 'photo', 300_000, 'image/jpeg')->assertForbidden();
 });
 
 it('does not show an admin the family\'s own photos on a page left without an owner', function () {
@@ -3580,7 +3594,7 @@ in `booted()`, and:
     }
 ```
 
-In `MediaManager`: replace `manageMedia` with `contribute` in `mount()` and `memorial()`. In `mount()`, set `$this->captions = $this->editable($memorial)->pluck('caption', 'id')->…`. In `start()`'s `create([...])` add `'audience' => Gate::allows('manageMedia', $memorial) ? Audience::Everyone : Audience::Waiting,`. In `render()` use `$this->editable($memorial)->where('status', '!=', MediaStatus::Uploading)->get()` and pass `'manages' => Gate::allows('manageMedia', $memorial) && $memorial->owner_id !== null,`. Change `ownMedia()` to `return $this->editable($this->memorial())->whereKey($id)->first();`. In `saveCaption()` replace the last two lines with:
+In `MediaManager`: replace `manageMedia` with `contribute` in `mount()` and `memorial()`. In `mount()`, set `$this->captions = $this->editable($memorial)->pluck('caption', 'id')->…`. In `start()`'s `create([...])` add `'audience' => Gate::allows('manageMedia', $memorial) ? Audience::Everyone : Audience::Waiting,`. In `render()` use `$this->editable($memorial)->where('status', '!=', MediaStatus::Uploading)->get()` and pass `'shared' => $memorial->takesMembers(), 'manages' => $this->decides($memorial),`. Change `ownMedia()` to `return $this->editable($this->memorial())->whereKey($id)->first();`. In `saveCaption()` replace the last two lines with:
 
 ```php
         $caption = trim((string) ($this->captions[$id] ?? ''));
@@ -3600,12 +3614,18 @@ and add:
     /** Everyone or only the family: for whoever manages the page's photos. */
     public function setAudience(int $id, string $audience): void
     {
-        Gate::authorize('manageMedia', $this->memorial());
+        abort_unless($this->decides($this->memorial()), 403);
 
         $audience = Audience::tryFrom($audience);
         if ($audience === Audience::Everyone || $audience === Audience::Family) {
             $this->ownMedia($id)?->update(['audience' => $audience]);
         }
+    }
+
+    /** Only a page that relatives can join has photos for the family alone. */
+    private function decides(Memorial $memorial): bool
+    {
+        return $memorial->takesMembers() && Gate::allows('manageMedia', $memorial);
     }
 
     /**
@@ -3624,10 +3644,10 @@ and add:
     }
 ```
 
-The page limits in `start()` keep counting all of `$memorial->media()`: they are shared by the family. In `media-manager.blade.php`, before the remove button:
+The page limits in `start()` keep counting all of `$memorial->media()`: they are shared by the family. In `media-manager.blade.php`, add `first:border-t-0 first:pt-0` to the section (no line at the top of the add page's card), and before the remove button:
 
 ```blade
-                    @if ($item->status === \App\Enums\MediaStatus::Ready)
+                    @if ($shared && $item->status === \App\Enums\MediaStatus::Ready)
                         <p class="{{ $hint }}">{{ __($item->audience === \App\Enums\Audience::Everyone ? 'family.now_everyone' : 'family.family_only') }}</p>
                         @if ($manages)
                             @php($next = $item->audience === \App\Enums\Audience::Everyone ? 'family' : 'everyone')

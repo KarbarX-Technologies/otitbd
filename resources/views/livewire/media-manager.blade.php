@@ -5,7 +5,7 @@
     $field = 'h-11 w-full rounded-field border border-field bg-surface-raised px-3 text-ui text-ink hover:border-sage-mid';
     $outline = 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button border border-sage-mid px-4 text-ui text-sage hover:bg-sage-tint';
 @endphp
-<section class="flex flex-col gap-5 border-t border-line pt-8" aria-labelledby="media-heading"
+<section class="flex flex-col gap-5 border-t border-line pt-8 first:border-t-0 first:pt-0" aria-labelledby="media-heading"
     @if ($busy) wire:poll.4s @endif>
     <div class="flex flex-col gap-2">
         <h2 id="media-heading" class="font-serif text-2xl font-medium text-ink">{{ __('media.heading') }}</h2>
@@ -65,6 +65,14 @@
                             @error('captions.'.$item->id) <p class="{{ $error }}">@digits($message)</p> @enderror
                             <button type="submit" class="{{ $outline }}">{{ __('media.caption_save') }}</button>
                         </form>
+                    @endif
+
+                    @if ($shared && $item->status === \App\Enums\MediaStatus::Ready)
+                        <p class="{{ $hint }}">{{ __($item->audience === \App\Enums\Audience::Everyone ? 'family.now_everyone' : 'family.family_only') }}</p>
+                        @if ($manages)
+                            @php($next = $item->audience === \App\Enums\Audience::Everyone ? 'family' : 'everyone')
+                            <button type="button" wire:click="setAudience({{ $item->id }}, '{{ $next }}')" class="{{ $outline }}">{{ __('family.approve_'.$next) }}</button>
+                        @endif
                     @endif
 
                     <button type="button" wire:click="remove({{ $item->id }})" wire:confirm="{{ __('media.remove_confirm') }}"

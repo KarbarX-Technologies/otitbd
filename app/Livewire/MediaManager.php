@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Enums\Audience;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Jobs\ProcessPhoto;
@@ -11,6 +12,7 @@ use App\Models\Memorial;
 use App\Support\MediaLimits;
 use App\Support\MediaStore;
 use App\Support\Video;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -19,8 +21,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * A page's photos and videos, for whoever manages them: the owner, or an admin on a page with
- * no owner. The browser shrinks each photo (videos go as
+ * A page's photos and videos, for whoever manages them (the owner, or an admin on a page with
+ * no owner) and for members, who see and change only what they added. The browser shrinks each photo (videos go as
  * they are), asks start() for a short-lived upload address, sends the file straight to storage
  * (R2), then calls finish().
  * The server never trusts the browser: the size is checked once the file is there, and the
@@ -45,10 +47,10 @@ class MediaManager extends Component
 
     public function mount(Memorial $memorial): void
     {
-        Gate::authorize('manageMedia', $memorial);
+        Gate::authorize('contribute', $memorial);
 
         $this->memorialId = $memorial->id;
-        $this->captions = $memorial->media()->pluck('caption', 'id')->map(fn (?string $c): string => (string) $c)->all();
+        $this->captions = $this->editable($memorial)->pluck('caption', 'id')->map(fn (?string $c): string => (string) $c)->all();
     }
 
     /**
@@ -83,6 +85,7 @@ class MediaManager extends Component
             'uploaded_by' => Auth::id(),
             'kind' => $kind,
             'status' => MediaStatus::Uploading,
+            'audience' => Gate::allows('manageMedia', $memorial) ? Audience::Everyone : Audience::Waiting,
             'disk' => $store,
             'upload_path' => 'uploads/'.$memorial->id.'/'.Str::random(40),
             'position' => (int) $memorial->media()->max('position') + 1,
@@ -140,16 +143,36 @@ class MediaManager extends Component
         $this->validate(["captions.$id" => ['nullable', 'string', 'max:200']], [], ["captions.$id" => __('media.caption')]);
 
         $caption = trim((string) ($this->captions[$id] ?? ''));
-        $media->update(['caption' => $caption === '' ? null : $caption]);
+        $caption = $caption === '' ? null : $caption;
+        if ($caption === $media->caption) {
+            return;
+        }
+
+        // New words from a member have not been seen by the owner yet.
+        $waits = $media->audience === Audience::Everyone && Gate::denies('manageMedia', $this->memorial());
+        $media->update(['caption' => $caption] + ($waits ? ['audience' => Audience::Waiting] : []));
+    }
+
+    /** Everyone or only the family: for whoever manages the page's photos. */
+    public function setAudience(int $id, string $audience): void
+    {
+        abort_unless($this->decides($this->memorial()), 403);
+
+        $audience = Audience::tryFrom($audience);
+        if ($audience === Audience::Everyone || $audience === Audience::Family) {
+            $this->ownMedia($id)?->update(['audience' => $audience]);
+        }
     }
 
     public function render(): View
     {
         $memorial = $this->memorial();
-        $media = $memorial->media()->where('status', '!=', MediaStatus::Uploading)->get();
+        $media = $this->editable($memorial)->where('status', '!=', MediaStatus::Uploading)->get();
 
         return view('livewire.media-manager', [
             'media' => $media,
+            'shared' => $memorial->takesMembers(),
+            'manages' => $this->decides($memorial),
             'busy' => $media->contains('status', MediaStatus::Processing),
             'offered' => MediaStore::current() !== null,
             'videoOffered' => Video::available(),
@@ -166,13 +189,34 @@ class MediaManager extends Component
     private function memorial(): Memorial
     {
         $memorial = Memorial::query()->findOrFail($this->memorialId);
-        Gate::authorize('manageMedia', $memorial);
+        Gate::authorize('contribute', $memorial);
 
         return $memorial;
     }
 
     private function ownMedia(int $id): ?Media
     {
-        return $this->memorial()->media()->whereKey($id)->first();
+        return $this->editable($this->memorial())->whereKey($id)->first();
+    }
+
+    /** Only a page that relatives can join has photos for the family alone. */
+    private function decides(Memorial $memorial): bool
+    {
+        return $memorial->takesMembers() && Gate::allows('manageMedia', $memorial);
+    }
+
+    /**
+     * What this person may change here: the owner everything, a member what they added, an admin
+     * (on a page with no owner) only what everyone sees anyway.
+     *
+     * @return HasMany<Media, Memorial>
+     */
+    private function editable(Memorial $memorial): HasMany
+    {
+        return match (true) {
+            Gate::denies('manageMedia', $memorial) => $memorial->media()->where('uploaded_by', Auth::id()),
+            $memorial->owner_id === null => $memorial->media()->where('audience', Audience::Everyone),
+            default => $memorial->media(),
+        };
     }
 }

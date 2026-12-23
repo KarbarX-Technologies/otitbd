@@ -91,6 +91,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my/joining/{member}', [JoinController::class, 'waiting'])->name('family.waiting');
     Route::get('/m/{memorial}/join', [JoinController::class, 'ask'])->name('memorials.join');
     Route::post('/m/{memorial}/join', [JoinController::class, 'storeAsk'])->middleware('throttle:10,1')->name('memorials.join.store');
+    Route::get('/m/{memorial}/add', [MemorialController::class, 'add'])->name('memorials.add');
     Route::get('/m/{memorial}/members', [MemorialController::class, 'members'])->name('memorials.members');
     Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');

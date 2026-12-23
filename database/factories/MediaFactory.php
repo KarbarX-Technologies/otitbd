@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Audience;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Models\Media;
@@ -28,6 +29,7 @@ class MediaFactory extends Factory
             'memorial_id' => Memorial::factory(),
             'kind' => MediaKind::Photo,
             'status' => MediaStatus::Ready,
+            'audience' => Audience::Everyone,
             'disk' => MediaStore::LOCAL,
             'path' => $base.'.webp',
             'thumb_path' => $base.'-s.webp',

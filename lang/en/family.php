@@ -93,7 +93,7 @@ return [
     'approve_named' => 'Everyone will see their name under it.',
     'approve_unnamed' => 'It will be signed "A family member".',
     'approve_stories' => 'All memories',
-    'now_everyone' => 'Everyone sees it',
+    'now_everyone' => 'Anyone who opens the page sees it',
 
     'hand_title' => 'Give this page to someone else',
     'hand_who' => 'Who will you give the page to?',

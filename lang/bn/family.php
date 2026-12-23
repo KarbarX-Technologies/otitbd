@@ -97,7 +97,7 @@ return [
     'approve_named' => 'সবাই লেখার নিচে তাঁর নাম দেখবেন।',
     'approve_unnamed' => 'লেখার নিচে নাম থাকবে “পরিবারের একজন”।',
     'approve_stories' => 'সব স্মৃতি',
-    'now_everyone' => 'সবাই দেখছেন',
+    'now_everyone' => 'পাতা খুললেই দেখা যায়',
 
     // Handing over
     'hand_title' => 'পাতাটি অন্য কাউকে দিন',

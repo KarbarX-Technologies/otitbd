@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\Audience;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
+use App\Jobs\RenameMemorialMedia;
 use App\Support\MediaStore;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
@@ -25,6 +27,7 @@ use Throwable;
  * @property int|null $uploaded_by
  * @property MediaKind $kind
  * @property MediaStatus $status
+ * @property Audience $audience
  * @property string $disk
  * @property string|null $upload_path
  * @property string|null $path
@@ -40,6 +43,7 @@ use Throwable;
  * @property string|null $error
  * @property Carbon $created_at
  * @property Carbon $updated_at
+ * @property-read User|null $uploader
  */
 #[Unguarded]
 class Media extends Model
@@ -63,6 +67,13 @@ class Media extends Model
         // The files go with the row: a deleted photo is gone from storage too.
         static::deleted(function (Media $media): void {
             $media->deleteFiles();
+        });
+
+        // No longer for everyone: a link someone saved must stop working.
+        static::updated(function (Media $media): void {
+            if ($media->path !== null && $media->getOriginal('audience') === Audience::Everyone && $media->audience !== Audience::Everyone) {
+                RenameMemorialMedia::dispatch($media->memorial_id, $media->id);
+            }
         });
     }
 
@@ -113,12 +124,31 @@ class Media extends Model
         return $this->belongsTo(Memorial::class);
     }
 
+    /**
+     * What this person may see on this page: everything for its family, else only what is for
+     * everyone. The page itself is checked first, by MemorialPolicy::view.
+     *
+     * @param  Builder<Media>  $query
+     * @return Builder<Media>
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user, Memorial $memorial): Builder
+    {
+        return $memorial->isFamily($user) ? $query : $query->where('audience', Audience::Everyone);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'kind' => MediaKind::class,
             'status' => MediaStatus::class,
+            'audience' => Audience::class,
         ];
     }
 }

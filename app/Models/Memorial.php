@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Audience;
 use App\Enums\DatePrecision;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
@@ -285,6 +286,21 @@ class Memorial extends Model
         return $user !== null && ($this->owner_id === $user->id || $this->hasActiveMember($user));
     }
 
+    /**
+     * What the family calls each person who looks after or has joined the page, by account.
+     *
+     * @return array<int, string>
+     */
+    public function familyNames(): array
+    {
+        $names = $this->members()->get()->mapWithKeys(fn (MemorialMember $member): array => [$member->user_id => $member->label()])->all();
+        if ($this->owner !== null) {
+            $names[$this->owner->id] = filled($this->owner->name) ? (string) $this->owner->name : (string) __('family.someone');
+        }
+
+        return $names;
+    }
+
     /** May relatives join and add to it? Not an own page while alive, a বরেণ্য page or one with no owner. */
     public function takesMembers(): bool
     {
@@ -338,14 +354,14 @@ class Memorial extends Model
     }
 
     /**
-     * The portrait: the first ready photo in the owner's order; null shows the placeholder.
+     * The portrait: the first ready photo everyone may see, in the owner's order; null shows the placeholder.
      *
      * @return HasOne<Media, $this>
      */
     public function portrait(): HasOne
     {
         return $this->hasOne(Media::class)->ofMany(['position' => 'min', 'id' => 'min'], fn (Builder $query) => $query
-            ->where('kind', MediaKind::Photo)->where('status', MediaStatus::Ready));
+            ->where('kind', MediaKind::Photo)->where('status', MediaStatus::Ready)->where('audience', Audience::Everyone));
     }
 
     /** @return BelongsTo<District, $this> */

@@ -16,7 +16,7 @@ use App\Models\User;
  * - family: the owner and the relatives who have joined (memorial_members, active).
  *
  * Visitors' messages are approved by the owner; on a page with no owner (বরেণ্য), by an admin.
- * Photos and videos are the owner's; an admin may add them only while a page has no owner, to
+ * Photos and videos are the owner's; members add and change only their own; an admin may add them only while a page has no owner, to
  * prepare it for a relative. Not on a বরেণ্য page: those photos need a free licence and credit.
  * Heirs are named only by the owner of their own page, while alive; not even an admin sees them.
  * A death is reported by a named heir whose phone is confirmed, or by the owner; an admin decides.
@@ -55,6 +55,12 @@ class MemorialPolicy
         }
 
         return $this->owns($user, $memorial);
+    }
+
+    /** Add photos, videos and a story: whoever manages them, and members of a page with an owner. */
+    public function contribute(User $user, Memorial $memorial): bool
+    {
+        return $this->manageMedia($user, $memorial) || ($memorial->takesMembers() && $memorial->hasActiveMember($user));
     }
 
     /** Approve or delete visitors' messages: the family decides what is shown on their page. */

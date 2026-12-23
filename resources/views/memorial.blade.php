@@ -35,7 +35,6 @@
                     <a href="{{ route('memorials.join', $memorial->visibility === Visibility::Link ? [$memorial, 'key' => $memorial->link_token] : $memorial) }}" rel="nofollow"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.join_ask') }}</a>
                 @endif
-                @php($portrait = $media->first(fn ($item) => $item->kind === \App\Enums\MediaKind::Photo))
                 <figure class="flex flex-col gap-1.5 self-center md:self-stretch">
                     <x-scene.frame :person="['photo' => $portrait?->url(), 'name' => $memorial->name]" eager class="mb-9! self-center" />
                     @if ($portrait?->credit)
@@ -138,11 +137,26 @@
                                                     @endif
                                                 </figcaption>
                                             @endif
+                                            @if ($isFamily && $memorial->takesMembers())
+                                                <p class="flex flex-wrap items-center gap-x-2 text-meta text-muted">
+                                                    @if ($item->uploaded_by)
+                                                        <span>{{ $item->uploaded_by === auth()->id() ? __('family.given_by_you') : __('family.given_by', ['name' => $names[$item->uploaded_by] ?? ($item->uploader?->name ?: __('family.someone'))]) }}</span>
+                                                    @endif
+                                                    @if ($item->audience !== \App\Enums\Audience::Everyone)
+                                                        <span class="rounded-full bg-sage-tint px-2.5 py-0.5 text-label text-ink">{{ __('family.family_only') }}</span>
+                                                    @endif
+                                                </p>
+                                            @endif
                                         </figure>
                                     </li>
                                 @endforeach
                             </ul>
                         </section>
+                    @endif
+
+                    @if ($isFamily && $memorial->takesMembers())
+                        <a href="{{ route('memorials.add', $memorial) }}"
+                            class="inline-flex min-h-13 items-center justify-center self-stretch rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised md:self-start">{{ __('family.add_link') }}</a>
                     @endif
 
                     @if ($circle['links'])
