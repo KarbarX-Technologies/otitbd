@@ -8,6 +8,7 @@ use App\Support\FamilyTree;
 use App\Support\PersonWords;
 use App\Support\TreeLayout;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -238,4 +239,22 @@ it('knows the line of descent to everyone, in people and in words', function () 
     actingAs($page->owner)->get(route('memorials.family.tree', [$page, 'person' => $people['son']->slug]))
         ->assertSee($line('son'))
         ->assertSee(implode(' ', array_map(fn (string $key): string => $people[$key]->slug, ['grandfather', 'grandmother', 'b', 'b1', 'son'])));
+});
+
+it('tells about the chosen person, and leaves out what is not recorded', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $panel = fn (string $key): string => (string) Str::betweenFirst((string) actingAs($page->owner)
+        ->get(route('memorials.family.tree', [$page, 'person' => $people[$key]->slug]))->assertOk()->getContent(), 'aria-labelledby="chosen-name"', '</section>');
+
+    expect($panel('a'))->toContain('শাখা a')->toContain(__('tree.age_now'))
+        // Every child by name here, not only the first few.
+        ->toContain('সন্তান a1, সন্তান a2, সন্তান a3, সন্তান a4, সন্তান a5, সন্তান a6 ও সন্তান a7')
+        ->toContain('বাবা-মা দাদু এক ও দাদি এক।')->toContain('স্ত্রী বধূ a।')->toContain(__('tree.siblings_fact'));
+    expect($panel('grandfather'))->toContain('আনু. ৮২')->toContain(__('tree.age_lived'));
+
+    $people['g']->update(['birth_year' => null]);
+    $alone = $panel('g');
+    expect(str_contains($alone, __('tree.age_now')))->toBeFalse()
+        ->and(str_contains($alone, __('tree.children_fact')))->toBeFalse()
+        ->and($alone)->toContain(__('tree.siblings_fact'));
 });

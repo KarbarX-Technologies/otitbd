@@ -217,7 +217,26 @@
 @media (prefers-reduced-motion: reduce) { .kin, .kin * { animation: none !important; transition: none !important; } }
 
 .kin-bar { position: sticky; z-index: 5; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0 -14px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--bg); }
-@media (min-width: 1024px) { .kin-bar { display: none; } }
+.kin-panel { display: flex; flex-direction: column; gap: 12px; background: var(--solid); border: 1px solid var(--rule); color: var(--ink); line-height: 1.5; }
+.kin-steps { display: flex; flex-wrap: wrap; column-gap: 8px; font-weight: 600; }
+.kin-steps > li:not(:last-child)::after { content: '›' / ''; margin-left: 8px; }
+@media (max-width: 1023.98px) {
+    .kin-panel { position: sticky; z-index: 5; bottom: 0; max-height: 72dvh; margin: 14px -14px 0; padding: 16px 18px calc(12px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 24px 24px 0 0; box-shadow: 0 -14px 34px rgb(0 0 0 / 0.22); overflow-y: auto; }
+    .kin-panel.is-shut { display: none; }
+    .kin.is-raised .kin-panel { animation: kin-sheet 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@media (min-width: 1024px) {
+    .kin-bar { display: none; }
+    .kin-panel { position: sticky; top: 16px; flex: none; width: 290px; min-height: 560px; padding: 20px 20px 12px; border-radius: 22px; gap: 16px; }
+    /* One step under the other, joined by the gold line. */
+    .kin-steps { flex-direction: column; gap: 0; margin-top: 6px; font-weight: 400; }
+    .kin-steps > li { position: relative; min-height: 34px; padding: 0 0 8px 24px; font-size: 16px; }
+    .kin-steps > li::before { content: ''; position: absolute; left: 0; top: 6px; width: 13px; height: 13px; border: 2px solid var(--gold-line); border-radius: 50%; }
+    .kin-steps > li:not(:last-child)::after { content: '' / ''; position: absolute; left: 5px; top: 19px; bottom: -6px; width: 3px; margin: 0; background: var(--gold-line); }
+    .kin-steps > li:last-child { font-weight: 600; }
+    .kin-steps > li:last-child::before { background: var(--gold-line); }
+}
+@keyframes kin-sheet { from { transform: translateY(100%); } }
 
 .kin-columns { overflow-x: auto; padding-bottom: 12px; }
 .kin-card { position: absolute; border: 1px solid var(--rule); border-radius: 14px; background: var(--solid); overflow: hidden; }

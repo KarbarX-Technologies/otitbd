@@ -15,6 +15,13 @@ function reveal() {
         const card = row.closest('.kin-card');
         box.scrollLeft = Math.min(box.scrollLeft, card.offsetLeft);
         box.scrollLeft = Math.max(box.scrollLeft, card.offsetLeft + card.offsetWidth - box.clientWidth);
+        return;
+    }
+    // On a phone, keep the chosen row clear of the sheet.
+    const sheet = seen('.kin-panel');
+    const hidden = row && sheet ? row.getBoundingClientRect().bottom + 12 - sheet.getBoundingClientRect().top : 0;
+    if (hidden > 0) {
+        window.scrollBy({ top: hidden, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
 }
 
@@ -71,7 +78,8 @@ async function go(url, push) {
         if (mine !== latest) {
             return;
         }
-        const at = document.activeElement?.dataset.p;
+        const at = find().contains(document.activeElement);
+        const wasOpen = seen('.kin-panel') !== undefined;
         const left = find().querySelector('[data-tree-columns]')?.scrollLeft ?? 0;
         if (push) {
             history.pushState({ tree: true }, '', url);
@@ -81,8 +89,11 @@ async function go(url, push) {
         find().replaceWith(next);
         lightChosen();
         find().querySelector('[data-tree-columns]').scrollLeft = left;
+        const isSheet = seen('.kin-panel') && !seen('[data-tree-columns]');
+        find().classList.toggle('is-raised', Boolean(isSheet) && !wasOpen);
+        // Into the sheet when it opens; back to the person when it closes.
         if (at) {
-            seen(`[data-p="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+            (isSheet ? seen('[data-tree-name]') : seen(`.kin-row[data-p="${find().dataset.chosen}"]`))?.focus({ preventScroll: true });
         }
         reveal();
     } catch {

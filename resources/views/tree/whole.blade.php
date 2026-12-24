@@ -26,20 +26,20 @@
             </div>
         </div>
 
-        <div class="mx-auto w-full max-w-140 lg:hidden">@include('tree.branches')</div>
-        <div class="hidden min-w-0 lg:block">@include('tree.columns')</div>
-        @if ($tree->you || $canAdd)
-            <div class="kin-bar lg:hidden">@include('tree.buttons')</div>
-        @endif
-
-        <div class="flex flex-wrap gap-x-6">
-            @unless ($layout->isOwnSide())
-                <a href="{{ $tree->url('memorials.family.tree') }}" class="inline-flex min-h-11 items-center text-ui text-sage underline underline-offset-4">{{ __('tree.own_side') }}</a>
-            @endunless
-            @if ($other = $layout->otherFamily($chosen))
-                <a href="{{ $tree->url('memorials.family.tree', ['person' => $chosen->slug, 'top' => $layout::eldestOf($tree, $other)->slug]) }}" class="inline-flex min-h-11 items-center text-ui text-sage underline underline-offset-4">{{ __('tree.other_side', ['of' => Kinship::possessive($words->name($chosen))]) }}</a>
+        <div class="items-start gap-8 lg:flex">
+            <div class="min-w-0 grow">
+                <div class="mx-auto w-full max-w-140 lg:hidden">@include('tree.branches')</div>
+                <div class="hidden lg:block">@include('tree.columns')</div>
+            </div>
+            @include('tree.panel')
+            @if (! $isPanelOpen && ($tree->you || $canAdd))
+                <div class="kin-bar">@include('tree.buttons')</div>
             @endif
         </div>
+
+        @unless ($layout->isOwnSide())
+            <a href="{{ $tree->url('memorials.family.tree') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ __('tree.own_side') }}</a>
+        @endunless
         <details class="glass sheet w-full max-w-190 self-center">
             <summary class="min-h-11 cursor-pointer font-medium text-ink">{{ __('tree.as_list') }}</summary>
             @include('tree.nested', ['items' => [$layout->root]])
