@@ -58,7 +58,7 @@ it('does not take a husband for a man', function () {
     expect(Person::query()->where('name_bn', 'সঙ্গী')->exists())->toBeFalse();
 });
 
-it('fills in the other one when the family edits one, but never changes an answer', function (?Gender $before, Gender $after) {
+it('keeps a couple one of each when the family answers for one or corrects it', function (?Gender $before, Gender $after) {
     [$page, $owner, $root] = unknownPerson();
     $partner = relativeOn($page, ['gender' => $before]);
     linkUp(LinkType::SpouseOf, $root, $partner);
@@ -68,8 +68,39 @@ it('fills in the other one when the family edits one, but never changes an answe
     expect($root->refresh()->gender)->toBe(Gender::Male)->and($partner->refresh()->gender)->toBe($after);
 })->with([
     'empty' => [null, Gender::Female],
-    'answered' => [Gender::Male, Gender::Male],
+    'wrong' => [Gender::Male, Gender::Female],
+    'right' => [Gender::Female, Gender::Female],
 ]);
+
+it('changes no answer in the tree of another page', function () {
+    [$page, $owner, $root] = unknownPerson();
+    $other = relativeOn(familyPage(), ['gender' => Gender::Male]);
+    linkUp(LinkType::SpouseOf, $root, $other);
+
+    actingAs($owner)->put(route('people.update', $root), ['gender' => 'male'])->assertSessionHasNoErrors();
+
+    expect($other->refresh()->gender)->toBe(Gender::Male);
+});
+
+it('asks in the words of the family, and only when no word has said it', function () {
+    [$page, $owner, $root] = unknownPerson();
+    $wife = relativeOn($page, ['gender' => null]);
+    linkUp(LinkType::SpouseOf, $root, $wife);
+    $form = fn () => actingAs($owner)->get(route('people.edit', $wife))->assertOk()->assertDontSee('পুরুষ')->assertDontSee('নারী');
+
+    $form()->assertSeeInOrder(['স্বামী', 'স্ত্রী'])->assertDontSee(__('tree.wrong_word'));
+    $wife->update(['gender' => Gender::Female]);
+    $form()->assertSee(__('tree.wrong_word'));
+});
+
+it('keeps what is known when the form does not say it', function () {
+    [$page, $owner] = unknownPerson();
+    $sister = relativeOn($page, ['gender' => Gender::Female]);
+
+    actingAs($owner)->put(route('people.update', $sister), ['name_bn' => 'নতুন নাম', 'living' => 'no'])->assertSessionHasNoErrors();
+
+    expect($sister->refresh()->only('name_bn', 'gender'))->toBe(['name_bn' => 'নতুন নাম', 'gender' => Gender::Female]);
+});
 
 it('asks for the wife of a man on the page of his children', function () {
     [$page, $owner, $root] = unknownPerson();

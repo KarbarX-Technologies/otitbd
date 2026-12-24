@@ -311,10 +311,11 @@ the owner answers it; then move it to Decided with the date.
   of each on their own side and the grandparents furthest out, like the fixtures
   of a tournament. Choosing anyone, with either mouse button, draws the same
   around them. The whole tree stays as it is.
-- Husband or wife (2026-12-25): when it is not known whether someone is a man or
-  a woman, the form asks for স্ত্রী or স্বামী and that answers it for both. An
-  answer for one fills in the other's only when it is empty. The words
-  "স্বামী বা স্ত্রী" are only for couples nobody has answered for.
+- Husband or wife (2026-12-25): nobody is asked "man or woman". The family's own
+  word says it: a wife, mother, sister or daughter is a woman, a husband, father,
+  brother or son a man, and a husband and wife are always one of each. Only when
+  no word has said it yet does a form ask, and then in those words (স্ত্রী or
+  স্বামী). A correction for one of a couple corrects the other.
 - One person has one page, and the family shares it. A relative who has joined
   adds photos, stories and relatives straight away; the page's owner approves
   what the public sees and can remove anything.

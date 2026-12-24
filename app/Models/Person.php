@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DatePrecision;
 use App\Enums\Gender;
 use App\Enums\LinkType;
+use App\Enums\Relation;
 use App\Support\Age;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -91,19 +92,44 @@ class Person extends Model
         $this->refresh();
     }
 
-    /** Once it is known of one that they are a man or a woman, it is known of their husband or wife. Fills only what is empty. */
-    public function tellSpouses(): void
+    /**
+     * A wife is a woman and a husband a man, so what is known of one says it of the other too, also
+     * after a correction. In another page's tree it fills only what is empty.
+     *
+     * @param  list<int>  $told  people already done
+     */
+    public function tellSpouses(array $told = []): void
     {
         if ($this->gender === null) {
             return;
         }
+        $told[] = $this->id;
         $links = FamilyLink::query()->where('type', LinkType::SpouseOf)->touching([$this->id])->get();
-        $spouses = self::query()->whereNull('gender')->whereKeyNot($this->id)
-            ->whereKey([...$links->pluck('from_person_id'), ...$links->pluck('to_person_id')])->get();
+        $spouses = self::query()->whereKeyNot($told)
+            ->whereKey([...$links->pluck('from_person_id'), ...$links->pluck('to_person_id')])
+            ->where(fn ($query) => $query->whereNull('gender')
+                ->orWhere(fn ($wrong) => $wrong->where('gender', $this->gender)->where('home_memorial_id', $this->home_memorial_id)))
+            ->get();
         foreach ($spouses as $spouse) {
             $spouse->update(['gender' => $this->gender->other()]);
-            $spouse->tellSpouses();
+            $spouse->tellSpouses($told);
         }
+    }
+
+    /**
+     * How the form asks who someone is: by the family's own words, never "man or woman".
+     *
+     * @return array{male: Relation, female: Relation}
+     */
+    public function familyWords(): array
+    {
+        $links = FamilyLink::query()->touching([$this->id])->get();
+
+        return match (true) {
+            $links->contains('type', LinkType::SpouseOf) => ['male' => Relation::Husband, 'female' => Relation::Wife],
+            $links->contains('from_person_id', $this->id) => ['male' => Relation::Father, 'female' => Relation::Mother],
+            default => ['male' => Relation::Son, 'female' => Relation::Daughter],
+        };
     }
 
     /** Are they the person their home page is about? */
