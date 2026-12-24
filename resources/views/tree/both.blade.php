@@ -37,8 +37,8 @@
         {{-- The script fills this with the people passed on the way here. --}}
         <nav data-bracket-trail hidden aria-label="{{ __('tree.came_by') }}" class="kin-trail text-ui lg:-order-2"><span class="kin-gold">{{ __('tree.came_by') }}:</span></nav>
 
-        {{-- A computer: the families side by side. Without the script it scrolls in its own box. --}}
-        <div class="kin-board hidden lg:block" data-board data-middle="{{ $bracket->middleY }}" tabindex="0" role="region" aria-label="{{ __('tree.both_view') }}">
+        {{-- A computer: the families side by side. A wide drawing scrolls sideways. --}}
+        <div class="kin-board hidden lg:block" data-board tabindex="0" role="region" aria-label="{{ __('tree.both_view') }}">
             <div class="kin-world" style="width: {{ $bracket->width }}px; height: {{ $bracket->height }}px">
                 <svg aria-hidden="true" width="{{ $bracket->width }}" height="{{ $bracket->height }}" class="kin-lines absolute inset-0">
                     @foreach (collect($bracket->lines)->sortBy('isChosen') as $line)
@@ -58,15 +58,6 @@
                 @foreach ($bracket->places as $place)
                     <div class="kin-card" style="left: {{ $place['x'] }}px; top: {{ $place['y'] }}px; width: {{ FamilyBracket::CARD }}px"><x-tree.place :tree="$tree" :to="$place['to']" :as="$place['as']" /></div>
                 @endforeach
-            </div>
-            <div data-board-tools hidden>
-                <button type="button" data-pan="1" class="kin-tool is-left" aria-label="{{ __('tree.go_left') }}">‹</button>
-                <button type="button" data-pan="-1" class="kin-tool is-right" aria-label="{{ __('tree.go_right') }}">›</button>
-                <div class="kin-zoom">
-                    <button type="button" data-zoom="1.2" class="kin-tool" aria-label="{{ __('tree.zoom_in') }}">+</button>
-                    <button type="button" data-zoom="0.8333" class="kin-tool" aria-label="{{ __('tree.zoom_out') }}">−</button>
-                    <button type="button" data-fit class="kin-tool px-4 text-ui">{{ __('tree.see_all') }}</button>
-                </div>
             </div>
         </div>
 

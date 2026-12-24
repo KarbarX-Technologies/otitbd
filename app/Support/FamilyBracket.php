@@ -60,8 +60,6 @@ class FamilyBracket
 
     public int $height = 0;
 
-    public int $middleY;
-
     public function __construct(private FamilyTree $tree, public Person $chosen, ?Person $with = null)
     {
         $partners = $tree->partnersOf($chosen);
@@ -154,7 +152,6 @@ class FamilyBracket
         $all = array_merge(...array_map(array_values(...), array_values($centres)));
         $middle = $all === [] ? 0 : intdiv(min($all) + max($all), 2) - self::ROW - 1;
         $top = max(self::LABEL + 4, $middle);
-        $this->middleY = $top + intdiv(self::tall($this->middle), 2);
 
         foreach ($this->halves as $side => $half) {
             $this->placeHalf($half, $side, $top, $centres[$side] ?? []);

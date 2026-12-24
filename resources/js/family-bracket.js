@@ -1,57 +1,16 @@
 /*
  * Two families in one drawing. Every person is an ordinary link to the same drawing around them;
- * this fetches that page and changes only the drawing, keeps the way back, and lets the board be
- * dragged and zoomed.
+ * this fetches that page and changes only the drawing, keeps the way back, and lets a wide drawing
+ * be dragged sideways.
  */
 const find = () => document.querySelector('[data-bracket]');
 let latest = 0;
 let board;
-let world;
-let [scale, x, y] = [1, 0, 0];
 
-function put(glides) {
-    world.classList.toggle('is-gliding', glides);
-    world.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-}
-
-function zoom(by, atX = board.clientWidth / 2, atY = board.clientHeight / 2) {
-    const next = Math.min(1.8, Math.max(0.3, scale * by));
-    x = atX - ((atX - x) * next) / scale;
-    y = atY - ((atY - y) * next) / scale;
-    scale = next;
-}
-
-/* Room for the zoom buttons above the drawing. */
-const ABOVE = 62;
-
-/* All of it, clear of the buttons at both ends. */
-function fit(glides) {
-    scale = Math.min(1, (board.clientWidth - 124) / world.offsetWidth, (board.clientHeight - ABOVE - 14) / world.offsetHeight);
-    x = (board.clientWidth - world.offsetWidth * scale) / 2;
-    y = ABOVE + (board.clientHeight - ABOVE - 14 - world.offsetHeight * scale) / 2;
-    put(glides);
-}
-
-/* To begin with: all of it, or where that would be too small to read, the couple in the middle. */
-function begin() {
-    if (board.clientWidth === 0) {
-        return;
-    }
-    fit(false);
-    if (scale < 0.8) {
-        scale = 0.88;
-        x = board.clientWidth / 2 - (world.offsetWidth / 2) * scale;
-        y = Math.min(ABOVE, board.clientHeight / 2 - Number(board.dataset.middle) * scale);
-        put(false);
-    }
-}
-
+/* A drawing wider than its place begins with the couple in the middle. */
 function prepare() {
     board = find().querySelector('[data-board]');
-    world = board.firstElementChild;
-    board.classList.add('is-live');
-    board.querySelector('[data-board-tools]').hidden = false;
-    begin();
+    board.scrollLeft = (board.scrollWidth - board.clientWidth) / 2;
 }
 
 /* The people passed on the way here, each a link back. */
@@ -119,22 +78,19 @@ if (find()) {
     let wasDragged = false;
     document.addEventListener('pointerdown', (event) => {
         wasDragged = false;
-        if (event.button === 0 && board.contains(event.target) && !event.target.closest('[data-board-tools]')) {
-            held = { x: event.clientX - x, y: event.clientY - y, fromX: event.clientX, fromY: event.clientY };
+        if (event.button === 0 && event.pointerType === 'mouse' && event.target.closest('.kin-world')) {
+            held = { left: board.scrollLeft, x: event.clientX };
         }
     });
     document.addEventListener('pointermove', (event) => {
-        if (!held || (!wasDragged && Math.hypot(event.clientX - held.fromX, event.clientY - held.fromY) < 6)) {
+        if (!held || (!wasDragged && Math.abs(event.clientX - held.x) < 6)) {
             return;
         }
         wasDragged = true;
-        board.classList.add('is-dragged');
-        [x, y] = [event.clientX - held.x, event.clientY - held.y];
-        put(false);
+        board.scrollLeft = held.left + held.x - event.clientX;
     });
     const release = () => {
         held = null;
-        board.classList.remove('is-dragged');
     };
     document.addEventListener('pointerup', release);
     document.addEventListener('pointercancel', release);
@@ -149,18 +105,6 @@ if (find()) {
         if (wasDragged && board.contains(event.target)) {
             wasDragged = false;
             event.preventDefault();
-            return;
-        }
-        const tool = event.target.closest('[data-board-tools] button');
-        if (tool) {
-            if (tool.dataset.pan) {
-                x += Number(tool.dataset.pan) * 260 * scale;
-            } else if (tool.dataset.zoom) {
-                zoom(Number(tool.dataset.zoom));
-            } else {
-                fit(true);
-            }
-            put(true);
             return;
         }
         const link = event.target.closest('[data-bracket] a[data-tree-go]');
@@ -178,57 +122,5 @@ if (find()) {
         }
     });
 
-    document.addEventListener('wheel', (event) => {
-        if (!board.contains(event.target)) {
-            return;
-        }
-        if (event.ctrlKey || event.metaKey) {
-            const box = board.getBoundingClientRect();
-            zoom(Math.exp(-event.deltaY * 0.004), event.clientX - box.left, event.clientY - box.top);
-        } else if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-            x -= event.deltaX || event.deltaY;
-        } else {
-            return;
-        }
-        event.preventDefault();
-        put(false);
-    }, { passive: false });
-    document.addEventListener('keydown', (event) => {
-        if (!board.contains(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
-            return;
-        }
-        const step = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] }[event.key];
-        const by = { '+': 1.2, '=': 1.2, '-': 1 / 1.2 }[event.key];
-        if (step) {
-            [x, y] = [x + step[0], y + step[1]];
-        } else if (by) {
-            zoom(by);
-        } else {
-            return;
-        }
-        event.preventDefault();
-        put(true);
-    });
-    /* Someone reached with the Tab key comes into view. */
-    document.addEventListener('focusin', (event) => {
-        if (!event.target.closest('.is-live > .kin-world')) {
-            return;
-        }
-        board.scrollTo(0, 0);
-        const [one, box] = [event.target.getBoundingClientRect(), board.getBoundingClientRect()];
-        if (event.target.matches(':focus-visible') && (one.left < box.left || one.right > box.right || one.top < box.top || one.bottom > box.bottom)) {
-            x += box.left + box.width / 2 - (one.left + one.width / 2);
-            y += box.top + box.height / 2 - (one.top + one.height / 2);
-            put(false);
-        }
-    });
-
     window.addEventListener('popstate', () => go(location.href, true));
-    let width = window.innerWidth;
-    window.addEventListener('resize', () => {
-        if (width !== window.innerWidth) {
-            width = window.innerWidth;
-            begin();
-        }
-    });
 }
