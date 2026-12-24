@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\FamilyTree;
 use App\Support\PersonFacts;
+use App\Support\Phone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** One entry in the tree, for the family that looks after it. To anyone else it does not exist. */
 class PersonController extends Controller
@@ -65,6 +67,47 @@ class PersonController extends Controller
         $person->update([...$changes, 'gender' => $request->input('gender')]);
 
         return redirect()->route('people.show', $person)->with('status', __('tree.saved'));
+    }
+
+    /** The number the whole family may call. */
+    public function phone(Request $request, Person $person): View
+    {
+        $this->allow('changePhone', $person);
+
+        return view('tree.phone', [
+            'person' => $person,
+            'phone' => $this->user($request)->can('seePhone', $person) ? $person->phone : null,
+            'hasPhone' => $person->phone !== null,
+            'asksYear' => $this->lacksYear($person),
+        ]);
+    }
+
+    public function savePhone(Request $request, Person $person): RedirectResponse
+    {
+        $this->allow('changePhone', $person);
+
+        if ($this->lacksYear($person)) {
+            $person->birth_year = PersonFacts::year($request, 'birth_year')
+                ?? throw ValidationException::withMessages(['birth_year' => __('tree.errors.year')]);
+            $person->birth_about = $request->boolean('birth_about');
+        }
+        if (! $person->mayHavePhone()) {
+            throw ValidationException::withMessages(['birth_year' => __('tree.phone_adults')]);
+        }
+        $typed = $request->input('phone');
+        $person->phone = Phone::toE164(is_string($typed) ? $typed : '')
+            ?? throw ValidationException::withMessages(['phone' => __('auth.phone_invalid')]);
+        $person->save();
+
+        return $this->toTree($person, __('tree.phone_saved'));
+    }
+
+    public function removePhone(Person $person): RedirectResponse
+    {
+        $this->allow('changePhone', $person);
+        $person->update(['phone' => null]);
+
+        return $this->toTree($person, __('tree.phone_removed'));
     }
 
     public function destroy(Request $request, Person $person, RemovePerson $remove): RedirectResponse
@@ -141,6 +184,20 @@ class PersonController extends Controller
     private function allow(string $what, Person $person, Memorial|FamilyLink|null $with = null): void
     {
         abort_if(Gate::denies($what, $with === null ? $person : [$person, $with]), 404);
+    }
+
+    /** Their year of birth is not written yet, and there is no page of their own that should say it. */
+    private function lacksYear(Person $person): bool
+    {
+        return $person->memorial_id === null && $person->birth_year === null;
+    }
+
+    /** Back to them in the whole tree; someone who has left the family goes to their own pages. */
+    private function toTree(Person $person, string $status): RedirectResponse
+    {
+        return ($person->home->isFamily(request()->user())
+            ? redirect()->route('memorials.family.tree', [$person->home, 'person' => $person->slug])
+            : redirect()->route('my.memorials'))->with('status', $status);
     }
 
     private function mayWriteFacts(Person $person): bool

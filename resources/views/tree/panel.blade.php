@@ -1,6 +1,7 @@
 {{-- The chosen person: beside the tree on a computer; on a phone a sheet, once someone is tapped. --}}
 @php
     use App\Support\Age;
+    use App\Support\Phone;
 
     $shown = $tree->shown($chosen);
     $age = Age::of($shown);
@@ -9,6 +10,9 @@
         [$words->number($tree->childrenOf($chosen)->count()), __('tree.children_fact')],
         [$words->number($tree->siblingsOf($chosen)->count()), __('tree.siblings_fact')],
     ], fn (array $fact): bool => $fact[0] !== null && $fact[0] !== $words->number(0));
+    $phone = $tree->phoneOf($chosen);
+    // Nobody is asked for the number of a child; when the year is not known the form asks for it first.
+    $mayAddPhone = ! $phone && ($age === null || $chosen->mayHavePhone()) && $tree->viewer?->can('changePhone', $chosen);
     $about = $words->about($chosen);
     $pageUrl = $tree->pageUrl($chosen);
     $more = 'inline-flex min-h-11 items-center justify-center text-center text-ui font-medium text-sage underline underline-offset-4';
@@ -47,6 +51,20 @@
             @endforeach
         </ol>
     </div>
+    @if ($phone)
+        <div class="flex flex-col gap-1">
+            <div class="flex gap-2.5 *:grow">
+                <a href="tel:{{ $phone }}" class="{{ $main }} gap-1.5 whitespace-nowrap lg:px-1.5"><x-tree.phone-icon />{{ __('tree.call') }}</a>
+                <a href="{{ Phone::whatsApp($phone) }}" rel="noopener noreferrer" class="{{ $outline }} gap-1.5 whitespace-nowrap lg:px-1.5"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 18.9z" /></svg>WhatsApp</a>
+            </div>
+            <p class="mt-1 text-center text-label text-balance text-muted">@digits(Phone::local($phone)) · {{ __('tree.phone_family_only') }}</p>
+            @if ($tree->viewer?->can('changePhone', $chosen))
+                <a href="{{ route('people.phone', $chosen) }}" class="{{ $more }} self-center">{{ __('tree.phone_change') }}</a>
+            @endif
+        </div>
+    @elseif ($mayAddPhone)
+        <a href="{{ route('people.phone', $chosen) }}" class="flex min-h-12.5 items-center justify-center gap-2 rounded-full border border-dashed border-sage-mid px-5 text-center text-ui font-semibold text-sage hover:bg-sage-tint"><x-tree.phone-icon />{{ __('tree.phone_add') }}</a>
+    @endif
     @if ($pageUrl && ! $shown->is_living)
         <a href="{{ $pageUrl }}" class="{{ $main }}">{{ __('tree.open_memorial') }}</a>
     @endif

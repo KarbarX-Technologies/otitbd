@@ -45,7 +45,7 @@ class PersonFacts
         ];
     }
 
-    private static function year(Request $request, string $field): ?int
+    public static function year(Request $request, string $field): ?int
     {
         $value = $request->input($field);
         $value = is_string($value) ? trim(Numerals::toWestern($value)) : '';

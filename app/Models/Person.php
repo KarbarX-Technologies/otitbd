@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\DatePrecision;
 use App\Enums\Gender;
+use App\Support\Age;
 use Database\Factories\PersonFactory;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,10 +32,12 @@ use Illuminate\Support\Str;
  * @property bool $birth_about
  * @property int|null $death_year
  * @property bool $death_about
+ * @property string|null $phone read it through FamilyTree::phoneOf(), which knows who may see it
  * @property-read string $name
  * @property-read DatePrecision $birth_precision
  * @property-read DatePrecision $death_precision
  */
+#[Hidden(['phone'])]
 #[Unguarded]
 class Person extends Model
 {
@@ -50,6 +54,13 @@ class Person extends Model
     {
         static::creating(function (Person $person): void {
             $person->slug ??= Str::lower((string) Str::ulid());
+        });
+
+        // A number is for the living, and for the family it was given to.
+        static::saving(function (Person $person): void {
+            if (! $person->is_living || ($person->exists && $person->isDirty('home_memorial_id'))) {
+                $person->phone = null;
+            }
         });
     }
 
@@ -83,6 +94,17 @@ class Person extends Model
     public function isRoot(): bool
     {
         return $this->memorial_id !== null && $this->memorial_id === $this->home_memorial_id;
+    }
+
+    /** A number is kept and shown only for someone living who is surely 18; their own page knows best. */
+    public function mayHavePhone(): bool
+    {
+        return $this->isAlive() && Age::isAdult($this->memorial ?? $this);
+    }
+
+    public function isAlive(): bool
+    {
+        return $this->is_living && ($this->memorial === null || $this->memorial->is_living);
     }
 
     /**
@@ -163,6 +185,7 @@ class Person extends Model
             'is_living' => 'boolean',
             'birth_about' => 'boolean',
             'death_about' => 'boolean',
+            'phone' => 'encrypted',
         ];
     }
 }

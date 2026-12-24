@@ -328,6 +328,16 @@ the owner answers it; then move it to Decided with the date.
   stored. It comes before birth years; exact years that contradict it are
   refused; "not known" means nobody is called elder or younger. Anyone who may
   add relatives may set it.
+- Phone numbers in the tree (2026-12-25): optional, encrypted, and seen by the
+  owner and joined members of the page the person was added from; not by
+  guests, pending requests or members of another page joined to it. Only for
+  the living who are surely 18: 18 by exact date, or a difference of 19 when
+  only the year is known; with no birth year the form asks for it first. The
+  page's owner, whoever added the person and the person themselves may add,
+  change or remove it. It is deleted when the person is marked as passed away
+  or moves to their own page.
+- An age worked out from years alone is shown as "আনু."; with no birth year it
+  is left out (2026-12-25).
 - Families choose their relation words by example (দাদা/চাচা/ফুফু or
   ঠাকুরদা/কাকা/পিসি); religion is never named. A tree holds at most 500 people
   per page.

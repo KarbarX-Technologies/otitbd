@@ -120,6 +120,15 @@ class FamilyTree
         return $this->pageOf($person) ?? $person;
     }
 
+    /**
+     * The number (E.164), only for the family of the page this person was added from: its owner
+     * and those who have joined. Being family of a page joined to it is not enough.
+     */
+    public function phoneOf(Person $person): ?string
+    {
+        return in_array($person->home_memorial_id, $this->familyPages, true) && $person->mayHavePhone() ? $person->phone : null;
+    }
+
     /** May this viewer change things around this person? */
     public function isInFamilyOf(Person $person): bool
     {

@@ -173,6 +173,10 @@
 :is(.kin-row, .kin-tile)[aria-current] .kin-line { color: inherit; }
 .kin-row.is-passed[aria-current] { background: var(--silver); color: var(--silver-ink); }
 
+/* On top of the row's right end, but a link of its own. */
+.kin-row:has(+ .kin-call) { padding-right: 62px; }
+.kin-call { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin: -50px 7px 4px auto; border: 1px solid var(--rule); border-radius: 50%; background: var(--solid); color: var(--link); }
+
 .kin-couple { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--rule); border-radius: 16px; background: var(--solid); overflow: hidden; }
 .kin-couple > .kin-row { min-height: 88px; align-items: center; border-radius: 0; }
 .kin-couple > :only-child { grid-column: 1 / -1; }
@@ -192,7 +196,7 @@
 .kin-list { --at: 27px; margin-left: var(--at); }
 .kin-list.is-first { margin-left: 0; }
 .kin-list .kin-list .kin-list .kin-list { --at: 8px; }
-.kin-item { position: relative; }
+.kin-item { position: relative; display: flow-root; }
 .kin-list:not(.is-first) > .kin-item { padding-left: 10px; }
 .kin-list:not(.is-first) > .kin-item::before { content: ''; position: absolute; left: 0; top: 0; width: 20px; height: 28px; border: solid var(--dim-line); border-width: 0 0 2px 2px; }
 .kin-list:not(.is-first) > .kin-item:not(:last-child)::after { content: ''; position: absolute; left: 0; top: 28px; bottom: 0; width: 2px; background: var(--dim-line); }
@@ -204,7 +208,7 @@
 :is(.kin-row, .kin-tile).is-hot:not([aria-current]) > .kin-badge { border-color: var(--gold-line); }
 .kin-tile.is-hot, .kin-card:has(> .is-hot) { border-color: var(--gold-line); }
 .kin-lines path.is-hot { stroke: var(--gold-line) !important; stroke-width: 3.5; stroke-linecap: round; }
-.kin-columns .kin-lines path.is-hot { stroke-dasharray: 1.02 1.02; animation: kin-draw 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.kin-columns .kin-lines path.is-hot { animation: kin-draw 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
 .kin-item.is-hot::before { border-color: var(--gold-line) !important; border-width: 0 0 3px 3px !important; }
 .kin-item.is-passed-by::before { border-left: 3px solid var(--gold-line) !important; }
 .kin-item.is-passed-by::after { width: 3px !important; background: var(--gold-line) !important; }
@@ -212,7 +216,7 @@
 .is-looking :is(.kin-row, .kin-tile):not(.is-hot, [aria-current]) .kin-text { opacity: 0.75; }
 .kin-text { transition: opacity 0.18s; }
 .kin.is-new .kin-open .kin-item, .kin.is-new .kin-card.is-below { animation: kin-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-@keyframes kin-draw { from { stroke-dashoffset: 1.02; } }
+@keyframes kin-draw { from { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 1.02; } to { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 0; } }
 @keyframes kin-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .kin, .kin * { animation: none !important; transition: none !important; } }
 

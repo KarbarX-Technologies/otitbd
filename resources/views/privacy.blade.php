@@ -3,7 +3,7 @@
     use Illuminate\Support\Str;
 
     /* Change this date whenever the policy text changes. */
-    $updated = Carbon::parse('2026-12-24');
+    $updated = Carbon::parse('2026-12-25');
 @endphp
 <x-layouts.app :title="__('privacy.title')">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">

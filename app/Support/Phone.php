@@ -22,6 +22,12 @@ class Phone
         return '+880'.$match[1];
     }
 
+    /** The address that opens a WhatsApp chat with this number. */
+    public static function whatsApp(string $e164): string
+    {
+        return 'https://wa.me/'.ltrim($e164, '+');
+    }
+
     public static function local(string $e164): string
     {
         return '0'.substr($e164, 4);

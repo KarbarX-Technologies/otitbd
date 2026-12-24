@@ -27,6 +27,18 @@ class PersonPolicy
         return $person->user_id === $user->id || $this->looksAfter($user, $person);
     }
 
+    /** Give, change or take away the number of someone living. Who may read it: App\Support\FamilyTree::phoneOf(). */
+    public function changePhone(User $user, Person $person): bool
+    {
+        return $person->isAlive() && $this->update($user, $person);
+    }
+
+    /** Read the number on its form: the family it was given to, and the person whose it is. */
+    public function seePhone(User $user, Person $person): bool
+    {
+        return $person->mayHavePhone() && ($person->user_id === $user->id || $person->home->isFamily($user));
+    }
+
     /**
      * Correct more than the name. Marking someone as passed away shows their name to visitors,
      * so for someone who has an account here only the page's owner may do it.

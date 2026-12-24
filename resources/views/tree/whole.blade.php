@@ -8,6 +8,9 @@
 @endphp
 <x-layouts.app :title="$title" :noindex="true" mood="calm">
     <div data-tree data-chosen="{{ $chosen->slug }}" class="kin mx-auto flex w-full max-w-340 flex-col gap-5 px-3.5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-16">
+        @if (session('status'))
+            <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
+        @endif
         <div class="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
             <div>
                 <h1 class="font-serif text-[25px] leading-normal text-ink md:text-[34px]">{{ $title }}</h1>

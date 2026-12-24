@@ -89,7 +89,7 @@ class Memorial extends Model
             }
             // The tree must agree on who is living, also once the page is gone.
             if ($memorial->wasChanged('is_living')) {
-                Person::query()->where('memorial_id', $memorial->id)->update(['is_living' => $memorial->is_living]);
+                Person::query()->where('memorial_id', $memorial->id)->update(['is_living' => $memorial->is_living, ...($memorial->is_living ? [] : ['phone' => null])]);
             }
         });
 
@@ -98,7 +98,7 @@ class Memorial extends Model
             $memorial->media()->each(fn (Media $media) => $media->delete());
             // The names added from it go too (foreign key), except people with a page of their own.
             $memorial->people()->whereNotNull('memorial_id')->where('memorial_id', '!=', $memorial->id)
-                ->update(['home_memorial_id' => DB::raw('memorial_id')]);
+                ->update(['home_memorial_id' => DB::raw('memorial_id'), 'phone' => null]);
         });
     }
 

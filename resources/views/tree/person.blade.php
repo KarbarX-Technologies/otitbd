@@ -64,6 +64,9 @@
                     @can('update', $person)
                         <a href="{{ route('people.edit', $person) }}" class="{{ $row }}">{{ __('tree.edit') }}<x-icon name="chevron-right" class="size-5 text-sage" /></a>
                     @endcan
+                    @can('changePhone', $person)
+                        <a href="{{ route('people.phone', $person) }}" class="{{ $row }}">{{ __('tree.phone_title') }}<x-icon name="chevron-right" class="size-5 text-sage" /></a>
+                    @endcan
                 </div>
                 @if ($pages->isNotEmpty())
                     <form method="POST" action="{{ route('people.connect', $person) }}" class="flex flex-col gap-2 border-t border-line pt-4">

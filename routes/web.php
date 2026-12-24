@@ -44,7 +44,7 @@ Route::post('/m/{memorial}/messages', [MemorialMessageController::class, 'store'
 // The family tree. While features.family_tree is off, none of these exist.
 Route::middleware(FamilyTreeOn::class)->controller(FamilyTreeController::class)->group(function () {
     Route::get('/m/{memorial}/family', 'show')->name('memorials.family');
-    Route::get('/m/{memorial}/family/tree', 'whole')->name('memorials.family.tree');
+    Route::get('/m/{memorial}/family/tree', 'whole')->middleware('cache.headers:private;no_store')->name('memorials.family.tree');
     Route::middleware('auth')->group(function () {
         Route::get('/m/{memorial}/family/children', 'children')->name('memorials.family.children');
         Route::get('/m/{memorial}/family/add', 'add')->name('memorials.family.add');
@@ -59,6 +59,9 @@ Route::middleware([FamilyTreeOn::class, 'auth'])->controller(PersonController::c
     Route::get('/edit', 'edit')->name('edit');
     Route::put('/', 'update')->name('update');
     Route::delete('/', 'destroy')->name('destroy');
+    Route::get('/phone', 'phone')->middleware('cache.headers:private;no_store')->name('phone');
+    Route::put('/phone', 'savePhone')->name('phone.save');
+    Route::delete('/phone', 'removePhone')->name('phone.remove');
     Route::post('/me', 'claim')->name('claim');
     Route::delete('/me', 'unclaim')->name('unclaim');
     Route::post('/invite', 'invite')->middleware('throttle:10,1')->name('invite');
