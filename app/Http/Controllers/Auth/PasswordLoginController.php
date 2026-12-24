@@ -16,8 +16,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Sign in with a phone or a confirmed email, and a password, so a regular visitor need not
- * wait for an SMS. The code login stays the way in for everyone without a password.
+ * Sign in with a phone or a confirmed email, and a password, so nobody waits for an SMS
+ * and no SMS is paid for. Someone without a password sets one through "forgot password".
  */
 class PasswordLoginController extends Controller
 {
@@ -26,7 +26,7 @@ class PasswordLoginController extends Controller
 
     public function create(): View
     {
-        return view('auth.password-login');
+        return view('auth.login');
     }
 
     public function store(Request $request): RedirectResponse

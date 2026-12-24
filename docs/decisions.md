@@ -22,10 +22,13 @@ the owner answers it; then move it to Decided with the date.
 - Latest stable Laravel, PostgreSQL, Blade + Livewire, Redis queues.
 - Cloudflare R2 with direct browser uploads; Cloudflare CDN in front.
 - Images to WebP; video to 720p with FFmpeg.
-- Phone OTP login. A signed-in person can set a password on `/my/account`
-  and then log in with phone + password (2026-12-14). Or open an account
-  with email + password (name optional, phone optional); the emailed link
-  confirms the address and signs in once. Unconfirmed email accounts are
+- Login is phone or email + password; the login page never sends an SMS
+  (2026-12-25, to save SMS cost; it was phone + code before). Register with
+  a phone or an email and a password (name optional): one SMS code confirms
+  the phone and opens the account, or the emailed link confirms the address
+  and signs in once. A phone that already has an account takes the new
+  password once the code is right, and its other devices are signed out.
+  Someone without a password sees a note on "আমার পাতা" to set one. Unconfirmed email accounts are
   deleted after a day. Mail goes by the SMTP set in the live `.env`.
   On `/my/account` an email (saved when its link is clicked) or a phone
   (saved after its SMS code) can be added or changed. One email or phone

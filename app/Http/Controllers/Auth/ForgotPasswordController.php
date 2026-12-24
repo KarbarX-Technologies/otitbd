@@ -42,6 +42,7 @@ class ForgotPasswordController extends Controller
             }
 
             $request->session()->put(OtpLoginController::SESSION_PHONE, $phone);
+            $request->session()->forget(OtpLoginController::SESSION_REGISTRATION);
             $request->session()->put('url.intended', route('account.edit').'#password');
 
             return redirect()->route('login.code');

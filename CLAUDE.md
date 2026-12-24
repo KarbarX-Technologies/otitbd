@@ -84,7 +84,8 @@ Read before touching a feature:
   never pass through the app server)
 - Images converted to WebP; video transcoded to 720p with FFmpeg (queued job)
 - Cloudflare CDN in front
-- Login by **phone OTP**
+- Login by **phone or email + password**; an SMS code only confirms a new
+  phone or resets a forgotten password (each SMS costs money)
 
 ## Privacy rules (strict, tested)
 

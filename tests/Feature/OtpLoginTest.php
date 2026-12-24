@@ -119,31 +119,24 @@ describe('SMS limits', function () {
 
         // The live site checks the form token (tests skip that check), so send one.
         withSession(['_token' => 'token'])
-            ->post(route('login.send'), ['_token' => 'token', 'phone' => '01712345678'])
-            ->assertSessionHasErrors('phone');
+            ->post(route('register.store'), ['_token' => 'token', 'login' => '01712345678', 'password' => 'a-long-secret', 'password_confirmation' => 'a-long-secret'])
+            ->assertSessionHasErrors('login');
         expect(OtpCode::count())->toBe(0)->and(SmsMessage::count())->toBe(0);
     });
 });
 
-describe('signing in', function () {
-    it('shows the phone step', function () {
-        get(route('login'))->assertOk()->assertSee('মোবাইল নম্বর')->assertSee('noindex', false);
-    });
+describe('entering the code', function () {
+    it('sends the code again only to the number already waiting for one', function () {
+        post(route('login.resend'), ['phone' => '01712345678'])->assertRedirect(route('login'));
+        expect(OtpCode::count())->toBe(0);
 
-    it('sends a code and asks for it', function () {
         Log::shouldReceive('info')->once();
-
-        post(route('login.send'), ['phone' => '০১৭১২-৩৪৫৬৭৮'])->assertRedirect(route('login.code'));
-        get(route('login.code'))->assertOk()->assertSee('০১৭১২৩৪৫৬৭৮');
+        withSession(['otp_login.phone' => PHONE])
+            ->post(route('login.resend'), ['phone' => '01812345678'])->assertRedirect(route('login.code'));
         expect(OtpCode::sole()->phone)->toBe(PHONE);
     });
 
-    it('refuses a number that is not a Bangladesh mobile', function () {
-        post(route('login.send'), ['phone' => '12345'])->assertSessionHasErrors('phone');
-        expect(OtpCode::count())->toBe(0);
-    });
-
-    it('sends the code step back to the phone step when no code was asked for', function () {
+    it('sends the code step back to the login page when no code was asked for', function () {
         get(route('login.code'))->assertRedirect(route('login'));
         post(route('login.verify'), ['code' => '123456'])->assertRedirect(route('login'));
     });

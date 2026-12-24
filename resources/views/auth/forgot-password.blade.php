@@ -31,7 +31,7 @@
             </form>
 
             <div class="flex flex-col gap-1 border-t border-line pt-4">
-                <a href="{{ route('login.password') }}" class="inline-flex min-h-11 items-center self-start text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('auth.use_password') }}</a>
+                <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center self-start text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('auth.title') }}</a>
             </div>
         </div>
     </section>

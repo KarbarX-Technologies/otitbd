@@ -10,6 +10,12 @@
                 <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
             @endif
 
+            @if ($needsPassword)
+                <p class="rounded-card bg-sage-tint p-4 leading-[1.7]">{{ __('account.password_nudge') }}
+                    <a href="{{ route('account.edit') }}#password" class="inline-flex min-h-11 items-center font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('account.password_nudge_link') }}</a>
+                </p>
+            @endif
+
             @foreach ($moved as $change)
                 <p class="rounded-card bg-sage-tint p-4 leading-[1.7]">{{ __('family.moved', ['name' => $change->memorial->name]) }}</p>
             @endforeach

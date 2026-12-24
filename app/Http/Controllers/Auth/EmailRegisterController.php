@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\IssueOtp;
 use App\Actions\SendEmailLink;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Open an account with an email and a password. The account cannot sign in until the link
- * sent to that email is clicked; a phone can be added later but is not needed.
+ * Open an account with a phone or an email, and a password. A phone account is made once its
+ * SMS code is entered; an email account cannot sign in until the link sent to it is clicked.
  */
 class EmailRegisterController extends Controller
 {
@@ -23,25 +26,31 @@ class EmailRegisterController extends Controller
         return view('auth.register');
     }
 
-    public function store(Request $request, SendEmailLink $send): RedirectResponse
+    public function store(Request $request, SendEmailLink $send, IssueOtp $issue): RedirectResponse
     {
-        $request->merge(['email' => SendEmailLink::normalize((string) $request->input('email'))]);
         $request->validate([
+            'login' => ['required', 'string', 'max:254'],
             'name' => ['nullable', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'password' => ['required', 'string', 'min:8', 'max:200', 'confirmed'],
         ], [
-            'email.*' => __('auth.email_invalid'),
+            'login.*' => __('auth.login_invalid'),
             'password.required' => __('account.password_short'),
             'password.min' => __('account.password_short'),
             'password.max' => __('account.password_long'),
             'password.confirmed' => __('account.password_mismatch'),
         ]);
-        $email = (string) $request->input('email');
+        $login = (string) $request->input('login');
+
+        if (! str_contains($login, '@')) {
+            return $this->sendCode($request, $issue, $login);
+        }
+
+        $email = SendEmailLink::normalize($login);
+        $request->merge(['login' => $email])->validate(['login' => ['email:rfc']], ['login.email' => __('auth.email_invalid')]);
 
         $wait = $send->waitSeconds($email, $request->ip());
         if ($wait > 0) {
-            throw ValidationException::withMessages(['email' => __('auth.email_wait', ['seconds' => $wait])]);
+            throw ValidationException::withMessages(['login' => __('auth.email_wait', ['seconds' => $wait])]);
         }
 
         $user = User::query()->firstOrNew(['email' => $email]);
@@ -59,6 +68,27 @@ class EmailRegisterController extends Controller
         $request->session()->put(self::SESSION_EMAIL, $email);
 
         return redirect()->route('register.check');
+    }
+
+    /** Nothing is saved to the database before the code is right; the password waits as a hash. */
+    private function sendCode(Request $request, IssueOtp $issue, string $typed): RedirectResponse
+    {
+        $phone = Phone::toE164($typed) ?? throw ValidationException::withMessages(['login' => __('auth.login_invalid')]);
+
+        try {
+            $issue->handle($phone, $request->ip());
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages(['login' => $e->errors()['phone'] ?? [__('auth.otp_unavailable')]]);
+        }
+
+        $request->session()->put(OtpLoginController::SESSION_PHONE, $phone);
+        $request->session()->put(OtpLoginController::SESSION_REGISTRATION, [
+            'phone' => $phone,
+            'name' => $request->filled('name') ? (string) $request->input('name') : null,
+            'password' => Hash::make((string) $request->input('password')),
+        ]);
+
+        return redirect()->route('login.code');
     }
 
     public function check(Request $request, SendEmailLink $send): View|RedirectResponse

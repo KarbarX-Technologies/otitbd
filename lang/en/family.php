@@ -42,6 +42,7 @@ return [
     'join_page' => 'To the memorial page of :name',
     'join_ask' => 'I am in this family',
     'join_sign_in' => 'Log in to join',
+    'join_register' => 'New here? Open an account',
     'join_name' => 'Your name',
     'join_relation' => 'How are you related to :name?',
     'relations' => ['Son', 'Daughter', 'Wife', 'Husband', 'Grandson', 'Granddaughter', 'Brother', 'Sister', 'Nephew'],

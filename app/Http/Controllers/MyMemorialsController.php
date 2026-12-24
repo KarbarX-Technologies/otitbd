@@ -36,6 +36,7 @@ class MyMemorialsController extends Controller
 
         return view('my-memorials', [
             'memorials' => $memorials,
+            'needsPassword' => $user->password === null,
             'hasOwnPage' => $user->ownPage()->exists(),
             // Own pages that named this person's confirmed phone as an heir: names only.
             'heirOf' => Memorial::query()->reportableBy($user)->whereNot('owner_id', $user->id)->orderBy('name_bn')->pluck('name_bn'),

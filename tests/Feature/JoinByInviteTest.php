@@ -43,7 +43,7 @@ it('brings a guest back to the link after they sign in', function () {
     $page = familyPage();
     $url = route('family.join', MemorialInvite::issue($page, $page->owner));
 
-    get($url)->assertSessionHas('url.intended', $url);
+    get($url)->assertSee(route('register'))->assertSee(route('login'))->assertSessionHas('url.intended', $url);
 });
 
 it('lets nobody in until the inviter or the owner says yes', function () {

@@ -16,12 +16,12 @@ class VerifyEmailController extends Controller
         $account = $request->hasValidSignature() ? User::query()->find($user) : null;
 
         if ($account === null || $account->email === null || ! hash_equals(sha1($account->email), $hash)) {
-            return redirect()->route('register')->withErrors(['email' => __('auth.email_link_bad')]);
+            return redirect()->route('register')->withErrors(['login' => __('auth.email_link_bad')]);
         }
 
         // Signs in once only: after that the link is no key to the account, even within the hour.
         if ($account->email_verified_at !== null) {
-            return redirect()->route('login.password')->with('status', __('auth.email_already_confirmed'));
+            return redirect()->route('login')->with('status', __('auth.email_already_confirmed'));
         }
 
         $account->forceFill(['email_verified_at' => now()])->save();

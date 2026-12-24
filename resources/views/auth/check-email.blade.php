@@ -25,7 +25,7 @@
                 @error('email')
                     <p class="text-meta leading-[1.6] text-gold">@digits($message)</p>
                 @enderror
-                <a href="{{ route('login.password') }}" class="inline-flex min-h-11 items-center self-start text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('auth.have_account') }}</a>
+                <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center self-start text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('auth.have_account') }}</a>
             </div>
         </div>
     </section>

@@ -75,21 +75,22 @@ Route::view('/contact', 'coming-soon')->name('contact');
 // Report a gift sent by bKash or bank; an admin checks it before it reaches the ledger.
 Route::view('/contribute', 'contribute')->name('contribute');
 
-// Sign in with a code sent by SMS; a new number becomes a new account.
-Route::middleware('guest')->controller(OtpLoginController::class)->group(function () {
+// Sign in with a phone or an email, and a password. No SMS is ever sent from here.
+Route::middleware('guest')->controller(PasswordLoginController::class)->group(function () {
     Route::get('/login', 'create')->name('login');
-    Route::post('/login', 'send')->middleware('throttle:10,1')->name('login.send');
+    Route::post('/login', 'store')->middleware('throttle:10,1')->name('login.password.attempt');
+});
+// The form's old address, still in emails already sent.
+Route::redirect('/login/password', '/login');
+
+// The SMS code that ends a phone registration or a forgotten password.
+Route::middleware('guest')->controller(OtpLoginController::class)->group(function () {
     Route::get('/login/code', 'codeForm')->name('login.code');
     Route::post('/login/code', 'verify')->middleware('throttle:10,1')->name('login.verify');
+    Route::post('/login/code/resend', 'resend')->middleware('throttle:10,1')->name('login.resend');
 });
 
-// Or with the phone and a password the person set on their account page.
-Route::middleware('guest')->controller(PasswordLoginController::class)->group(function () {
-    Route::get('/login/password', 'create')->name('login.password');
-    Route::post('/login/password', 'store')->middleware('throttle:10,1')->name('login.password.attempt');
-});
-
-// Or open an account with an email and a password; the emailed link confirms it.
+// Open an account with a phone (an SMS code confirms it) or an email (a link does), and a password.
 Route::middleware('guest')->controller(EmailRegisterController::class)->group(function () {
     Route::get('/register', 'create')->name('register');
     Route::post('/register', 'store')->middleware('throttle:10,1')->name('register.store');

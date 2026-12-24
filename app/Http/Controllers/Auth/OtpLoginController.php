@@ -3,44 +3,40 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\IssueOtp;
+use App\Actions\SignOutOtherDevices;
 use App\Actions\VerifyOtp;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Numerals;
-use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Sign in with a code sent to the phone. A number never seen before becomes a new account
- * once its code is confirmed.
+ * The SMS code step, reached from registering with a phone or from "forgot password", never
+ * from the login page. A number never seen before becomes a new account once its code is right.
  */
 class OtpLoginController extends Controller
 {
     public const SESSION_PHONE = 'otp_login.phone';
 
+    /** A registration waiting for its code: phone, name and the password already hashed. */
+    public const SESSION_REGISTRATION = 'otp_login.registration';
+
     /** When this session last signed in by SMS code (a Unix time). */
     public const SESSION_LOGGED_IN_AT = 'otp_login.at';
 
-    public function create(): View
+    /** Only to the number already waiting, so this address cannot be used to text strangers. */
+    public function resend(Request $request, IssueOtp $issue): RedirectResponse
     {
-        return view('auth.login');
-    }
+        $phone = $request->session()->get(self::SESSION_PHONE);
 
-    public function send(Request $request, IssueOtp $issue): RedirectResponse
-    {
-        $request->validate(['phone' => ['required', 'string', 'max:30']]);
-        $phone = Phone::toE164((string) $request->input('phone'));
-
-        if ($phone === null) {
-            throw ValidationException::withMessages(['phone' => __('auth.phone_invalid')]);
+        if (! is_string($phone)) {
+            return redirect()->route('login');
         }
 
         $issue->handle($phone, $request->ip());
-        $request->session()->put(self::SESSION_PHONE, $phone);
 
         return redirect()->route('login.code');
     }
@@ -53,13 +49,14 @@ class OtpLoginController extends Controller
             return redirect()->route('login');
         }
 
-        return view('auth.login', [
+        return view('auth.login-code', [
             'codePhone' => $phone,
+            'registering' => $request->session()->has(self::SESSION_REGISTRATION),
             'resendIn' => $issue->waitSeconds($phone, $request->ip()),
         ]);
     }
 
-    public function verify(Request $request, VerifyOtp $verify): RedirectResponse
+    public function verify(Request $request, VerifyOtp $verify, SignOutOtherDevices $signOut): RedirectResponse
     {
         $phone = $request->session()->get(self::SESSION_PHONE);
 
@@ -78,6 +75,17 @@ class OtpLoginController extends Controller
 
         if ($user->phone_verified_at === null) {
             $user->forceFill(['phone_verified_at' => now()])->save();
+        }
+
+        // The code proved the phone, as "forgot password" does, so an account that already
+        // exists takes the password just typed and its other devices are signed out.
+        $registration = $request->session()->pull(self::SESSION_REGISTRATION);
+        if (is_array($registration) && ($registration['phone'] ?? null) === $phone) {
+            $user->forceFill([
+                'name' => $user->name ?? $registration['name'],
+                'password' => $registration['password'],
+            ])->save();
+            $signOut->handle($user, null);
         }
 
         Auth::login($user, remember: true);

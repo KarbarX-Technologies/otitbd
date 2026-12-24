@@ -25,7 +25,7 @@ beforeEach(fn () => Notification::fake());
 function registerByEmail(string $email = 'Rahim@Example.com ', array $extra = []): TestResponse
 {
     return post(route('register.store'), [
-        'email' => $email,
+        'login' => $email,
         'password' => 'a-long-secret',
         'password_confirmation' => 'a-long-secret',
         ...$extra,
@@ -48,7 +48,7 @@ function confirmLink(User $user): string
 describe('registering', function () {
     it('shows the form, linked from the login page', function () {
         get(route('login'))->assertSee(route('register'));
-        get(route('register'))->assertOk()->assertSee('name="email"', false)->assertSee('name="name"', false);
+        get(route('register'))->assertOk()->assertSee('name="login"', false)->assertSee('name="name"', false);
     });
 
     it('creates an unconfirmed account, sends the link and signs nobody in', function () {
@@ -61,7 +61,7 @@ describe('registering', function () {
             ->and(Hash::check('a-long-secret', $user->password))->toBeTrue();
         Notification::assertSentTo($user, VerifyEmail::class);
         assertGuest();
-        get(route('register.check'))->assertSee('rahim@example.com');
+        get(route('register.check'))->assertOk()->assertSee('rahim@example.com');
     });
 
     it('keeps a name only when one is given', function () {
@@ -70,7 +70,7 @@ describe('registering', function () {
     });
 
     it('refuses a bad email, a short password or two different passwords', function () {
-        registerByEmail('not-an-email')->assertSessionHasErrors('email');
+        registerByEmail('not-an@email@')->assertSessionHasErrors('login');
         registerByEmail(extra: ['password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
         registerByEmail(extra: ['password_confirmation' => 'something-else'])->assertSessionHasErrors('password');
 
@@ -116,7 +116,7 @@ describe('the confirmation link', function () {
         get($link);
         auth()->logout();
 
-        get($link)->assertRedirect(route('login.password'));
+        get($link)->assertRedirect(route('login'));
 
         assertGuest();
     });
@@ -188,7 +188,7 @@ describe('logging in by email', function () {
             ->assertSessionHasErrors(['login' => __('auth.email_unconfirmed')]);
 
         assertGuest();
-        get(route('register.check'))->assertSee('rahim@example.com');
+        get(route('register.check'))->assertOk()->assertSee('rahim@example.com');
     });
 
     it('gives a wrong password on an unconfirmed email the usual answer', function () {

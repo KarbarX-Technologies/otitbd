@@ -2,9 +2,9 @@
     $field = 'h-13 w-full rounded-field border border-field bg-surface-raised px-4 text-lg text-ink hover:border-sage-mid aria-invalid:border-gold';
     $inputs = [
         ['name', 'auth.name', 'text', 'name', false],
-        ['email', 'auth.email', 'email', 'email', true],
-        ['password', 'account.new_password', 'password', 'new-password', true],
-        ['password_confirmation', 'account.confirm_password', 'password', 'new-password', true],
+        ['login', 'auth.login', 'text', 'username', true],
+        ['password', 'auth.password', 'password', 'new-password', true],
+        ['password_confirmation', 'auth.password_again', 'password', 'new-password', true],
     ];
 @endphp
 <x-layouts.app :title="__('auth.register_title')" :noindex="true" mood="still">
@@ -22,7 +22,7 @@
                 @foreach ($inputs as [$name, $label, $type, $autocomplete, $required])
                     <div class="flex flex-col gap-2">
                         <label for="{{ $name }}" class="text-label font-medium text-ink">{{ __($label) }}</label>
-                        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" autocomplete="{{ $autocomplete }}" @required($required) @if ($name === 'email') autocapitalize="none" spellcheck="false" @endif
+                        <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" autocomplete="{{ $autocomplete }}" @required($required) @if ($name === 'login') autocapitalize="none" spellcheck="false" @endif
                             @if ($type !== 'password') value="{{ old($name) }}" @endif class="{{ $field }}"
                             @error($name) aria-invalid="true" aria-describedby="{{ $name }}-error" @enderror>
                         @if ($name === 'password')
@@ -37,7 +37,7 @@
             </form>
 
             <div class="border-t border-line pt-4">
-                <a href="{{ route('login.password') }}" class="inline-flex min-h-11 items-center text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('auth.have_account') }}</a>
+                <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('auth.have_account') }}</a>
             </div>
         </div>
     </section>

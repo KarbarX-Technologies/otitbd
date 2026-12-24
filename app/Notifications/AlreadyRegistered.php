@@ -27,7 +27,7 @@ class AlreadyRegistered extends Notification implements ShouldQueue
             ->subject(__('auth.mail_exists_subject'))
             ->greeting(__('auth.mail_greeting'))
             ->line(__('auth.mail_exists_line'))
-            ->action(__('auth.mail_exists_button'), route('login.password'))
+            ->action(__('auth.mail_exists_button'), route('login'))
             ->line(__('auth.mail_not_you'))
             ->salutation(__('auth.mail_salutation'));
     }

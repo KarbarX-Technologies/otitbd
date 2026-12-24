@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\OtpCode;
+use App\Models\SmsMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -65,9 +67,21 @@ describe('setting a password', function () {
 });
 
 describe('signing in with a password', function () {
-    it('shows the password form, linked from the code form', function () {
-        get(route('login'))->assertSee(route('login.password'));
-        get(route('login.password'))->assertOk()->assertSee('name="password"', false);
+    it('asks for phone or email and a password, with no way to ask for a code', function () {
+        get(route('login'))->assertOk()->assertSee('noindex', false)
+            ->assertSee('name="login"', false)->assertSee('name="password"', false)
+            ->assertSee(route('register'))->assertSee(route('password.request'));
+        get(route('password.request'))->assertOk()->assertSee(route('login'));
+        get('/login/password')->assertRedirect('/login');
+    });
+
+    it('never sends an SMS', function () {
+        User::factory()->create(['phone' => '+8801712345679', 'password' => null]);
+
+        post('/login', ['phone' => '01712345679'])->assertSessionHasErrors();
+        post('/login', ['login' => '01712345679', 'password' => 'anything'])->assertSessionHasErrors('login');
+
+        expect(OtpCode::count())->toBe(0)->and(SmsMessage::count())->toBe(0);
     });
 
     it('signs in with the phone and the right password, Bengali digits too', function () {
@@ -112,6 +126,6 @@ describe('signing in with a password', function () {
     });
 
     it('does not show the password form to someone signed in', function () {
-        actingAs(User::factory()->create())->get(route('login.password'))->assertRedirect();
+        actingAs(User::factory()->create())->get(route('login'))->assertRedirect();
     });
 });

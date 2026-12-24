@@ -17,6 +17,7 @@
                 @guest
                     <p class="leading-[1.7]">{{ __('family.join_privacy') }}</p>
                     <a href="{{ route('login') }}" class="{{ $main }}">{{ __('family.join_sign_in') }}</a>
+                    <a href="{{ route('register') }}" class="inline-flex min-h-12 w-full items-center justify-center rounded-button border border-sage-mid px-6 text-center text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.join_register') }}</a>
                 @else
                     <form method="POST" action="{{ $action }}" class="flex flex-col gap-5" novalidate>
                         @csrf
