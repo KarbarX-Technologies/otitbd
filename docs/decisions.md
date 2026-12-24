@@ -319,6 +319,12 @@ the owner answers it; then move it to Decided with the date.
 - Brothers and sisters (2026-12-25): a new one gets the same parents without being
   asked. A closed line on the form is for those who share only one; the word
   stays ভাই or বোন, never সৎ ভাই.
+- Finding a relative (2026-12-25): the tree's goal is to type a name or a number
+  and see how someone is related. A living person outside the viewer's family is
+  not found by name unless they turn that on; by number they are asked first, and
+  both see the relation only when both agree. The answer to the one searching is
+  the same whether or not the number is here. A living person on the way who has
+  not agreed is "একজন আত্মীয়". Order: joining trees, then by name, then by phone.
 - One person has one page, and the family shares it. A relative who has joined
   adds photos, stories and relatives straight away; the page's owner approves
   what the public sees and can remove anything.
