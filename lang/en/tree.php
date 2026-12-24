@@ -124,6 +124,8 @@ return [
     'nothing_more' => 'Nothing more has been added yet.',
     'other_side' => 'See :of side of the family',
     'own_side' => "Back to this page's own line",
+    'under_one' => 'under 1 year',
+    'years' => '{1} :count year|[2,*] :count years',
     'line' => 'Line of descent',
     'search' => 'Search by name',
     'search_button' => 'Search',

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\DatePrecision;
 use App\Models\Person;
 use Illuminate\Support\Collection;
 
@@ -42,14 +43,34 @@ class PersonWords
         return $letter[0] ?? '';
     }
 
-    /** শ্বশুর · প্রয়াত · ৩ সন্তান */
+    /** শ্বশুর · আনু. ৬১ বছর · ৩ সন্তান; for someone who has passed away, the years they lived */
     public function line(Person $person, bool $withLabel = true): string
     {
         return implode(' · ', array_filter([
             $withLabel || $this->isYou($person) ? $this->label($person) : '',
             $this->isLiving($person) ? '' : (string) __('tree.passed'),
+            $this->life($person),
             $this->childCount($person),
         ]));
+    }
+
+    /** The age of someone living, the years of someone who has passed away; empty when not known. */
+    public function life(Person $person): string
+    {
+        $shown = $this->tree->shown($person);
+        if ($shown->is_living) {
+            return Age::of($shown)?->text() ?? '';
+        }
+        $year = fn (?int $year, ?DatePrecision $precision): ?string => $year === null ? null
+            : ($precision === DatePrecision::About ? __('search.about_year', ['year' => $this->number($year)]) : $this->number($year));
+        [$born, $died] = [$year($shown->birth_year, $shown->birth_precision), $year($shown->death_year, $shown->death_precision)];
+
+        return match (true) {
+            $born !== null && $died !== null => $born.' – '.$died,
+            $died !== null => __('search.died_year', ['year' => $died]),
+            $born !== null => __('search.born_year', ['year' => $born]),
+            default => '',
+        };
     }
 
     public function childCount(Person $person): string
