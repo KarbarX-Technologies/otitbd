@@ -41,6 +41,9 @@ class FamilyTree
     /** @var array<int, list<int>> */
     private array $children = [];
 
+    /** @var array<int, array<int, int>> for each parent, the place of each child whose place the family gave */
+    private array $places = [];
+
     /** @var array<int, list<int>> */
     private array $spouses = [];
 
@@ -149,10 +152,38 @@ class FamilyTree
             }, $parent->id])->values();
     }
 
-    /** @return Collection<int, Person> the oldest first, unknown years last */
+    /** @return Collection<int, Person> the oldest first, as the family says or else by year; unknown last */
     public function childrenOf(Person $person): Collection
     {
-        return $this->byAge($this->children[$person->id] ?? []);
+        return $this->byAge($this->children[$person->id] ?? [], $this->places[$person->id] ?? []);
+    }
+
+    /** Has the family said who is older among this person's children? */
+    public function hasOrder(Person $parent): bool
+    {
+        return ($this->places[$parent->id] ?? []) !== [];
+    }
+
+    /**
+     * Is this brother or sister the older one? What the family says comes first, then two exact
+     * and different years. Null when it is not known, or when two parents' orders disagree.
+     */
+    public function isElder(Person $person, Person $than): ?bool
+    {
+        $said = [];
+        foreach ($this->places as $places) {
+            if (isset($places[$person->id], $places[$than->id])) {
+                $said[] = $places[$person->id] < $places[$than->id];
+            }
+        }
+        if ($said !== []) {
+            return count(array_unique($said)) === 1 ? $said[0] : null;
+        }
+
+        [$year, $about] = $person->bornIn();
+        [$other, $otherAbout] = $than->bornIn();
+
+        return $year === null || $other === null || $about || $otherAbout || $year === $other ? null : $year < $other;
     }
 
     /** @return Collection<int, Person> */
@@ -179,12 +210,15 @@ class FamilyTree
     /** @return Collection<int, Person> */
     public function siblingsOf(Person $person): Collection
     {
-        $ids = [];
+        $ids = $places = [];
         foreach ($this->parents[$person->id] ?? [] as $parent) {
             $ids = [...$ids, ...array_diff($this->children[$parent], [$person->id])];
+            // Two parents' places cannot be mixed: take the one who has more of them.
+            $theirs = $this->places[$parent] ?? [];
+            $places = count($theirs) > count($places) ? $theirs : $places;
         }
 
-        return $this->byAge(array_values(array_unique($ids)));
+        return $this->byAge(array_values(array_unique($ids)), $places);
     }
 
     public function areSpouses(Person $a, Person $b): bool
@@ -264,6 +298,9 @@ class FamilyTree
             if ($link->type === LinkType::ParentOf) {
                 $this->children[$from][] = $to;
                 $this->parents[$to][] = $from;
+                if ($link->position !== null) {
+                    $this->places[$from][$to] = $link->position;
+                }
             } else {
                 $this->spouses[$from][] = $to;
                 $this->spouses[$to][] = $from;
@@ -318,11 +355,29 @@ class FamilyTree
     }
 
     /**
+     * Those with a place first, in that order. Each of the others goes before the first one born later.
+     *
      * @param  list<int>  $ids
+     * @param  array<int, int>  $places
      * @return Collection<int, Person>
      */
-    private function byAge(array $ids): Collection
+    private function byAge(array $ids, array $places): Collection
     {
-        return $this->pick($ids)->sortBy(fn (Person $person): array => [$this->shown($person)->birth_year ?? 9999, $person->id])->values();
+        $year = fn (Person $person): int => $this->shown($person)->birth_year ?? 9999;
+        [$placed, $others] = $this->pick($ids)->partition(fn (Person $person): bool => isset($places[$person->id]));
+
+        $sorted = $placed->sortBy(fn (Person $person): int => $places[$person->id])->values()->all();
+        foreach ($others->sortBy(fn (Person $person): array => [$year($person), $person->id]) as $person) {
+            $at = count($sorted);
+            foreach ($sorted as $i => $next) {
+                if ($this->shown($next)->birth_year !== null && $year($next) > $year($person)) {
+                    $at = $i;
+                    break;
+                }
+            }
+            array_splice($sorted, $at, 0, [$person]);
+        }
+
+        return new Collection($sorted);
     }
 }

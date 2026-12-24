@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property LinkType $type
  * @property int $from_person_id
  * @property int $to_person_id
+ * @property int|null $position the child's place among this parent's children, 1 for the eldest
  * @property int|null $requested_by
  * @property Carbon|null $approved_at
  */

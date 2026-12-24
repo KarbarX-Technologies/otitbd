@@ -108,6 +108,7 @@ return [
         'has_mother' => 'Their mother is already in the tree.',
         'other_word' => 'This relation does not fit the person of that page. Choose another relation or page.',
         'parent_first' => 'To add a brother or sister, add a parent first.',
+        'order_years' => 'This order does not match the birth years. Put the eldest first, or correct a year.',
         'full' => 'One page can hold up to 500 people.',
         'name' => 'Write the name.',
         'living' => 'Choose living or passed away.',

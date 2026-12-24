@@ -3,7 +3,7 @@
 /*
 | Relation words. "words" are the same for every family; "dada" and "thakurda" are the two sets
 | a family chooses between by example. A key is the path from one person to the other.
-| "elder-brother" is used when both birth years are known; the key without it when they are not.
+| "elder-brother" is used when the order or both birth years are known; the key without it when not.
 */
 return [
     'relative' => 'আত্মীয়',

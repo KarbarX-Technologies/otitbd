@@ -10,7 +10,7 @@ use App\Models\Person;
  * What one person calls each of the others: দাদা, ফুফাতো বোন. The shortest path through the tree
  * becomes a key such as "father.brother"; lang/{locale}/kinship.php has the words. One step
  * past a known word is put together (দাদার বোন); anything further is আত্মীয়. It never guesses:
- * জেঠা or কাকা only when both birth years are known.
+ * জেঠা or কাকা only when the family gave the order or both birth years are known.
  */
 class Kinship
 {
@@ -60,24 +60,15 @@ class Kinship
                         $step = match ($next->gender) {
                             Gender::Male => $male, Gender::Female => $female, null => $unknown,
                         };
-                        $this->steps[$next->id] = [...$steps, $way === 'siblingsOf' ? self::age($next, $person).$step : $step];
+                        $age = $way !== 'siblingsOf' ? '' : match ($tree->isElder($next, $person)) {
+                            true => 'elder-', false => 'younger-', null => '',
+                        };
+                        $this->steps[$next->id] = [...$steps, $age.$step];
                         $queue[] = $next;
                     }
                 }
             }
         }
-    }
-
-    /** "elder-" or "younger-" than their brother or sister; nothing when a year is missing, "about" or the same. */
-    private static function age(Person $person, Person $than): string
-    {
-        [$year, $about] = $person->bornIn();
-        [$other, $otherAbout] = $than->bornIn();
-        if ($year === null || $other === null || $about || $otherAbout || $year === $other) {
-            return '';
-        }
-
-        return $year < $other ? 'elder-' : 'younger-';
     }
 
     /**
