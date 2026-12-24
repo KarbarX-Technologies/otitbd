@@ -17,12 +17,20 @@ function called(string $path, KinWords $set = KinWords::Dada): ?string
     $me = Person::ofPage($page);
     $at = $me;
     foreach (explode('.', $path) as $step) {
+        // "elder-brother" is a brother born two years before the one he is a brother of.
+        $age = match (true) {
+            str_starts_with($step, 'elder-') => -2, str_starts_with($step, 'younger-') => 2, default => null,
+        };
+        $step = (string) preg_replace('/^(elder|younger)-/', '', $step);
         $gender = match ($step) {
             'father', 'brother', 'son', 'husband' => Gender::Male,
             'mother', 'sister', 'daughter', 'wife' => Gender::Female,
             default => null,
         };
-        $next = relativeOn($page, ['gender' => $gender]);
+        if ($age !== null && $at->bornIn()[0] === null) {
+            $at->update(['birth_year' => 1920]);
+        }
+        $next = relativeOn($page, ['gender' => $gender, 'birth_year' => $age === null ? null : $at->bornIn()[0] + $age]);
         if (in_array($step, ['father', 'mother', 'parent'], true)) {
             linkUp(LinkType::ParentOf, $next, $at);
         } elseif (in_array($step, ['son', 'daughter', 'child'], true)) {
@@ -57,11 +65,37 @@ it('has a word for every relation of the first set', function (string $path, str
 it('has the words of the second set', function (string $path, string $word) {
     expect(called($path, KinWords::Thakurda))->toBe($word);
 })->with([
-    ['father.father', 'ঠাকুরদা'], ['mother.father', 'দাদু'], ['father.brother', 'কাকা'], ['father.sister', 'পিসি'], ['mother.sister', 'মাসি'],
+    ['father.father', 'ঠাকুরদা'], ['mother.father', 'দাদু'], ['father.sister', 'পিসি'], ['mother.sister', 'মাসি'],
     ['mother.sister.son', 'মাসতুতো ভাই'], ['brother.daughter', 'ভাইঝি'], ['mother.brother', 'মামা'],
     // No word of its own in this set: put together, never borrowed from the other.
     ['father.father.father', 'ঠাকুরদার বাবা'],
 ]);
+
+it('tells an elder one from a younger one when both years are known, and says it plainly when not', function (string $path, string $dada, string $thakurda) {
+    expect(called($path))->toBe($dada)
+        ->and(called($path, KinWords::Thakurda))->toBe($thakurda);
+})->with([
+    ['father.elder-brother', 'চাচা', 'জেঠা'], ['father.younger-brother', 'চাচা', 'কাকা'], ['father.brother', 'চাচা', 'বাবার ভাই'],
+    ['father.elder-brother.wife', 'চাচি', 'জেঠিমা'], ['father.younger-brother.wife', 'চাচি', 'কাকিমা'], ['father.brother.wife', 'চাচি', 'বাবার ভাইয়ের স্ত্রী'],
+    ['father.elder-brother.son', 'চাচাতো ভাই', 'জেঠতুতো ভাই'], ['father.younger-brother.daughter', 'চাচাতো বোন', 'কাকাতো বোন'], ['father.brother.son', 'চাচাতো ভাই', 'বাবার ভাইয়ের ছেলে'],
+    ['elder-brother.wife', 'ভাবি', 'বউদি'], ['younger-brother.wife', 'ভাইয়ের স্ত্রী', 'ভাইয়ের স্ত্রী'], ['brother.wife', 'ভাইয়ের স্ত্রী', 'ভাইয়ের স্ত্রী'],
+    ['elder-sister.husband', 'দুলাভাই', 'জামাইবাবু'], ['younger-sister.husband', 'বোনের স্বামী', 'বোনের স্বামী'], ['sister.husband', 'বোনের স্বামী', 'বোনের স্বামী'],
+    // Where age changes nothing, the word stays.
+    ['elder-brother', 'ভাই', 'ভাই'], ['elder-brother.son', 'ভাতিজা', 'ভাইপো'], ['father.elder-sister', 'ফুফু', 'পিসি'], ['father.father.elder-brother', 'দাদার ভাই', 'ঠাকুরদার ভাই'],
+]);
+
+it('does not call anyone elder by the same year or an "about" year', function (int $year, bool $about) {
+    $page = Memorial::factory()->create();
+    $me = Person::ofPage($page);
+    $parent = relativeOn($page);
+    $brother = relativeOn($page, ['gender' => Gender::Male, 'birth_year' => $year, 'birth_about' => $about]);
+    $wife = relativeOn($page, ['gender' => Gender::Female]);
+    linkUp(LinkType::ParentOf, $parent, $me);
+    linkUp(LinkType::ParentOf, $parent, $brother);
+    linkUp(LinkType::SpouseOf, $brother, $wife);
+
+    expect((new Kinship(FamilyTree::open($page, null), $me))->name($wife))->toBe('ভাইয়ের স্ত্রী');
+})->with(['twins' => [1948, false], 'about' => [1930, true]]);
 
 it('puts one more step together, and says only relative beyond that', function (string $path, string $word) {
     expect(called($path))->toBe($word);
@@ -94,15 +128,18 @@ it('speaks English, with one set of words', function () {
     app()->setLocale('en');
 
     expect(called('father.sister.son', KinWords::Thakurda))->toBe('cousin')
+        ->and(called('father.elder-brother', KinWords::Thakurda))->toBe('uncle')
+        ->and(called('elder-brother.wife'))->toBe('sister-in-law')
         ->and(called('father.father.sister'))->toBe("grandfather's sister");
 });
 
 it('has every key of the Bangla sets in both, and in English', function () {
     $bn = require lang_path('bn/kinship.php');
     $en = require lang_path('en/kinship.php');
+    $plain = fn (array $words): array => array_values(array_unique((array) preg_replace('/(elder|younger)-/', '', array_keys($words))));
     $extra = ['father.father.father', 'father.father.mother', 'mother.father.father', 'mother.father.mother'];
 
-    expect(array_values(array_diff(array_keys($bn['dada']), array_keys($bn['thakurda']))))->toBe($extra)
-        ->and(array_diff(array_keys($bn['thakurda']), array_keys($bn['dada'])))->toBe([])
-        ->and(array_diff(array_keys($bn['dada'] + $bn['words']), array_keys($en['words'])))->toBe([]);
+    expect(array_values(array_diff($plain($bn['dada']), $plain($bn['thakurda']))))->toBe($extra)
+        ->and(array_diff($plain($bn['thakurda']), $plain($bn['dada'])))->toBe([])
+        ->and(array_diff($plain($bn['dada'] + $bn['words']), array_keys($en['words'])))->toBe([]);
 });

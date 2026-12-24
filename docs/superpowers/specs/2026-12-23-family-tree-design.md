@@ -192,6 +192,9 @@ and returns a key such as `father.brother`. The words are in
   nephews, first cousins and parents-, sons- and daughters-in-law.
 - One step beyond that is put together: দাদার বোন, দাদার ভাই.
 - Anything further says আত্মীয়. It never guesses.
+- Elder and younger are told apart only when both birth years are known and
+  neither is "about": জেঠা or কাকা, ভাবি, দুলাভাই. When not, a plain word:
+  বাবার ভাই, ভাইয়ের স্ত্রী, বোনের স্বামী.
 - When gender is not known, a neutral word is used: সন্তান, ভাই বা বোন,
   স্বামী বা স্ত্রী, বাবা বা মা.
 

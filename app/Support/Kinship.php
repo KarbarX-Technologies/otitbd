@@ -9,7 +9,8 @@ use App\Models\Person;
 /**
  * What one person calls each of the others: দাদা, ফুফাতো বোন. The shortest path through the tree
  * becomes a key such as "father.brother"; lang/{locale}/kinship.php has the words. One step
- * past a known word is put together (দাদার বোন); anything further is আত্মীয়. It never guesses.
+ * past a known word is put together (দাদার বোন); anything further is আত্মীয়. It never guesses:
+ * জেঠা or কাকা only when both birth years are known.
  */
 class Kinship
 {
@@ -56,9 +57,10 @@ class Kinship
             ] as [$way, $male, $female, $unknown]) {
                 foreach ($tree->{$way}($person) as $next) {
                     if (! isset($this->steps[$next->id])) {
-                        $this->steps[$next->id] = [...$steps, match ($next->gender) {
+                        $step = match ($next->gender) {
                             Gender::Male => $male, Gender::Female => $female, null => $unknown,
-                        }];
+                        };
+                        $this->steps[$next->id] = [...$steps, $way === 'siblingsOf' ? self::age($next, $person).$step : $step];
                         $queue[] = $next;
                     }
                 }
@@ -66,10 +68,28 @@ class Kinship
         }
     }
 
-    /** @param list<string> $steps */
+    /** "elder-" or "younger-" than their brother or sister; nothing when a year is missing, "about" or the same. */
+    private static function age(Person $person, Person $than): string
+    {
+        [$year, $about] = $person->bornIn();
+        [$other, $otherAbout] = $than->bornIn();
+        if ($year === null || $other === null || $about || $otherAbout || $year === $other) {
+            return '';
+        }
+
+        return $year < $other ? 'elder-' : 'younger-';
+    }
+
+    /**
+     * The word for this age when there is one, else the word for any age.
+     *
+     * @param  list<string>  $steps
+     */
     private function word(array $steps): ?string
     {
-        return $this->words[implode('.', $steps)] ?? null;
+        $key = implode('.', $steps);
+
+        return $this->words[$key] ?? $this->words[str_replace(['elder-', 'younger-'], '', $key)] ?? null;
     }
 
     /**
