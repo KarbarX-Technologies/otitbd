@@ -1,5 +1,6 @@
 @php
     use App\Enums\DatePrecision;
+    use App\Enums\Relation;
     use App\Enums\Visibility;
 
     $locale = app()->getLocale();
@@ -28,6 +29,10 @@
                     <a href="{{ route('memorials.edit', $memorial) }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('editor.edit') }}</a>
                 @endcan
+                @if ($isFamily && $tree)
+                    <a id="tree-link" href="{{ $tree->url('memorials.family') }}"
+                        class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __($tree->hasRelatives() ? 'tree.section_open' : 'tree.section_start') }}</a>
+                @endif
                 @if ($isFamily && ! $memorial->isOwnPageWhileAlive())
                     <a href="{{ route('memorials.members', $memorial) }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.members_link') }}</a>
@@ -186,10 +191,17 @@
                             <h2 id="family-heading" class="text-2xl md:text-3xl">{{ __('tree.section') }}</h2>
                             <p class="max-w-[60ch] leading-[1.7]">{{ __($tree->hasRelatives() ? 'tree.section_text' : 'tree.section_empty') }}</p>
                             @php($button = 'min-h-12 items-center justify-center rounded-[14px] border border-sage-mid px-6 text-ui font-medium text-sage hover:bg-sage-tint')
-                            {{-- Close family on a phone; the whole tree where there is room for it. --}}
-                            <a href="{{ $tree->url('memorials.family') }}" class="{{ $button }} {{ $tree->hasRelatives() ? 'inline-flex lg:hidden' : 'inline-flex' }}">{{ __($tree->hasRelatives() ? 'tree.section_open' : 'tree.section_start') }}</a>
                             @if ($tree->hasRelatives())
+                                {{-- Close family on a phone; the whole tree where there is room for it. --}}
+                                <a href="{{ $tree->url('memorials.family') }}" class="{{ $button }} inline-flex lg:hidden">{{ __('tree.section_open') }}</a>
                                 <a href="{{ $tree->url('memorials.family.tree') }}" class="{{ $button }} hidden lg:inline-flex">{{ __('tree.section_open') }}</a>
+                            @else
+                                <ul class="grid w-full max-w-130 grid-cols-2 gap-2.5">
+                                    @foreach ([Relation::Father, Relation::Mother, Relation::Spouse] as $relation)
+                                        <li><a href="{{ $tree->url('memorials.family.add', ['as' => $relation->value]) }}" rel="nofollow" class="{{ $button }} inline-flex w-full text-center">{{ $relation->label($tree->root?->gender) }}</a></li>
+                                    @endforeach
+                                    <li><a href="{{ $tree->url('memorials.family.add') }}" rel="nofollow" class="{{ $button }} inline-flex w-full text-center">{{ __('tree.children') }}</a></li>
+                                </ul>
                             @endif
                         </section>
                     @endif

@@ -6,6 +6,7 @@ return [
     'hint' => 'Tap someone to bring them to the middle.',
     'first_hint' => 'Grow the tree one person at a time.',
     'first_note' => 'A name is enough. Years and photos can come later.',
+    'children' => 'Children',
     'siblings' => 'Brothers and sisters',
     'add' => 'Add a relative',
     'added' => 'Added to the tree.',

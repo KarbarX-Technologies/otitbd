@@ -55,3 +55,28 @@ it('tells an admin how many names go with a page', function () {
     actingAs(User::factory()->create(['is_admin' => true]))->get(route('admin.memorials.edit', $page))->assertOk()
         ->assertSee('আরও ১ জনের নামও')->assertDontSee('কামাল');
 });
+
+it('lets the family start with a parent, a spouse or a child straight from the page', function () {
+    $page = familyPage();
+
+    $shown = actingAs($page->owner ?? throw new RuntimeException)->get(route('memorials.show', $page));
+    foreach (['father', 'mother', 'spouse'] as $relation) {
+        $shown->assertSee(route('memorials.family.add', [$page, 'as' => $relation]));
+    }
+});
+
+it('shows the way to the tree near the top of the page, to the family only', function () {
+    $page = pageWithSon(living: false);
+
+    get(route('memorials.show', $page))->assertDontSee('id="tree-link"', false);
+    actingAs(memberOf($page))->get(route('memorials.show', $page))->assertSee('id="tree-link"', false);
+});
+
+it('leads from the edit page to the tree', function () {
+    $page = familyPage();
+    $owner = $page->owner ?? throw new RuntimeException;
+
+    actingAs($owner)->get(route('memorials.edit', $page))->assertSee(route('memorials.family', $page));
+    config()->set('features.family_tree', false);
+    actingAs($owner)->get(route('memorials.edit', $page))->assertDontSee(route('memorials.family', $page));
+});
