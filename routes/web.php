@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\PasswordLoginController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DistrictController;
+use App\Http\Controllers\FamilyTreeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LedgerController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\NotableController;
 use App\Http\Controllers\PageOfferController;
 use App\Http\Controllers\PageRequestController;
 use App\Http\Controllers\SearchController;
+use App\Http\Middleware\FamilyTreeOn;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +40,16 @@ Route::get('/m/{memorial}', [MemorialController::class, 'show'])->name('memorial
 Route::get('/m/{memorial}/card', [MemorialController::class, 'card'])->name('memorials.card');
 // A visitor's message; shown only after the family approves it.
 Route::post('/m/{memorial}/messages', [MemorialMessageController::class, 'store'])->middleware('throttle:30,1')->name('memorials.messages.store');
+// The family tree. While features.family_tree is off, none of these exist.
+Route::middleware(FamilyTreeOn::class)->controller(FamilyTreeController::class)->group(function () {
+    Route::get('/m/{memorial}/family', 'show')->name('memorials.family');
+    Route::middleware('auth')->group(function () {
+        Route::get('/m/{memorial}/family/add', 'add')->name('memorials.family.add');
+        Route::post('/m/{memorial}/family/add', 'store')->middleware('throttle:30,1')->name('memorials.family.store');
+        Route::post('/m/{memorial}/family/side', 'side')->name('memorials.family.side');
+        Route::post('/my/kin-words', 'words')->name('kin-words');
+    });
+});
 // An invitation to join a page's family, opened from WhatsApp.
 Route::get('/join/{token}', [JoinController::class, 'invited'])->middleware('throttle:30,1')->name('family.join');
 Route::get('/districts', DistrictController::class)->name('districts.index');

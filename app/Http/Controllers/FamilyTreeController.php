@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\AddRelative;
+use App\Enums\KinWords;
+use App\Enums\Relation;
+use App\Models\Memorial;
+use App\Models\Person;
+use App\Models\User;
+use App\Support\FamilyTree;
+use App\Support\PersonFacts;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+/** Looking at a page's family and adding to it. Plain links and forms, so it works without a script. */
+class FamilyTreeController extends Controller
+{
+    /** Parents, spouses, children, brothers and sisters of one person, who stands in the middle. */
+    public function show(Request $request, Memorial $memorial): View
+    {
+        $tree = $this->tree($request, $memorial);
+        $middle = $this->person($request, $tree, 'person');
+
+        return view('tree.show', [
+            'tree' => $tree,
+            'middle' => $middle,
+            'labels' => $tree->labels($middle),
+            'canAdd' => $this->homeFor($tree, $middle) !== null,
+            'asksWords' => $tree->isFamily() && $tree->viewer !== null && $tree->viewer->kin_words === null,
+            'asksSide' => $this->asksSide($tree),
+        ]);
+    }
+
+    public function add(Request $request, Memorial $memorial): View
+    {
+        $tree = $this->tree($request, $memorial);
+        $to = $this->person($request, $tree, 'to');
+        abort_if($this->homeFor($tree, $to) === null, 404);
+
+        return view('tree.add', [
+            'tree' => $tree,
+            'to' => $to,
+            'relations' => $this->possible($tree, $to),
+            'chosen' => Relation::tryFrom((string) $request->query('as')),
+            'partners' => $tree->partnersOf($to),
+            'parents' => $tree->parentsOf($to),
+            'pages' => $this->ownPages($tree),
+        ]);
+    }
+
+    public function store(Request $request, Memorial $memorial, AddRelative $add): RedirectResponse
+    {
+        $tree = $this->tree($request, $memorial);
+        $to = $this->person($request, $tree, 'to');
+        $home = $this->homeFor($tree, $to);
+        $user = $request->user();
+        abort_if($home === null || $user === null, 404);
+
+        $request->validate(['relation' => ['required', Rule::enum(Relation::class)]], ['relation.*' => __('tree.errors.relation')]);
+        $page = $this->ownPages($tree)->firstWhere('slug', $request->input('page'));
+        $otherParent = $tree->partnersOf($to)->firstWhere('slug', $request->input('other_parent'));
+
+        $add->handle($tree, $home, $to, Relation::from((string) $request->input('relation')),
+            $page !== null ? Person::ofPage($page) : PersonFacts::from($request), $user, $otherParent, $request->boolean('married'));
+
+        return redirect()->to($tree->url('memorials.family', ['person' => $to->slug]))->with('status', __('tree.added'));
+    }
+
+    /** দাদা or ঠাকুরদা: asked once, changeable on the tree page. */
+    public function words(Request $request): RedirectResponse
+    {
+        $request->validate(['kin_words' => ['required', Rule::enum(KinWords::class)]]);
+        $request->user()?->forceFill(['kin_words' => $request->input('kin_words')])->save();
+
+        return back();
+    }
+
+    /** A new member answers the one question about their mother's side; it is not asked again. */
+    public function side(Request $request, Memorial $memorial): RedirectResponse
+    {
+        $tree = $this->tree($request, $memorial);
+        abort_if($tree->viewer === null || ! $tree->isFamily(), 404);
+
+        $memorial->members()->active()->where('user_id', $tree->viewer->id)->update(['asked_side_at' => now()]);
+        if (! $request->boolean('yes') || $tree->you === null) {
+            return redirect()->to($tree->url('memorials.family'));
+        }
+
+        $mother = $tree->parentsOf($tree->you)->first(fn (Person $parent): bool => $parent->gender?->value === 'female');
+
+        return redirect()->to($tree->url('memorials.family.add', $mother === null
+            ? ['to' => $tree->you->slug, 'as' => 'mother']
+            : ['to' => $mother->slug, 'as' => 'father']));
+    }
+
+    /**
+     * The tree this visitor may see, or "not found": a page they may not open, a page with no
+     * tree, and one with nobody they may see all look the same.
+     */
+    private function tree(Request $request, Memorial $memorial): FamilyTree
+    {
+        $key = $request->input('key');
+        abort_if(Gate::denies('view', [$memorial, is_string($key) ? $key : null]), 404);
+
+        $user = $request->user();
+        if ($user !== null && $user->can('growTree', $memorial)) {
+            Person::ofPage($memorial);
+        }
+        $tree = FamilyTree::open($memorial, $user);
+        abort_if($tree->root === null || (! $tree->isFamily() && ! $tree->hasRelatives()), 404);
+
+        return $tree;
+    }
+
+    /** The person the address names, or the page's own; someone this visitor may not see is not found. */
+    private function person(Request $request, FamilyTree $tree, string $field): Person
+    {
+        $slug = $request->input($field);
+        $person = is_string($slug) && $slug !== '' ? $tree->find($slug) : $tree->root;
+        abort_if($person === null, 404);
+
+        return $person;
+    }
+
+    /** The page a relative of this person would belong to: the open one when it can, else the person's own. */
+    private function homeFor(FamilyTree $tree, Person $to): ?Memorial
+    {
+        if (! $tree->viewer instanceof User) {
+            return null;
+        }
+        $candidates = in_array($tree->page->id, $to->pageIds(), true) ? [$tree->page] : [];
+
+        foreach ([...$candidates, $to->home, $to->memorial] as $page) {
+            if ($page !== null && $tree->viewer->can('growTree', $page)) {
+                return $page;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<Relation> */
+    private function possible(FamilyTree $tree, Person $to): array
+    {
+        $parents = $tree->parentsOf($to);
+
+        return array_values(array_filter(Relation::cases(), fn (Relation $relation): bool => match (true) {
+            $relation->isParent() => $parents->count() < 2 && ! $parents->contains(fn (Person $parent): bool => $parent->gender === $relation->gender(null)),
+            $relation === Relation::Brother, $relation === Relation::Sister => $parents->isNotEmpty(),
+            default => true,
+        }));
+    }
+
+    /**
+     * Pages the viewer looks after whose person is not in this tree yet. Only for the owner of
+     * the open page: two pages are joined when one person looks after both.
+     *
+     * @return Collection<int, Memorial>
+     */
+    private function ownPages(FamilyTree $tree): Collection
+    {
+        if ($tree->viewer === null || $tree->page->owner_id !== $tree->viewer->id) {
+            return new Collection;
+        }
+
+        return $tree->viewer->memorials()->whereNull('notable_field')->where('is_living', false)
+            ->whereKeyNot($tree->people->pluck('memorial_id')->filter()->all())->orderBy('name_bn')->get()->toBase();
+    }
+
+    private function asksSide(FamilyTree $tree): bool
+    {
+        return $tree->you !== null && $tree->viewer !== null && $tree->page->takesMembers()
+            && $tree->page->members()->active()->whereNotNull('invited_by')->whereNull('asked_side_at')->where('user_id', $tree->viewer->id)->exists()
+            && ! $tree->parentsOf($tree->you)->contains(fn (Person $parent): bool => $parent->gender?->value === 'female' && $tree->parentsOf($parent)->isNotEmpty());
+    }
+}

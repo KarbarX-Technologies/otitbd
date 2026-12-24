@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\KinWords;
 use App\Enums\LinkType;
+use App\Enums\Visibility;
 use App\Models\FamilyLink;
 use App\Models\Memorial;
 use App\Models\Person;
@@ -97,6 +99,45 @@ class FamilyTree
     public function isInFamilyOf(Person $person): bool
     {
         return array_intersect($person->pageIds(), $this->familyPages) !== [];
+    }
+
+    /**
+     * An address in this tree, with the secret key when the page was opened by its link.
+     *
+     * @param  array<string, string>  $query
+     */
+    public function url(string $route, array $query = []): string
+    {
+        return route($route, [$this->page, ...$query, ...$this->key()]);
+    }
+
+    /** The address of someone's own page, if this viewer may open it. */
+    public function pageUrl(Person $person): ?string
+    {
+        $page = $this->pageOf($person);
+
+        return $page === null ? null : route('memorials.show', [$page, ...($page->id === $this->page->id ? $this->key() : [])]);
+    }
+
+    /** @return array<string, string> */
+    public function key(): array
+    {
+        return $this->page->visibility === Visibility::Link && ! $this->isFamily() ? ['key' => $this->page->link_token] : [];
+    }
+
+    /**
+     * What each person is called: from the viewer's own side once they are in the tree,
+     * otherwise from the side of the person in the middle.
+     *
+     * @return array<int, string>
+     */
+    public function labels(Person $middle): array
+    {
+        $words = ($this->isFamily() ? $this->viewer?->kin_words : null) ?? $this->page->owner->kin_words ?? KinWords::Dada;
+        $kin = new Kinship($this, $this->you ?? $middle, $words);
+
+        return $this->people->map(fn (Person $person): string => $kin->name($person)
+            ?? ($this->you !== null ? __('kinship.you') : ($person->id === $this->root?->id ? __('kinship.middle') : '')))->all();
     }
 
     /** @return Collection<int, Person> the father first */

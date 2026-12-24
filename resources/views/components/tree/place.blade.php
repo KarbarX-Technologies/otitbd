@@ -1,0 +1,6 @@
+@props(['tree', 'to', 'as' => null])
+{{-- An empty place that asks to be filled. --}}
+<a href="{{ $tree->url('memorials.family.add', ['to' => $to->slug, ...($as ? ['as' => $as->value] : [])]) }}" rel="nofollow" {{ $attributes->class(['flex min-w-0 flex-col items-center justify-end gap-2']) }}>
+    <span aria-hidden="true" class="tree-badge is-empty">+</span>
+    <span class="text-meta font-medium text-sage"><span class="sr-only">{{ __('tree.add') }}: </span>{{ $as?->label($to->gender) ?? __('tree.child') }}</span>
+</a>
