@@ -153,7 +153,7 @@ describe('signing in', function () {
 
         withSession(['otp_login.phone' => PHONE])
             ->post(route('login.verify'), ['code' => $code])
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('my.memorials'));
 
         $user = User::sole();
         expect($user->phone)->toBe(PHONE)->and($user->phone_verified_at)->not->toBeNull();
@@ -209,7 +209,7 @@ describe('signing in', function () {
     it('does not show the login page to someone signed in', function () {
         actingAs(User::factory()->create());
 
-        get(route('login'))->assertRedirect(route('home'));
+        get(route('login'))->assertRedirect(route('my.memorials'));
     });
 });
 

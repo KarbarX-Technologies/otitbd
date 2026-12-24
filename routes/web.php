@@ -52,6 +52,7 @@ Route::middleware(FamilyTreeOn::class)->controller(FamilyTreeController::class)-
         Route::post('/my/kin-words', 'words')->name('kin-words');
     });
 });
+Route::get('/my/family', [FamilyTreeController::class, 'mine'])->middleware([FamilyTreeOn::class, 'auth'])->name('my.family');
 Route::middleware([FamilyTreeOn::class, 'auth'])->controller(PersonController::class)->prefix('/my/family/{person}')->name('people.')->group(function () {
     Route::get('/', 'show')->name('show');
     Route::get('/edit', 'edit')->name('edit');

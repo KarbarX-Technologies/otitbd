@@ -313,6 +313,9 @@ the owner answers it; then move it to Decided with the date.
 - The tree is built and on for the live site since 2026-12-24
   (`FEATURE_FAMILY_TREE`), as the owner decided. Merging two families' trees
   comes next.
+- Signing in opens "আমার পাতা", the place to look after the family tree and
+  pages, unless the person was on their way to another page. The menu has
+  "পরিবারের গাছ" (2026-12-24).
 - A relative who has passed away and has only a name is always shown to anyone
   who may open the page; there is no switch. Living people stay hidden without
   their consent, and so does a relative whose own page is family-only or

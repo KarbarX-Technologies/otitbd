@@ -26,6 +26,9 @@
                     </summary>
                     <ul class="absolute top-full right-0 z-20 mt-2 flex min-w-52 flex-col rounded-panel border border-line bg-surface p-1.5 shadow-card">
                         <li><a href="{{ route('my.memorials') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('editor.mine') }}</a></li>
+                        @if (config('features.family_tree'))
+                            <li><a href="{{ route('my.family') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('tree.menu') }}</a></li>
+                        @endif
                         <li><a href="{{ route('account.edit') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('account.title') }}</a></li>
                         @can('admin')
                             <li><a href="{{ route('admin.dashboard') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('admin.title') }}</a></li>

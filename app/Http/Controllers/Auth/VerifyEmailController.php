@@ -30,6 +30,6 @@ class VerifyEmailController extends Controller
         $request->session()->regenerate();
         $request->session()->forget(EmailRegisterController::SESSION_EMAIL);
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended(route('my.memorials'));
     }
 }

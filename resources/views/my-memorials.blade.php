@@ -50,13 +50,27 @@
                 </section>
             @endforeach
 
-            <div class="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
-                <a href="{{ route('memorials.create') }}"
-                    class="inline-flex min-h-12 items-center justify-center rounded-button bg-sage px-6 text-ui font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('editor.new') }}</a>
-                @unless ($hasOwnPage)
-                    <a href="{{ route('memorials.create-own') }}" class="inline-flex min-h-11 items-center justify-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.own_new') }}</a>
-                @endunless
-            </div>
+            {{-- What someone can do here; each row is one link. --}}
+            @php
+                $actions = [
+                    ...(config('features.family_tree') ? [[route('my.family'), __('tree.menu'), __('tree.menu_text')]] : []),
+                    [route('memorials.create'), __('editor.new'), __('editor.new_text')],
+                    ...($hasOwnPage ? [] : [[route('memorials.create-own'), __('editor.own_new'), __('editor.own_new_text')]]),
+                ];
+            @endphp
+            <ul class="glass sheet flex flex-col divide-y divide-line">
+                @foreach ($actions as [$address, $label, $text])
+                    <li>
+                        <a href="{{ $address }}" class="group flex min-h-16 items-center justify-between gap-4 py-3">
+                            <span class="flex min-w-0 flex-col">
+                                <span class="font-serif text-lg font-medium text-ink group-hover:text-sage">{{ $label }}</span>
+                                <span class="text-meta leading-[1.6] text-muted">{{ $text }}</span>
+                            </span>
+                            <x-icon name="chevron-right" class="size-5 shrink-0 text-sage" />
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
 
             @if ($heirOf->isNotEmpty())
                 <div class="flex flex-col gap-2 rounded-card border border-sage-mid bg-sage-tint p-5">
@@ -93,6 +107,9 @@
                                 </span>
                             </div>
                             <div class="flex shrink-0 gap-5">
+                                @if (config('features.family_tree') && $memorial->notable_field === null)
+                                    <a href="{{ route('memorials.family', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('tree.short') }}</a>
+                                @endif
                                 <a href="{{ route('memorials.show', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
                                 <a href="{{ route('memorials.edit', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.edit_short') }}</a>
                             </div>
@@ -114,7 +131,12 @@
                                         <span class="text-meta text-muted">{{ __('family.you_are', ['relation' => $member->relation]) }}</span>
                                     @endif
                                 </span>
-                                <a href="{{ route('memorials.show', $member->memorial) }}" class="inline-flex min-h-11 shrink-0 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
+                                <div class="flex shrink-0 gap-5">
+                                    @if (config('features.family_tree') && $member->memorial->owner_id !== null)
+                                        <a href="{{ route('memorials.family', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('tree.short') }}</a>
+                                    @endif
+                                    <a href="{{ route('memorials.show', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
+                                </div>
                             </li>
                         @endforeach
                     </ul>

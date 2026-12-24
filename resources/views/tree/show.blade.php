@@ -129,7 +129,7 @@
                 @unless ($isAlone)
                     <a href="{{ $tree->url('memorials.family.tree', ['person' => $middle->slug]) }}" class="{{ $outline }}">{{ __('tree.whole') }}</a>
                 @endunless
-                <a href="{{ $tree->url('memorials.show') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ __('tree.to_page', ['name' => $tree->page->name]) }}</a>
+                <a href="{{ $tree->url('memorials.show') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ $tree->page->isOwnPageWhileAlive() ? __('editor.own_badge') : __('tree.to_page', ['name' => $tree->page->name]) }}</a>
             </div>
 
             @if ($tree->isFamily() && $tree->viewer?->kin_words)

@@ -103,7 +103,7 @@ describe('the confirmation link', function () {
         registerByEmail();
         $user = User::sole();
 
-        get(confirmLink($user))->assertRedirect(route('home'));
+        get(confirmLink($user))->assertRedirect(route('my.memorials'));
 
         expect($user->fresh()->email_verified_at)->not->toBeNull();
         assertAuthenticatedAs($user);
@@ -176,7 +176,7 @@ describe('logging in by email', function () {
     it('works once confirmed, whatever the letter case', function () {
         $user = User::factory()->create(['phone' => null, 'email' => 'rahim@example.com', 'email_verified_at' => now(), 'password' => 'a-long-secret']);
 
-        post(route('login.password.attempt'), ['login' => ' RAHIM@example.com', 'password' => 'a-long-secret'])->assertRedirect(route('home'));
+        post(route('login.password.attempt'), ['login' => ' RAHIM@example.com', 'password' => 'a-long-secret'])->assertRedirect(route('my.memorials'));
 
         assertAuthenticatedAs($user);
     });

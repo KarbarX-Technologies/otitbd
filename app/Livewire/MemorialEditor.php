@@ -39,8 +39,13 @@ class MemorialEditor extends Component
     #[Locked]
     public ?int $personId = null;
 
-    public function mount(?Memorial $memorial = null, bool $own = false, ?Person $person = null): void
+    /** Made to start a family tree from: saving opens the tree. */
+    #[Locked]
+    public bool $forTree = false;
+
+    public function mount(?Memorial $memorial = null, bool $own = false, ?Person $person = null, bool $forTree = false): void
     {
+        $this->forTree = $forTree;
         if ($memorial === null || ! $memorial->exists) {
             Gate::authorize('create', Memorial::class);
             $this->isOwnPage = $this->isLiving = $own;
@@ -98,7 +103,7 @@ class MemorialEditor extends Component
         });
 
         session()->flash('status', __('editor.saved'));
-        $this->redirectRoute('memorials.show', $memorial);
+        $this->redirectRoute($this->forTree ? 'memorials.family' : 'memorials.show', $memorial);
     }
 
     private function fillFromPerson(Person $person): void

@@ -74,7 +74,7 @@ describe('signing in with a password', function () {
         $user = User::factory()->create(['phone' => '+8801712345679', 'password' => 'a-long-secret']);
 
         post(route('login.password.attempt'), ['login' => '০১৭১২৩৪৫৬৭৯', 'password' => 'a-long-secret'])
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('my.memorials'));
 
         assertAuthenticatedAs($user);
     });

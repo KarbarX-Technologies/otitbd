@@ -21,6 +21,18 @@ use Illuminate\Validation\Rule;
 /** Looking at a page's family and adding to it. Plain links and forms, so it works without a script. */
 class FamilyTreeController extends Controller
 {
+    /** From the menu: the only tree straight away, a choice of several, or how to start one. */
+    public function mine(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+        abort_if($user === null, 404);
+        $pages = Memorial::query()->familyOf($user)->whereNotNull('owner_id')->whereNull('notable_field')->orderBy('name_bn')->get();
+
+        return $pages->count() === 1
+            ? redirect()->route('memorials.family', $pages->sole())
+            : view('tree.mine', ['pages' => $pages]);
+    }
+
     /** Parents, spouses, children, brothers and sisters of one person, who stands in the middle. */
     public function show(Request $request, Memorial $memorial): View
     {

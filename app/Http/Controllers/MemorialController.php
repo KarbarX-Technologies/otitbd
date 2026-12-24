@@ -111,7 +111,7 @@ class MemorialController extends Controller
         $person = is_string($slug) && config('features.family_tree') ? Person::query()->where('slug', $slug)->first() : null;
         abort_if($person !== null && Gate::denies('makePage', $person), 404);
 
-        return view('memorial-editor', ['memorial' => null, 'own' => false, 'person' => $person]);
+        return view('memorial-editor', ['memorial' => null, 'own' => false, 'person' => $person, 'forTree' => $this->isForTree($request)]);
     }
 
     /** Prepare your own page while alive; one each, so a second visit opens the one you have. */
@@ -122,7 +122,13 @@ class MemorialController extends Controller
             return redirect()->route('memorials.edit', $ownPage);
         }
 
-        return view('memorial-editor', ['memorial' => null, 'own' => true]);
+        return view('memorial-editor', ['memorial' => null, 'own' => true, 'forTree' => $this->isForTree($request)]);
+    }
+
+    /** Is this page being made to start a family tree from? */
+    private function isForTree(Request $request): bool
+    {
+        return config('features.family_tree') && $request->query('for') === 'tree';
     }
 
     /** Only the owner may edit; anyone else is told the page does not exist, as on show(). */

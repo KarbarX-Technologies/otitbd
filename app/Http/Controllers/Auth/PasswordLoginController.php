@@ -69,7 +69,7 @@ class PasswordLoginController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended(route('my.memorials'));
     }
 
     /** The right password for an address whose link was never clicked: worth saying so. */

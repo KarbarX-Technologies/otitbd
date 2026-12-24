@@ -4,7 +4,7 @@
     $shown = $tree->shown($person);
     $isYou = $tree->you?->is($person) ?? false;
     $href = $middle ? ($tree->pageUrl($person) ?? ($tree->isInFamilyOf($person) ? route('people.show', $person) : null)) : $tree->url('memorials.family', ['person' => $person->slug]);
-    $state = $tree->pageOf($person) ? 'tree.state_page' : ($shown->is_living ? 'tree.state_living' : 'tree.state_name');
+    $state = $tree->pageOf($person) && ! $shown->is_living ? 'tree.state_page' : ($shown->is_living ? 'tree.state_living' : 'tree.state_name');
 @endphp
 <{{ $href ? 'a' : 'div' }} @if ($href) href="{{ $href }}" @endif {{ $attributes->class(['flex min-w-0 flex-col items-center justify-end gap-2']) }}>
     <x-tree.badge :tree="$tree" :person="$person" :middle="$middle" :wreath="$wreath" />

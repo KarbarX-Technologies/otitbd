@@ -85,7 +85,7 @@ class OtpLoginController extends Controller
         $request->session()->forget(self::SESSION_PHONE);
         $request->session()->put(self::SESSION_LOGGED_IN_AT, now()->getTimestamp());
 
-        return redirect()->intended(route('home'));
+        return redirect()->intended(route('my.memorials'));
     }
 
     public function destroy(Request $request): RedirectResponse
