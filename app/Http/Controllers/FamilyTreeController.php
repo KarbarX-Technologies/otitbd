@@ -9,6 +9,7 @@ use App\Models\Memorial;
 use App\Models\Person;
 use App\Support\FamilyTree;
 use App\Support\PersonFacts;
+use App\Support\PersonWords;
 use App\Support\TreeLayout;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -49,18 +50,31 @@ class FamilyTreeController extends Controller
         ]);
     }
 
-    /** Everyone from the oldest known ancestor down. */
+    /**
+     * Everyone from the eldest known couple down, one branch open at a time. "person" is the one
+     * chosen, "top" the eldest of another side of the family, "view=branch" keeps the panel shut.
+     */
     public function whole(Request $request, Memorial $memorial): View
     {
         $tree = $this->tree($request, $memorial);
-        $middle = $this->person($request, $tree, 'person');
+        $isChosen = filled($request->query('person'));
+        $root = $this->person($request, $tree, 'person');
+        $chosen = $isChosen ? $root : $tree->you ?? $root;
+        $top = $request->query('top');
+        $layout = new TreeLayout($tree, $chosen, is_string($top) ? $tree->find($top) : null);
+        if (! $isChosen && ! $layout->isOwnSide()) {
+            // The viewer is on a side that is not drawn first.
+            $chosen = $root;
+            $layout = new TreeLayout($tree, $root);
+        }
 
         return view('tree.whole', [
             'tree' => $tree,
-            'middle' => $middle,
-            'layout' => new TreeLayout($tree, $middle),
-            'labels' => $tree->labels($middle),
-            'canAdd' => $tree->homeFor($middle) !== null,
+            'chosen' => $chosen,
+            'layout' => $layout,
+            'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
+            'canAdd' => $tree->homeFor($chosen) !== null,
+            'isPanelOpen' => $isChosen && $request->query('view') !== 'branch',
         ]);
     }
 

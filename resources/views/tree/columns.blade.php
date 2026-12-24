@@ -1,0 +1,34 @@
+{{-- The computer's drawing: a column for each generation. It scrolls sideways in its own box when there are many. --}}
+@php
+    $top = 40;
+@endphp
+<div class="kin-columns" tabindex="0" role="region" aria-label="{{ $title }}" data-tree-columns>
+    <div class="relative" style="width: {{ $layout->width }}px; height: {{ $layout->height + $top }}px">
+        @for ($generation = 0; $generation < $layout->generations; $generation++)
+            @php
+                $all = $layout->ofGeneration($generation)->count();
+                $here = collect($layout->cards)->where('generation', $generation)->where('pointer', false)->sum(fn (array $card): int => count($card['people']));
+            @endphp
+            <p class="absolute top-0 leading-[1.6]" style="left: {{ $generation * $layout::COLUMN }}px; width: {{ $layout::CARD }}px">
+                <b class="font-semibold text-ink">{{ $words->generation($generation + 1) }}</b>
+                <span class="text-label text-muted">{{ $here === 0 ? __('tree.none_here') : ($here === $all ? $words->count('tree.people', $all) : __('tree.people_of', ['all' => $words->number($all), 'count' => $words->number($here)])) }}</span>
+            </p>
+        @endfor
+        <svg aria-hidden="true" width="{{ $layout->width }}" height="{{ $layout->height }}" class="kin-lines absolute left-0" style="top: {{ $top }}px">
+            @foreach (collect($layout->lines)->sortBy('open') as $line)
+                <path data-to="{{ $line['to']->slug }}" @class(['is-open' => $line['open']]) pathLength="1" d="{{ $line['path'] }}" />
+            @endforeach
+        </svg>
+        @foreach ($layout->cards as $card)
+            <div class="kin-card" style="left: {{ $card['x'] }}px; top: {{ $card['y'] + $top }}px; width: {{ $layout::CARD }}px">
+                @foreach ($card['people'] as $person)
+                    @if ($card['pointer'])
+                        <a href="{{ $layout->url($person) }}" data-tree-go class="kin-row"><span aria-hidden="true" class="kin-badge">{{ $words->initial($person) }}</span><span class="kin-text"><span class="kin-name">{{ $words->name($person) }}</span><span class="kin-line">{{ __('tree.elsewhere') }}</span></span></a>
+                    @else
+                        <x-tree.row :words="$words" :person="$person" :href="$layout->url($person)" :chosen="$person->is($chosen)" :label="false" title="{{ $words->name($person) }}" />
+                    @endif
+                @endforeach
+            </div>
+        @endforeach
+    </div>
+</div>

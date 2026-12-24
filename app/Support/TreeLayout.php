@@ -3,200 +3,335 @@
 namespace App\Support;
 
 use App\Models\Person;
+use Illuminate\Support\Collection;
 
 /**
- * Where everyone stands in the drawing of the whole tree. It starts from the oldest known
- * ancestor of the person in the middle (by the father where known) and goes down. Every branch
- * has a strip of the width to itself, so nothing overlaps. Nobody is drawn twice: a second
- * place, as when cousins marry, holds a small card that points to the first.
+ * The whole tree as branches: the eldest known couple, then each of their children as a branch,
+ * one open at a time. Works for any number of generations. Nobody is placed twice: a second
+ * place, as when cousins marry, is a pointer to the first.
  *
- * Numbers only; the view draws them.
+ * The phone draws the open branch as nested rows, a computer as a column for each generation.
+ * Places are numbers only; the views draw them.
+ *
+ * @phpstan-type Block array{person: Person, pointer: bool, generation: int, partners: list<Person>, groups: list<array{partner: Person|null, children: list<array<string, mixed>>}>}
+ * @phpstan-type Card array{people: list<Person>, pointer: bool, generation: int, x: int, y: int}
  */
 class TreeLayout
 {
-    /** One person's column and one generation's row, in pixels. */
-    public const COLUMN = 196;
+    /** A card's width, the gap to the next generation, one person's row and the gap between cards, in pixels. */
+    public const CARD = 212;
 
-    public const ROW = 400;
+    public const COLUMN = 246;
 
-    /** How far below the top of a row the couple's line runs, and where the branches part. */
-    public const LINE = 135;
+    public const ROW = 52;
 
-    public const FORK = 364;
+    public const GAP = 10;
 
-    /** @var list<array{person: Person, x: int, y: int, pointer: bool, family: bool}> x is the middle of the card; family: their own parents are not drawn */
-    public array $cards = [];
+    /** The eldest known person, and the ones they had children with or married. */
+    public Person $top;
 
-    /** @var list<array{path: string, leaf: array{0: int, 1: int}|null}> */
+    /** @var Block */
+    public array $root;
+
+    /** @var list<Block> the children of the eldest couple */
     public array $branches = [];
 
-    /** @var list<array<string, mixed>> the same people as a nested list */
-    public array $nested = [];
-
-    public int $width;
-
-    public int $height;
+    /** @var Block|null */
+    public ?array $open = null;
 
     public int $generations = 0;
 
-    /** @var array<int, true> */
+    /** @var list<Card> */
+    public array $cards = [];
+
+    /** @var list<array{path: string, to: Person, open: bool}> a line to each card but the first */
+    public array $lines = [];
+
+    public int $width;
+
+    public int $height = 0;
+
+    /** @var array<int, Person> everyone in this drawing, by id */
     private array $drawn = [];
 
-    public function __construct(private FamilyTree $tree, private Person $middle)
-    {
-        $top = $this->top($middle);
-        $block = $this->measure($top);
-        $this->place($block, 0, 0);
-        $this->nested = [$this->listed($block)];
-        $this->width = $block['width'];
-        $this->height = $this->generations * self::ROW;
-    }
+    /** @var array<int, int|null> for each person, the one the line reaches them through: a parent, or for someone married in, their partner */
+    private array $through = [];
 
-    /** How many different people are drawn. */
-    public function count(): int
-    {
-        return count($this->drawn);
-    }
+    /** @var array<int, true> those who stand beside their partner */
+    private array $beside = [];
 
-    /** Where someone stands, for scrolling them into view. */
-    public function xOf(Person $person): int
+    /** @var array<int, int> the generation of each person, from 0 */
+    private array $generation = [];
+
+    public function __construct(private FamilyTree $tree, Person $selected, ?Person $top = null)
     {
-        foreach ($this->cards as $card) {
-            if ($card['person']->id === $person->id && ! $card['pointer']) {
-                return $card['x'];
+        foreach (array_filter([$top, self::startOf($tree), self::eldestOf($tree, $selected)]) as $start) {
+            $this->measureFrom($start);
+            if ($this->has($selected)) {
+                break;
             }
         }
 
-        return intdiv($this->width, 2);
+        $this->branches = array_merge([], ...array_column($this->root['groups'], 'children'));
+        $this->open = $this->branchOf($selected) ?? ($tree->you !== null ? $this->branchOf($tree->you) : null) ?? $this->branches[0] ?? null;
+        $this->place();
+        $this->width = $this->generations * self::COLUMN - (self::COLUMN - self::CARD);
     }
 
-    private function top(Person $person): Person
+    /**
+     * Where the page's own tree starts: the eldest on the person's own side, or on the side of
+     * a partner when none of the person's parents are known.
+     */
+    public static function startOf(FamilyTree $tree): ?Person
+    {
+        if ($tree->root === null) {
+            return null;
+        }
+        if ($tree->parentsOf($tree->root)->isEmpty()) {
+            $partner = $tree->partnersOf($tree->root)->first(fn (Person $partner): bool => $tree->parentsOf($partner)->isNotEmpty());
+            if ($partner !== null) {
+                return self::eldestOf($tree, $partner);
+            }
+        }
+
+        return self::eldestOf($tree, $tree->root);
+    }
+
+    /** Up from this person, by the father where known. */
+    public static function eldestOf(FamilyTree $tree, Person $person): Person
     {
         $seen = [];
         while (! isset($seen[$person->id])) {
             $seen[$person->id] = true;
-            $person = $this->tree->parentsOf($person)->first() ?? $person;
+            $person = $tree->parentsOf($person)->first() ?? $person;
         }
 
         return $person;
     }
 
-    /**
-     * A person with their partners and everyone below, and how wide that is.
-     *
-     * @return array{person: Person, pointer: bool, row: list<Person>, at: int, groups: list<array{partner: Person|null, children: list<array<string, mixed>>}>, width: int}
-     */
-    private function measure(Person $person): array
+    public function has(Person $person): bool
     {
-        if (isset($this->drawn[$person->id])) {
-            return ['person' => $person, 'pointer' => true, 'row' => [$person], 'at' => 0, 'groups' => [], 'width' => self::COLUMN];
-        }
-        $this->drawn[$person->id] = true;
+        return isset($this->drawn[$person->id]);
+    }
 
-        // Someone already drawn elsewhere is not drawn again beside this person.
-        $partners = $this->tree->partnersOf($person)->reject(fn (Person $partner): bool => isset($this->drawn[$partner->id]))->values()->all();
-        foreach ($partners as $partner) {
-            $this->drawn[$partner->id] = true;
-        }
+    /** @return Collection<int, Person> everyone in this drawing, once */
+    public function people(): Collection
+    {
+        return new Collection($this->drawn);
+    }
 
-        // With two or more partners the person stands between the first and the others.
-        $row = count($partners) > 1 ? [$partners[0], $person, ...array_slice($partners, 1)] : [$person, ...$partners];
-        $children = $this->tree->childrenOf($person);
-        $groups = [];
-        foreach ([...(count($partners) > 1 ? [$partners[0], null, ...array_slice($partners, 1)] : [null, ...$partners])] as $partner) {
-            $theirs = $children->filter(fn (Person $child): bool => $partner === null
-                ? $this->tree->parentsOf($child)->whereIn('id', array_map(fn (Person $known): int => $known->id, $partners))->isEmpty()
-                : $this->tree->parentsOf($child)->contains('id', $partner->id));
-            if ($theirs->isNotEmpty()) {
-                $groups[] = ['partner' => $partner, 'children' => array_values($theirs->map(fn (Person $child): array => $this->measure($child))->all())];
-            }
-        }
+    public function count(): int
+    {
+        return count($this->drawn);
+    }
 
-        $below = array_sum(array_map(fn (array $group): int => (int) array_sum(array_column($group['children'], 'width')), $groups));
+    /** A parent who is known but not in this drawing: the way to the other side of the family. */
+    public function otherFamily(Person $person): ?Person
+    {
+        return $this->tree->parentsOf($person)->first(fn (Person $parent): bool => ! $this->has($parent));
+    }
 
-        return [
-            'person' => $person, 'pointer' => false, 'row' => $row, 'at' => (int) array_search($person, $row, true),
-            'groups' => $groups, 'width' => max(count($row) * self::COLUMN, $below),
-        ];
+    /** Is this the page's own side, or one the visitor went over to? */
+    public function isOwnSide(): bool
+    {
+        return self::startOf($this->tree)?->id === $this->top->id;
+    }
+
+    /** The address with this person chosen, in this same drawing. Without the panel only their branch is opened. */
+    public function url(Person $person, bool $panel = true): string
+    {
+        return $this->tree->url('memorials.family.tree', [
+            'person' => $person->slug,
+            ...($panel ? [] : ['view' => 'branch']),
+            ...($this->isOwnSide() ? [] : ['top' => $this->top->slug]),
+        ]);
     }
 
     /**
-     * @param  array<string, mixed>  $block
-     * @return int the middle of the block's own person
+     * Is this the branch that is open?
+     *
+     * @param  Block  $block
      */
-    private function place(array $block, int $left, int $generation): int
+    public function isOpen(array $block): bool
+    {
+        return $this->open !== null && ! $block['pointer'] && $block['person']->id === $this->open['person']->id;
+    }
+
+    /** @return Collection<int, Person> everyone drawn in this generation, counted from 0 */
+    public function ofGeneration(int $generation): Collection
+    {
+        return $this->people()->filter(fn (Person $person): bool => $this->generation[$person->id] === $generation);
+    }
+
+    /**
+     * The branch's people, the ones married in included.
+     *
+     * @param  Block  $block
+     * @return Collection<int, Person>
+     */
+    public function peopleOf(array $block): Collection
+    {
+        return $this->people()->filter(fn (Person $person): bool => ! $block['pointer'] && $this->headOf($person) === $block['person']->id);
+    }
+
+    private function measureFrom(Person $top): void
+    {
+        $this->drawn = $this->through = $this->beside = $this->generation = [];
+        $this->generations = 0;
+        $this->top = $top;
+        $this->root = $this->measure($top, 0, null);
+    }
+
+    /**
+     * A person with their partners and everyone below.
+     *
+     * @return Block
+     */
+    private function measure(Person $person, int $generation, ?Person $parent): array
     {
         $this->generations = max($this->generations, $generation + 1);
-        $y = $generation * self::ROW;
-        $start = $left + intdiv($block['width'] - count($block['row']) * self::COLUMN, 2) + intdiv(self::COLUMN, 2);
-        $xs = [];
-        foreach ($block['row'] as $i => $person) {
-            $xs[$person->id] = $start + $i * self::COLUMN;
-            $this->cards[] = ['person' => $person, 'x' => $xs[$person->id], 'y' => $y, 'pointer' => $block['pointer'],
-                'family' => $i !== $block['at'] && $this->tree->parentsOf($person)->isNotEmpty()];
+        if ($this->has($person)) {
+            return ['person' => $person, 'pointer' => true, 'generation' => $generation, 'partners' => [], 'groups' => []];
+        }
+        $this->put($person, $generation, $parent);
+
+        // Someone already drawn elsewhere is not drawn again beside this person.
+        $partners = array_values($this->tree->partnersOf($person)->reject($this->has(...))->all());
+        foreach ($partners as $partner) {
+            $this->put($partner, $generation, $person);
+            $this->beside[$partner->id] = true;
         }
 
-        $own = $xs[$block['person']->id];
-        $line = $y + self::LINE;
-        // The line of each couple, with a pair of leaves only when they are spouses.
-        foreach ($block['row'] as $i => $partner) {
-            if ($i !== $block['at']) {
-                $this->branches[] = [
-                    'path' => "M$own {$line}H{$xs[$partner->id]}",
-                    'leaf' => $this->tree->areSpouses($block['person'], $partner) ? [$this->stem($xs[$partner->id], $own), $line] : null,
-                ];
+        $children = $this->tree->childrenOf($person);
+        $known = array_map(fn (Person $partner): int => $partner->id, $partners);
+        $groups = [];
+        foreach ([...$partners, null] as $partner) {
+            $theirs = $children->filter(fn (Person $child): bool => $partner === null
+                ? $this->tree->parentsOf($child)->whereIn('id', $known)->isEmpty()
+                : $this->tree->parentsOf($child)->contains('id', $partner->id));
+            if ($partner !== null || $theirs->isNotEmpty()) {
+                $groups[] = ['partner' => $partner, 'children' => array_values($theirs->map(fn (Person $child): array => $this->measure($child, $generation + 1, $person))->all())];
             }
         }
 
-        $below = array_sum(array_map(fn (array $group): int => (int) array_sum(array_column($group['children'], 'width')), $block['groups']));
-        $at = $left + intdiv($block['width'] - $below, 2);
-        foreach ($block['groups'] as $group) {
-            $stem = $group['partner'] === null ? $own : $this->stem($xs[$group['partner']->id], $own);
-            $fork = $y + self::FORK;
-            // From a couple's line, or from under one person's card.
-            $this->branches[] = ['path' => "M$stem ".($group['partner'] === null ? $fork - 24 : $line)."V$fork", 'leaf' => null];
-            foreach ($group['children'] as $child) {
-                $x = $this->place($child, $at, $generation + 1);
-                $end = $y + self::ROW + $this->topOf($child);
-                $this->branches[] = ['path' => "M$stem {$fork}Q$x $fork $x $end", 'leaf' => null];
-                $at += $child['width'];
+        return ['person' => $person, 'pointer' => false, 'generation' => $generation, 'partners' => $partners, 'groups' => $groups];
+    }
+
+    private function put(Person $person, int $generation, ?Person $through): void
+    {
+        $this->drawn[$person->id] = $person;
+        $this->generation[$person->id] = $generation;
+        $this->through[$person->id] = $through?->id;
+    }
+
+    /** The child of the eldest couple this person's line comes through. */
+    private function headOf(Person $person): ?int
+    {
+        $id = $person->id;
+        while (($up = $this->through[$id] ?? null) !== null && $up !== $this->top->id) {
+            $id = $up;
+        }
+
+        return $up === null || isset($this->beside[$id]) ? null : $id;
+    }
+
+    /** @return Block|null */
+    private function branchOf(Person $person): ?array
+    {
+        $head = $this->headOf($person);
+        foreach ($this->branches as $branch) {
+            if (! $branch['pointer'] && $branch['person']->id === $head) {
+                return $branch;
             }
         }
 
-        return $own;
+        return null;
+    }
+
+    /** A column for each generation: every branch, then only the open one. Each family stands as near its parents as there is room. */
+    private function place(): void
+    {
+        $heights = array_map($this->tall(...), $this->branches);
+        $all = max($this->tall($this->root), array_sum($heights) + self::GAP * max(0, count($heights) - 1));
+        $root = $this->card($this->root, intdiv($all - $this->tall($this->root), 2));
+
+        $row = [];
+        foreach ($this->stack([[$this->root, $root]]) as [$block, $y]) {
+            $isOpen = $this->isOpen($block);
+            $this->line($this->root, $root, $block, $y, $isOpen);
+            if ($isOpen) {
+                $row = [[$block, $y]];
+            }
+        }
+        while ($row !== []) {
+            $next = $this->stack($row);
+            foreach ($next as [$block, $y, $parent, $from]) {
+                $this->line($parent, $from, $block, $y, true);
+            }
+            $row = $next;
+        }
     }
 
     /**
-     * Where a card's picture begins: an arch is taller than a leaf, and the middle one the tallest.
+     * The children of these cards, one under the other.
      *
-     * @param  array<string, mixed>  $block
+     * @param  list<array{0: Block, 1: int}>  $parents  each with its top edge
+     * @return list<array{0: Block, 1: int, 2: Block, 3: int}> each child with its top edge, its parent and theirs
      */
-    private function topOf(array $block): int
+    private function stack(array $parents): array
     {
-        return match (true) {
-            $block['pointer'] => 20,
-            $this->tree->pageOf($block['person']) === null => 100,
-            $block['person']->is($this->middle) => 8,
-            default => 50,
-        };
+        $placed = [];
+        $free = 0;
+        foreach ($parents as [$parent, $from]) {
+            /** @var list<Block> $children */
+            $children = array_merge([], ...array_column($parent['groups'], 'children'));
+            if ($children === []) {
+                continue;
+            }
+            $tall = array_sum(array_map($this->tall(...), $children)) + self::GAP * (count($children) - 1);
+            $y = max($free, $from + intdiv($this->tall($parent) - $tall, 2));
+            foreach ($children as $child) {
+                $placed[] = [$child, $this->card($child, $y), $parent, $from];
+                $y += $this->tall($child) + self::GAP;
+            }
+            $free = $y + self::GAP;
+        }
+
+        return $placed;
     }
 
-    /** The middle of the gap beside a partner, on the side of the person they belong to. */
-    private function stem(int $partner, int $own): int
+    /** @param  Block  $block */
+    private function tall(array $block): int
     {
-        return $partner + ($partner < $own ? 1 : -1) * intdiv(self::COLUMN, 2);
+        return (1 + count($block['partners'])) * self::ROW + 2;
+    }
+
+    /** @param  Block  $block */
+    private function card(array $block, int $y): int
+    {
+        $this->cards[] = ['people' => [$block['person'], ...$block['partners']], 'pointer' => $block['pointer'], 'generation' => $block['generation'], 'x' => $block['generation'] * self::COLUMN, 'y' => $y];
+        $this->height = max($this->height, $y + $this->tall($block));
+
+        return $y;
     }
 
     /**
-     * @param  array<string, mixed>  $block
-     * @return array<string, mixed>
+     * From the couple to the child's own row; with more than one partner, from the row of the child's other parent.
+     *
+     * @param  Block  $parent
+     * @param  Block  $child
      */
-    private function listed(array $block): array
+    private function line(array $parent, int $from, array $child, int $y, bool $open): void
     {
-        return [
-            'person' => $block['person'],
-            'partners' => array_values(array_filter($block['row'], fn (Person $person): bool => $person->id !== $block['person']->id)),
-            'children' => array_merge(...array_map(fn (array $group): array => array_map($this->listed(...), $group['children']), $block['groups'])),
-        ];
+        $start = $from + intdiv($this->tall($parent), 2);
+        if (count($parent['partners']) > 1) {
+            $other = array_search(true, array_map(fn (Person $partner): bool => $this->tree->parentsOf($child['person'])->contains('id', $partner->id), $parent['partners']), true);
+            $start = $from + 1 + intdiv(self::ROW, 2) + ($other === false ? 0 : ((int) $other + 1) * self::ROW);
+        }
+        $x = $parent['generation'] * self::COLUMN + self::CARD;
+        $to = $child['generation'] * self::COLUMN;
+        $middle = intdiv($x + $to, 2);
+        $end = $y + 1 + intdiv(self::ROW, 2);
+        $this->lines[] = ['path' => "M$x {$start}C$middle $start $middle $end $to $end", 'to' => $child['person'], 'open' => $open];
     }
 }

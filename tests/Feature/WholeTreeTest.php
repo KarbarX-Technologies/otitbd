@@ -7,32 +7,38 @@ use App\Support\FamilyTree;
 use App\Support\TreeLayout;
 use Illuminate\Support\Facades\DB;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
 beforeEach(fn () => config()->set('features.family_tree', true));
 
-function layoutOf(Memorial $page): TreeLayout
+function layoutOf(Memorial $page, ?Person $chosen = null, ?Person $top = null): TreeLayout
 {
     $tree = FamilyTree::open($page, null);
 
-    return new TreeLayout($tree, $tree->root ?? throw new RuntimeException('no tree'));
+    return new TreeLayout($tree, $chosen ?? $tree->root ?? throw new RuntimeException('no tree'), $top);
 }
 
-/** Every card in its own place, and everyone drawn exactly once. */
+/** Cards of one generation never touch, and nobody stands in two of them. */
 function expectTidy(TreeLayout $layout): void
 {
-    $places = array_map(fn (array $card): string => $card['x'].' '.$card['y'], $layout->cards);
-    expect(count(array_unique($places)))->toBe(count($places));
-    foreach (collect($layout->cards)->groupBy('y') as $row) {
-        $xs = $row->pluck('x')->sort()->values();
-        for ($i = 1; $i < $xs->count(); $i++) {
-            expect($xs[$i] - $xs[$i - 1])->toBeGreaterThanOrEqual(TreeLayout::COLUMN);
+    foreach (collect($layout->cards)->groupBy('x') as $column) {
+        $free = 0;
+        foreach ($column->sortBy('y') as $card) {
+            expect($card['y'])->toBeGreaterThanOrEqual($free);
+            $free = $card['y'] + count($card['people']) * TreeLayout::ROW + 2 + TreeLayout::GAP;
         }
-        expect($xs->first())->toBeGreaterThanOrEqual(TreeLayout::COLUMN / 2)
-            ->and($xs->last())->toBeLessThanOrEqual($layout->width - TreeLayout::COLUMN / 2);
+        expect($free - TreeLayout::GAP)->toBeLessThanOrEqual($layout->height);
     }
-    $drawn = collect($layout->cards)->where('pointer', false)->map(fn (array $card): int => $card['person']->id);
-    expect($drawn->duplicates()->all())->toBe([])->and($layout->count())->toBe($drawn->count());
+    $drawn = collect($layout->cards)->where('pointer', false)->flatMap(fn (array $card): array => array_map(fn (Person $person): int => $person->id, $card['people']));
+    expect($drawn->duplicates()->all())->toBe([])
+        ->and($layout->lines)->toHaveCount(count($layout->cards) - 1);
+}
+
+/** @param array<string, mixed> $block */
+function headOf(array $block): int
+{
+    return $block['person']->id;
 }
 
 it('draws one person alone', function () {
@@ -41,10 +47,10 @@ it('draws one person alone', function () {
 
     $layout = layoutOf($page);
     expectTidy($layout);
-    expect($layout->cards)->toHaveCount(1)->and($layout->branches)->toBe([])->and($layout->generations)->toBe(1);
+    expect($layout->cards)->toHaveCount(1)->and($layout->branches)->toBe([])->and($layout->open)->toBeNull()->and($layout->generations)->toBe(1);
 });
 
-it('starts from the oldest ancestor on the father\'s side', function () {
+it('starts from the eldest on the father\'s side, with a way to the mother\'s', function () {
     $page = Memorial::factory()->create();
     $root = Person::ofPage($page);
     [$father, $grandfather] = [relativeOn($page), relativeOn($page)];
@@ -57,13 +63,42 @@ it('starts from the oldest ancestor on the father\'s side', function () {
 
     $layout = layoutOf($page);
     expectTidy($layout);
-    $drawn = collect($layout->cards)->keyBy(fn (array $card) => $card['person']->id);
-    expect($drawn->keys()->sort()->values()->all())->toBe([$root->id, $father->id, $grandfather->id, $mother->id])
-        ->and($drawn[$grandfather->id]['y'])->toBe(0)
+    expect($layout->top->id)->toBe($grandfather->id)
         ->and($layout->generations)->toBe(3)
-        // Her own parents are one tap away.
-        ->and($drawn[$mother->id]['family'])->toBeTrue()
-        ->and($drawn[$father->id]['family'])->toBeFalse();
+        ->and($layout->count())->toBe(4)
+        ->and($layout->otherFamily($mother)?->id)->toBe($mothersFather->id)
+        ->and($layout->otherFamily($father))->toBeNull();
+
+    $other = layoutOf($page, $mother, $mothersFather);
+    expect($other->top->id)->toBe($mothersFather->id)->and($other->isOwnSide())->toBeFalse()->and($other->has($father))->toBeTrue();
+    // Someone who is only on the other side brings that side with them.
+    expect(layoutOf($page, $mothersFather)->top->id)->toBe($mothersFather->id);
+});
+
+it('starts on the side of the partner when no parents are known', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $tree = FamilyTree::open($page, $page->owner);
+    $layout = new TreeLayout($tree, $people['me']);
+
+    expectTidy($layout);
+    expect($layout->top->id)->toBe($people['grandfather']->id)
+        ->and($layout->count())->toBe(30)
+        ->and($layout->generations)->toBe(4)
+        ->and(array_map(headOf(...), $layout->branches))->toBe(array_map(fn (string $key): int => $people[$key]->id, ['a', 'b', 'c', 'd', 'e', 'f', 'g']))
+        ->and($layout->open === null ? null : headOf($layout->open))->toBe($people['b']->id)
+        ->and($layout->peopleOf($layout->branches[1]))->toHaveCount(6);
+});
+
+it('opens the branch of the one chosen, and only that', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $tree = FamilyTree::open($page, $page->owner);
+    foreach (['a3' => 'a', 'c-wife' => 'c', 'g' => 'g'] as $chosen => $branch) {
+        $layout = new TreeLayout($tree, $people[$chosen]);
+        expectTidy($layout);
+        $grandchildren = collect($layout->cards)->where('generation', 2)->flatMap(fn (array $card): array => $card['people']);
+        expect($layout->open === null ? null : headOf($layout->open))->toBe($people[$branch]->id)
+            ->and($grandchildren)->toHaveCount(['a' => 7, 'c' => 4, 'g' => 0][$branch]);
+    }
 });
 
 it('gives each of two spouses their own children', function () {
@@ -78,14 +113,15 @@ it('gives each of two spouses their own children', function () {
 
     $layout = layoutOf($page);
     expectTidy($layout);
-    $x = collect($layout->cards)->mapWithKeys(fn (array $card) => [$card['person']->id => $card['x']]);
-    expect($x[$first->id])->toBeLessThan($x[$root->id])
-        ->and($x[$root->id])->toBeLessThan($x[$second->id])
-        ->and($x[$a->id])->toBeLessThan($x[$c->id])
-        ->and($x[$c->id])->toBeLessThan($x[$b->id]);
+    expect(array_map(fn (array $group): array => [$group['partner']?->id, array_map(headOf(...), $group['children'])], $layout->root['groups']))
+        ->toBe([[$first->id, [$a->id]], [$second->id, [$b->id]], [null, [$c->id]]]);
+    // Each line leaves from the row of the child's own parents.
+    $starts = array_map(fn (array $line): string => explode('C', $line['path'])[0], $layout->lines);
+    expect(array_unique($starts))->toHaveCount(3);
+    get(route('memorials.family.tree', $page))->assertOk();
 });
 
-it('draws married cousins once, with a card that points to them', function () {
+it('draws married cousins once, with a row that points to them', function () {
     $page = Memorial::factory()->create();
     $root = Person::ofPage($page);
     [$one, $two, $he, $she, $child] = [relativeOn($page), relativeOn($page), relativeOn($page), relativeOn($page, ['gender' => 'female']), relativeOn($page)];
@@ -94,12 +130,13 @@ it('draws married cousins once, with a card that points to them', function () {
     }
     linkUp(LinkType::SpouseOf, $he, $she);
 
-    $layout = layoutOf($page);
+    $layout = layoutOf($page, $two);
     expectTidy($layout);
     $pointers = collect($layout->cards)->where('pointer', true);
     expect($pointers)->toHaveCount(1)
-        ->and($pointers->first()['person']->id)->toBe($she->id)
+        ->and($pointers->first()['people'][0]->id ?? null)->toBe($she->id)
         ->and($layout->count())->toBe(6);
+    get(route('memorials.family.tree', [$page, 'person' => $two->slug]))->assertOk()->assertSee(__('tree.elsewhere'));
 });
 
 it('ends even if the links go round in a circle', function () {
@@ -119,8 +156,8 @@ it('shows a stranger the drawing without the living', function () {
     linkUp(LinkType::ParentOf, $root, $kamal = relativeOn($page, ['name_bn' => 'কামাল হোসেন', 'is_living' => true]));
 
     get(route('memorials.family.tree', $page))->assertOk()
-        ->assertSee('হাসান মাহমুদ')->assertSee('২ প্রজন্মের ২ জন')
-        ->assertDontSee('কামাল')->assertDontSee($kamal->slug)->assertDontSee(__('tree.state_living'));
+        ->assertSee('হাসান মাহমুদ')->assertSee('২ প্রজন্ম, ২ জন')->assertSee('প্রয়াত ২')->assertDontSee('জীবিত')
+        ->assertDontSee('কামাল')->assertDontSee($kamal->slug);
     get(route('memorials.family.tree', [$page, 'person' => $kamal->slug]))->assertNotFound();
 });
 
@@ -140,6 +177,17 @@ it('draws 500 people over many generations in under 20 queries', function () {
     $response = get(route('memorials.family.tree', $page))->assertOk();
 
     expect(count(DB::getQueryLog()))->toBeLessThan(20)
-        ->and(substr_count((string) $response->getContent(), 'id="p-'))->toBe(500);
+        ->and((string) $response->getContent())->toContain('৫০০ জন');
     expectTidy(layoutOf($page));
+});
+
+it('sums up the open branch and leaves out what is not recorded', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $open = fn (string $key) => actingAs($page->owner)->get(route('memorials.family.tree', [$page, 'person' => $people[$key]->slug, 'view' => 'branch']))->assertOk();
+
+    $open('b')->assertSee('শাখা b ও বধূ b')->assertSee('২ সন্তান · ১ নাতি-নাতনি · ৫ জন জীবিত · ১ জন প্রয়াত')
+        ->assertSee('বাবা-মা দাদু এক ও দাদি এক। স্ত্রী বধূ b। সন্তান সন্তান b1 ও সন্তান b2।');
+    $open('a')->assertSee('৭ সন্তান · ৯ জন জীবিত')->assertSee('সন্তান a1, সন্তান a2, সন্তান a3 ও আরও ৪ জন');
+    $open('c')->assertSee('৪ সন্তান · ৫ জন জীবিত · ১ জন প্রয়াত');
+    $open('g')->assertSee('১ জন জীবিত')->assertDontSee('০ সন্তান')->assertSee('বাবা-মা দাদু এক ও দাদি এক।');
 });
