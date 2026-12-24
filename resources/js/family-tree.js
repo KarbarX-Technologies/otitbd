@@ -19,14 +19,19 @@ function reveal() {
     }
 }
 
+async function load(url) {
+    const response = await fetch(url, { headers: { Accept: 'text/html' } });
+    const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-tree]');
+    if (!response.ok || !next) {
+        throw new Error('not a tree');
+    }
+    return next;
+}
+
 async function go(url, push) {
     const mine = ++latest;
     try {
-        const response = await fetch(url, { headers: { Accept: 'text/html' } });
-        const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-tree]');
-        if (!response.ok || !next) {
-            throw new Error('not a tree');
-        }
+        const next = await load(url);
         if (mine !== latest) {
             return;
         }
@@ -53,6 +58,38 @@ if (find()) {
         if (link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
             event.preventDefault();
             go(link.href, true);
+        }
+    });
+
+    /* Names while typing. The form alone does the same with the Enter key. */
+    let typing;
+    let asked = 0;
+    const clear = () => {
+        asked++;
+        clearTimeout(typing);
+        find().querySelector('[data-tree-found]').replaceChildren();
+    };
+    document.addEventListener('input', (event) => {
+        const form = event.target.closest('[data-tree-search]');
+        if (!form) {
+            return;
+        }
+        if (event.target.value.trim() === '') {
+            clear();
+            return;
+        }
+        clearTimeout(typing);
+        typing = setTimeout(async () => {
+            const mine = ++asked;
+            const next = await load(`${form.action.split('?')[0]}?${new URLSearchParams(new FormData(form))}`).catch(() => null);
+            if (next && mine === asked) {
+                find().querySelector('[data-tree-found]').replaceWith(next.querySelector('[data-tree-found]'));
+            }
+        }, 250);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && event.target.closest('[data-tree-search], [data-tree-found]')) {
+            clear();
         }
     });
     window.addEventListener('popstate', () => go(location.href, false));

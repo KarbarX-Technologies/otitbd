@@ -3,6 +3,7 @@
 use App\Enums\LinkType;
 use App\Models\Memorial;
 use App\Models\Person;
+use App\Models\User;
 use App\Support\FamilyTree;
 use App\Support\TreeLayout;
 use Illuminate\Support\Facades\DB;
@@ -190,4 +191,30 @@ it('sums up the open branch and leaves out what is not recorded', function () {
     $open('a')->assertSee('৭ সন্তান · ৯ জন জীবিত')->assertSee('সন্তান a1, সন্তান a2, সন্তান a3 ও আরও ৪ জন');
     $open('c')->assertSee('৪ সন্তান · ৫ জন জীবিত · ১ জন প্রয়াত');
     $open('g')->assertSee('১ জন জীবিত')->assertDontSee('০ সন্তান')->assertSee('বাবা-মা দাদু এক ও দাদি এক।');
+});
+
+it('finds people by name, only among those the visitor may see', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(Memorial::factory()->create(['owner_id' => User::factory()->create()->id]));
+    $people['c-wife']->update(['name_bn' => 'মায়মুনা', 'name_en' => 'Maymuna']);
+    $people['a1']->update(['name_bn' => 'মায়া']);
+    $names = fn ($user, string $typed): array => FamilyTree::open($page, $user)->named($typed)->pluck('slug')->all();
+
+    // য় as two letters and as one.
+    expect($names($page->owner, "মা\u{09AF}\u{09BC}"))->toBe([$people['c-wife']->slug, $people['a1']->slug])
+        ->and($names($page->owner, "মা\u{09DF}"))->toHaveCount(2)
+        ->and($names($page->owner, 'MAYMUNA'))->toBe([$people['c-wife']->slug])
+        ->and($names($page->owner, ' '))->toBe([])
+        ->and($names(null, 'মায়'))->toBe([]);
+
+    actingAs($page->owner)->get(route('memorials.family.tree', [$page, 'q' => 'মায়া']))->assertOk()->assertSee($people['a1']->slug);
+    get(route('memorials.family.tree', [$page, 'q' => 'কেউ না']))->assertOk()->assertSee(__('tree.search_none'));
+});
+
+it('leads back to the viewer when they are in the tree', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    actingAs($page->owner)->get(route('memorials.family.tree', $page))->assertDontSee(__('tree.to_me'));
+
+    $people['a2']->update(['user_id' => $page->owner_id]);
+    actingAs($page->owner)->get(route('memorials.family.tree', [$page, 'person' => $people['c1']->slug]))
+        ->assertSee(__('tree.to_me'))->assertSee('person='.$people['a2']->slug.'&view=branch');
 });

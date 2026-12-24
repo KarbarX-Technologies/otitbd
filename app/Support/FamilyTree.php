@@ -86,6 +86,28 @@ class FamilyTree
         return $this->people->firstWhere('slug', $slug);
     }
 
+    /**
+     * People whose name has these letters in it, in either language, those that begin with them first.
+     *
+     * @return Collection<int, Person>
+     */
+    public function named(string $typed): Collection
+    {
+        // "য়" can be typed as one letter or two.
+        $plain = fn (?string $text): string => mb_strtolower((string) \Normalizer::normalize(trim((string) $text)));
+        $typed = $plain($typed);
+        if ($typed === '') {
+            return new Collection;
+        }
+        $at = fn (Person $person): int => min(array_map(
+            fn (?string $name): int => ($found = mb_strpos($plain($name), $typed)) === false ? PHP_INT_MAX : $found,
+            [$this->shown($person)->name_bn, $this->shown($person)->name_en],
+        ));
+
+        return $this->people->filter(fn (Person $person): bool => $at($person) < PHP_INT_MAX)
+            ->sortBy(fn (Person $person): array => [$at($person) === 0 ? 0 : 1, $this->shown($person)->name, $person->id])->values();
+    }
+
     /** Their own page, if this viewer may open it. */
     public function pageOf(Person $person): ?Memorial
     {

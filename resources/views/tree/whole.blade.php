@@ -20,15 +20,17 @@
                     @endforeach
                 </p>
             </div>
-            <div class="flex flex-wrap gap-3">
-                @if ($canAdd)
-                    <a href="{{ $tree->url('memorials.family.add', ['to' => $chosen->slug]) }}" rel="nofollow" class="{{ $main }}">{{ __('tree.add') }}</a>
-                @endif
+            <div class="flex flex-wrap items-center gap-3">
+                @include('tree.search')
+                <div class="hidden gap-3 lg:flex">@include('tree.buttons')</div>
             </div>
         </div>
 
         <div class="mx-auto w-full max-w-140 lg:hidden">@include('tree.branches')</div>
         <div class="hidden min-w-0 lg:block">@include('tree.columns')</div>
+        @if ($tree->you || $canAdd)
+            <div class="kin-bar lg:hidden">@include('tree.buttons')</div>
+        @endif
 
         <div class="flex flex-wrap gap-x-6">
             @unless ($layout->isOwnSide())

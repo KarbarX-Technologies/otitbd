@@ -68,8 +68,13 @@ class FamilyTreeController extends Controller
             $layout = new TreeLayout($tree, $root);
         }
 
+        $typed = $request->query('q');
+        $typed = is_string($typed) ? mb_substr(trim($typed), 0, 120) : '';
+
         return view('tree.whole', [
             'tree' => $tree,
+            'typed' => $typed,
+            'found' => $tree->named($typed),
             'chosen' => $chosen,
             'layout' => $layout,
             'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
