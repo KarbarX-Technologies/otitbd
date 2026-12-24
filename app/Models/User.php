@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 #[Fillable(['name', 'phone', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -97,6 +98,21 @@ class User extends Authenticatable
     public function occasions(): HasMany
     {
         return $this->hasMany(Occasion::class);
+    }
+
+    /**
+     * The guest lists of this user's own that someone is on, newest first. Lists of a family they
+     * have left are not among them, and neither is the one being filled now.
+     *
+     * @return Collection<int, OccasionGuest>
+     */
+    public function invitationsOf(Person $person, ?Occasion $except = null): Collection
+    {
+        return OccasionGuest::query()->where('person_id', $person->id)
+            ->whereIn('occasion_id', $this->occasions()->whereIn('memorial_id', Memorial::query()->treeFamilyOf($this)->select('id'))->whereKeyNot($except?->id)->select('id'))
+            ->with('occasion')->get()
+            ->sortByDesc(fn (OccasionGuest $guest): array => [($guest->occasion->held_on ?? $guest->occasion->created_at)?->toDateString(), $guest->occasion_id])
+            ->values()->toBase();
     }
 
     /**

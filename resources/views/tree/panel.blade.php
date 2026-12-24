@@ -68,6 +68,7 @@
     @if ($pageUrl && ! $shown->is_living)
         <a href="{{ $pageUrl }}" class="{{ $main }}">{{ __('tree.open_memorial') }}</a>
     @endif
+    @include('tree.invitations', ['isOpen' => true])
     <div class="flex flex-wrap justify-around gap-x-4">
         @if ($pageUrl && $shown->is_living)
             <a href="{{ $pageUrl }}" class="{{ $more }}">{{ __('tree.open_page') }}</a>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Memorial;
 use App\Models\Occasion;
+use App\Models\OccasionGuest;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\FamilyTree;
@@ -13,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /** Private guest lists picked from a family tree. To anyone but their maker they do not exist. */
@@ -71,9 +73,11 @@ class OccasionController extends Controller
     {
         $this->allow('view', $occasion);
 
+        $list = $this->list($request, $occasion, livingOnly: true);
+
         return view('occasions.print', [
-            ...$this->list($request, $occasion, livingOnly: true),
-            'notes' => $request->boolean('notes') ? $occasion->guests()->get()->pluck('note', 'person_id')->filter() : null,
+            ...$list,
+            'notes' => $request->boolean('notes') ? $list['rows']->map(fn (OccasionGuest $guest): ?string => $guest->note)->filter() : null,
         ]);
     }
 
@@ -111,6 +115,22 @@ class OccasionController extends Controller
         return back();
     }
 
+    /** The maker's own note about a guest, and whether they came. */
+    public function updateGuest(Request $request, Occasion $occasion, Person $person): RedirectResponse
+    {
+        $this->allow('view', $occasion);
+        $guest = $occasion->guests()->where('person_id', $person->id)->first();
+        abort_if($guest === null || ! FamilyTree::open($occasion->memorial, $this->user($request))->people->has($person->id), 404);
+        $back = route('occasions.show', $occasion).'#guest-'.$person->slug;
+        $validator = Validator::make($request->only('guest_note'), ['guest_note' => ['nullable', 'string', 'max:500']], ['guest_note.*' => __('admin.memorial.too_long')]);
+        if ($validator->fails()) {
+            return redirect()->to($back)->withErrors($validator)->withInput([...$request->only('guest_note', 'came'), 'guest' => $person->slug]);
+        }
+        $guest->update(['note' => $request->input('guest_note'), 'came' => $request->boolean('came')]);
+
+        return redirect()->to($back)->with('saved_guest', $person->slug);
+    }
+
     public function removeGuest(Occasion $occasion, Person $person): RedirectResponse
     {
         $this->allow('view', $occasion);
@@ -119,20 +139,21 @@ class OccasionController extends Controller
         return back();
     }
 
-    /** @return array{occasion: Occasion, tree: FamilyTree, words: PersonWords, count: int, groups: Collection<string, Collection<int, Person>>} */
+    /** @return array{occasion: Occasion, tree: FamilyTree, words: PersonWords, count: int, rows: Collection<int, OccasionGuest>, groups: Collection<string, Collection<int, Person>>} */
     private function list(Request $request, Occasion $occasion, bool $livingOnly = false): array
     {
         $tree = FamilyTree::open($occasion->memorial, $this->user($request));
         $words = new PersonWords($tree, $tree->root === null ? [] : $tree->labels($tree->root));
         $sides = $tree->sides();
-        $guests = $tree->people->only($occasion->guests()->pluck('person_id')->all())
+        $rows = $occasion->guests()->get()->toBase()->keyBy('person_id');
+        $guests = $tree->people->only($rows->keys()->all())
             ->filter(fn (Person $person): bool => ! $livingOnly || $person->isAlive())
             ->sortBy(fn (Person $person): array => [$words->label($person), $words->name($person)]);
         /** @var Collection<string, Collection<int, Person>> $groups */
         $groups = $guests->groupBy(fn (Person $person): string => $sides[$person->id] ?? '')
             ->sortBy(fn (Collection $people, string $side): int => (int) array_search($side, self::SIDES, true));
 
-        return ['occasion' => $occasion, 'tree' => $tree, 'words' => $words, 'count' => $guests->count(), 'groups' => $groups];
+        return ['occasion' => $occasion, 'tree' => $tree, 'words' => $words, 'count' => $guests->count(), 'rows' => $rows, 'groups' => $groups];
     }
 
     private function toTree(Occasion $occasion): RedirectResponse

@@ -24,6 +24,12 @@ class OccasionGuest extends Model
     /** @use HasFactory<OccasionGuestFactory> */
     use HasFactory;
 
+    /** Something would be lost with them: taking them off the list asks first. */
+    public function hasRecord(): bool
+    {
+        return $this->came || filled($this->note);
+    }
+
     /** @return BelongsTo<Occasion, $this> */
     public function occasion(): BelongsTo
     {

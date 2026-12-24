@@ -81,6 +81,7 @@ Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'
     Route::put('/{occasion}', 'update')->name('update');
     Route::delete('/{occasion}', 'destroy')->name('destroy');
     Route::put('/{occasion}/guests/{person}', 'addGuest')->withoutScopedBindings()->name('guests.add');
+    Route::put('/{occasion}/guests/{person}/note', 'updateGuest')->withoutScopedBindings()->name('guests.update');
     Route::delete('/{occasion}/guests/{person}', 'removeGuest')->withoutScopedBindings()->name('guests.remove');
 });
 // An invitation to join a page's family, opened from WhatsApp.

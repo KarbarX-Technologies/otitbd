@@ -128,6 +128,8 @@
                 @endif
                 <a href="{{ $tree->url('memorials.family', ['person' => $chosen->slug]) }}" class="{{ $more }}">{{ __('tree.close_only') }}</a>
             </div>
+            {{-- Shut while the strip stays at the bottom of a phone, so that it hides little of the tree. --}}
+            @include('tree.invitations', ['isOpen' => $bracket->list !== null])
         </section>
         <p class="text-center text-meta leading-[1.6] text-muted">{{ __('tree.not_legal') }}</p>
     </div>

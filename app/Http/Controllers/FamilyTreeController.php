@@ -82,6 +82,7 @@ class FamilyTreeController extends Controller
             'layout' => $layout,
             'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
             'canAdd' => $tree->homeFor($chosen) !== null,
+            'invitations' => $tree->viewer?->invitationsOf($chosen) ?? new Collection,
             'isPanelOpen' => $isChosen && $request->query('view') !== 'branch',
         ]);
     }
@@ -108,6 +109,7 @@ class FamilyTreeController extends Controller
             'guestCount' => $list === null ? 0 : $tree->people->only($list->guests->pluck('person_id')->all())->count(),
             'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
             'canAdd' => $tree->homeFor($chosen) !== null,
+            'invitations' => $tree->viewer?->invitationsOf($chosen, $list) ?? new Collection,
         ]);
     }
 

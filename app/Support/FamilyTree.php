@@ -156,9 +156,11 @@ class FamilyTree
         if ($this->viewer === null) {
             return null;
         }
-        $candidates = in_array($this->page->id, $to->pageIds(), true) ? [$this->page] : [];
+        if (in_array($this->page->id, $to->pageIds(), true) && $this->viewer->can('growTree', $this->page)) {
+            return $this->page;
+        }
 
-        foreach ([...$candidates, $to->home, $to->memorial] as $page) {
+        foreach ([$to->home, $to->memorial] as $page) {
             if ($page !== null && $this->viewer->can('growTree', $page)) {
                 return $page;
             }

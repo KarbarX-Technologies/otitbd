@@ -1,7 +1,8 @@
 @props(['list', 'person', 'name'])
 {{-- On or off the guest list. A plain form; the script saves loading the page again. --}}
-@php($isInvited = $list->guests->contains('person_id', $person->id))
-<form method="POST" action="{{ route($isInvited ? 'occasions.guests.remove' : 'occasions.guests.add', [$list, $person]) }}" data-tick="{{ $person->slug }}" {{ $attributes->class(['kin-tick']) }}>
+@php($guest = $list->guests->firstWhere('person_id', $person->id))
+@php($isInvited = $guest !== null)
+<form method="POST" action="{{ route($isInvited ? 'occasions.guests.remove' : 'occasions.guests.add', [$list, $person]) }}" data-tick="{{ $person->slug }}" @if ($guest?->hasRecord()) onsubmit="if (! confirm({{ Js::from(__('occasions.remove_confirm')) }})) { event.preventDefault(); event.stopPropagation(); }" @endif {{ $attributes->class(['kin-tick']) }}>
     @csrf
     @method($isInvited ? 'DELETE' : 'PUT')
     <button type="submit" aria-pressed="{{ $isInvited ? 'true' : 'false' }}" aria-label="{{ __('occasions.tick', ['name' => $name]) }}">

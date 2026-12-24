@@ -1,6 +1,6 @@
 # Occasions and guest lists: design
 
-Date: 2026-12-25. Status: approved by the owner. Part 1 built.
+Date: 2026-12-25. Status: approved by the owner. All three parts built.
 
 ## Goal
 
@@ -68,7 +68,10 @@ Unique on `occasion_id` + `person_id`.
    chosen person in the two-family view, list the occasions
    the viewer has invited them to, newest first, with the date, the viewer's
    note and whether they came. It is shown in any tree where the viewer sees
-   that person.
+   that person. A list of a family the viewer has left, and the list being
+   filled at the moment, are not shown there.
+
+Taking a guest with a note or "এসেছিলেন" off a list asks first.
 
 ## Sides
 
