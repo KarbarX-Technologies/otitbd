@@ -132,6 +132,7 @@ return [
     'ask_cause' => 'Why?',
     'causes' => ['died' => 'They have died', 'unreachable' => 'They cannot be reached', 'other' => 'Another reason'],
     'ask_reason' => 'Tell us a little more',
+    'ask_cause_required' => 'Choose a reason.',
     'ask_reason_required' => 'Write a short reason.',
     'ask_send' => 'Send the request',
     'ask_sent' => 'We have your request. One of us is checking it.',
@@ -140,6 +141,8 @@ return [
     'ask_agree' => 'I agree',
     'ask_object' => 'I do not agree',
     'ask_answered' => 'We have your answer.',
+    'ask_you_agreed' => 'You told us you agree. You can change your mind until we decide.',
+    'ask_you_objected' => 'You told us you do not agree. You can change your mind until we decide.',
 
     'waiting_people' => '{1} :count person would like to join|[2,*] :count people would like to join',
     'waiting_items' => '{1} :count photo or memory to look at|[2,*] :count photos or memories to look at',

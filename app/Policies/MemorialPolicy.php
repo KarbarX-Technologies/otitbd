@@ -102,6 +102,12 @@ class MemorialPolicy
         return $this->owns($user, $memorial) && $memorial->takesMembers();
     }
 
+    /** Ask an admin for the page: a member, also when the owner's account is gone. */
+    public function requestPage(User $user, Memorial $memorial): bool
+    {
+        return ! $this->owns($user, $memorial) && $memorial->hasActiveMember($user);
+    }
+
     /** See who is in the family. */
     public function seeFamily(User $user, Memorial $memorial): bool
     {

@@ -34,6 +34,24 @@
                 </section>
             @endforeach
 
+            @foreach ($requests as $request)
+                <section class="glass sheet flex flex-col gap-3" aria-labelledby="request-{{ $request->id }}">
+                    <h2 id="request-{{ $request->id }}" class="font-serif text-xl font-medium text-ink">{{ $request->memorial->name }}</h2>
+                    <p class="leading-[1.7]">{{ __('family.ask_owner', ['name' => $request->memorial->members->firstWhere('user_id', $request->to_user_id)?->label() ?? __('family.someone'), 'cause' => __('family.causes.'.$request->cause?->value)]) }}</p>
+                    @if ($request->owner_answer)
+                        <p class="text-meta text-ink">{{ __($request->owner_answer === \App\Models\MemorialTransfer::AGREES ? 'family.ask_you_agreed' : 'family.ask_you_objected') }}</p>
+                    @endif
+                    <form method="POST" action="{{ route('requests.answer', $request) }}" class="flex flex-wrap gap-2.5">@csrf
+                        @if ($request->owner_answer !== \App\Models\MemorialTransfer::AGREES)
+                            <button type="submit" name="answer" value="agrees" class="inline-flex min-h-12 grow basis-36 cursor-pointer items-center justify-center rounded-button border border-sage-mid px-4 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.ask_agree') }}</button>
+                        @endif
+                        @if ($request->owner_answer !== \App\Models\MemorialTransfer::OBJECTS)
+                            <button type="submit" name="answer" value="objects" class="inline-flex min-h-12 grow basis-36 cursor-pointer items-center justify-center rounded-button border border-sage-mid px-4 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.ask_object') }}</button>
+                        @endif
+                    </form>
+                </section>
+            @endforeach
+
             @if ($heirOf->isNotEmpty())
                 <div class="flex flex-col gap-2 rounded-card border border-sage-mid bg-sage-tint p-5">
                     <p class="font-medium text-ink">{{ __('heirs.report.named_box') }}</p>

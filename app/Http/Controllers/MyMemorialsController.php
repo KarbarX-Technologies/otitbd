@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TransferKind;
 use App\Models\Memorial;
 use App\Models\MemorialMember;
 use App\Models\MemorialTransfer;
@@ -29,6 +30,9 @@ class MyMemorialsController extends Controller
             'heirOf' => Memorial::query()->reportableBy($user)->whereNot('owner_id', $user->id)->orderBy('name_bn')->pluck('name_bn'),
             // Pages someone would like to give them.
             'offers' => MemorialTransfer::query()->live()->offeredTo($user)->with(['memorial', 'from'])->latest('id')->get(),
+            // Members who have asked an admin for one of their pages.
+            'requests' => MemorialTransfer::query()->live()->where('kind', TransferKind::Request)
+                ->whereHas('memorial', fn ($query) => $query->whereBelongsTo($user, 'owner'))->with('memorial.members')->get(),
             // The pages Memorial::hasActiveMember() lets them into.
             'joined' => MemorialMember::query()->active()->whereBelongsTo($user)
                 ->whereHas('memorial', fn ($query) => $query->whereNull('notable_field')

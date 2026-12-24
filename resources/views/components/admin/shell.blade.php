@@ -3,6 +3,7 @@
     $waiting = [
         'admin.messages' => \App\Livewire\Admin\MessageQueue::query()->pending()->count(),
         'admin.death-reports' => \App\Livewire\Admin\DeathReportQueue::waitingCount(),
+        'admin.transfers' => \App\Livewire\Admin\TransferQueue::waitingCount(),
         'admin.contributions' => \App\Livewire\Admin\ContributionQueue::waitingCount(),
     ];
     $links = [
@@ -11,6 +12,7 @@
         'admin.memorials.*' => 'admin.nav.memorials',
         'admin.messages' => 'admin.nav.messages',
         'admin.death-reports' => 'admin.nav.death_reports',
+        'admin.transfers' => 'admin.nav.transfers',
         'admin.contributions' => 'admin.nav.contributions',
         'admin.costs.*' => 'admin.nav.costs',
         'admin.otp' => 'admin.nav.otp',
@@ -23,7 +25,7 @@
 <x-layouts.app :title="$title.' · '.__('admin.title')" :noindex="true" mood="off">
     <div class="flex grow justify-center px-5 pt-4 pb-16 md:px-10 md:pt-8">
         <div class="flex w-full max-w-280 min-w-0 flex-col gap-6">
-            <nav aria-label="{{ __('admin.menu') }}" class="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
+            <nav aria-label="{{ __('admin.menu') }}" class="relative -mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
                 <ul class="flex gap-1.5 border-b border-line">
                     @foreach ($links as $route => $label)
                         @php($isCurrent = request()->routeIs($route))

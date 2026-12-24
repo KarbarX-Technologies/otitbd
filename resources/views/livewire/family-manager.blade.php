@@ -83,6 +83,9 @@
         @can('transfer', $memorial)
             <a href="{{ route('memorials.hand-over', $memorial) }}" class="{{ $outline }}">{{ __('family.hand_title') }}</a>
         @endcan
+        @can('requestPage', $memorial)
+            <a href="{{ route('memorials.ask', $memorial) }}" class="{{ $quiet }} self-center">{{ __('family.ask_title') }}</a>
+        @endcan
         @unless ($isOwner)
             <details class="flex flex-col text-center">
                 <summary class="{{ $quiet }} justify-center">{{ __('family.leave') }}</summary>

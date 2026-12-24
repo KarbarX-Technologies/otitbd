@@ -18,6 +18,7 @@ use App\Http\Controllers\MemorialMessageController;
 use App\Http\Controllers\MyMemorialsController;
 use App\Http\Controllers\NotableController;
 use App\Http\Controllers\PageOfferController;
+use App\Http\Controllers\PageRequestController;
 use App\Http\Controllers\SearchController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -94,6 +95,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/m/{memorial}/add', [MemorialController::class, 'add'])->name('memorials.add');
     Route::get('/m/{memorial}/approve', [MemorialController::class, 'approve'])->name('memorials.approve');
     Route::get('/m/{memorial}/members', [MemorialController::class, 'members'])->name('memorials.members');
+    Route::get('/m/{memorial}/ask', [PageRequestController::class, 'create'])->name('memorials.ask');
+    Route::post('/m/{memorial}/ask', [PageRequestController::class, 'store'])->middleware('throttle:10,1')->name('memorials.ask.store');
+    Route::post('/my/requests/{transfer}/answer', [PageRequestController::class, 'answer'])->name('requests.answer');
     Route::get('/my/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/my/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1')->name('account.password');
     Route::post('/my/account/email', [AccountContactController::class, 'requestEmail'])->middleware('throttle:10,1')->name('account.email');
@@ -125,6 +129,7 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group
     Route::get('/sms-log', Admin\SmsLogController::class)->name('sms-log');
     Route::view('/messages', 'admin.messages')->name('messages');
     Route::view('/death-reports', 'admin.death-reports')->name('death-reports');
+    Route::view('/transfers', 'admin.transfers')->name('transfers');
     Route::view('/contributions', 'admin.contributions')->name('contributions');
     Route::get('/contributions/{contribution}/receipt', Admin\ContributionReceiptController::class)->name('contributions.receipt');
     Route::get('/death-reports/files/{file}', Admin\DeathReportFileController::class)->name('death-reports.file');

@@ -4674,7 +4674,7 @@ it('lets a member ask, and changes nothing yet', function () {
 
     get(route('memorials.ask', $page))->assertOk();
     post(route('memorials.ask.store', $page), ASK)->assertRedirect(route('memorials.members', $page));
-    post(route('memorials.ask.store', $page), ASK);
+    post(route('memorials.ask.store', $page), ASK)->assertRedirect()->assertSessionHas('status', __('family.ask_waiting'));
 
     expect(MemorialTransfer::sole()->only(['kind', 'to_user_id', 'status']))
         ->toBe(['kind' => TransferKind::Request, 'to_user_id' => $member->id, 'status' => TransferStatus::Pending])
@@ -4685,15 +4685,19 @@ it('needs a cause and a reason', function () {
     $page = familyPage();
     actingAs(memberOf($page));
 
-    post(route('memorials.ask.store', $page), ['cause' => 'x'])->assertSessionHasErrors(['cause', 'reason']);
+    post(route('memorials.ask.store', $page), ['cause' => 'x'])
+        ->assertSessionHasErrors(['cause' => __('family.ask_cause_required'), 'reason' => __('family.ask_reason_required')]);
+    expect(MemorialTransfer::query()->count())->toBe(0);
 });
 
 it('is closed to strangers and to the owner', function () {
     $page = familyPage(['visibility' => 'public']);
     foreach ([User::factory()->create(), $page->owner] as $user) {
         actingAs($user);
+        get(route('memorials.ask', $page))->assertNotFound();
         post(route('memorials.ask.store', $page), ASK)->assertNotFound();
     }
+    expect(MemorialTransfer::query()->count())->toBe(0);
 });
 
 it('tells the owner, whose answer the admin sees', function () {
@@ -4707,6 +4711,22 @@ it('tells the owner, whose answer the admin sees', function () {
 
     actingAs(User::factory()->create(['is_admin' => true]));
     get(route('admin.transfers'))->assertOk()->assertSee('নাসরিন আক্তার')->assertSee(__('admin.transfers.objects'));
+});
+
+it('lets the owner change their answer until an admin decides', function () {
+    $page = familyPage();
+    $request = MemorialTransfer::factory()->request()->for($page)->create(['to_user_id' => memberOf($page)->id]);
+    actingAs($page->owner);
+
+    post(route('requests.answer', $request), ['answer' => 'agrees']);
+    get(route('my.memorials'))->assertSee(__('family.ask_you_agreed'))->assertSee('value="objects"', false)->assertDontSee('value="agrees"', false);
+    post(route('requests.answer', $request), ['answer' => 'objects']);
+    expect($request->fresh()?->owner_answer)->toBe('objects');
+
+    $request->update(['status' => TransferStatus::Declined]);
+    post(route('requests.answer', $request), ['answer' => 'agrees'])->assertNotFound();
+    get(route('my.memorials'))->assertDontSee('value="agrees"', false);
+    expect($request->fresh()?->owner_answer)->toBe('objects');
 });
 
 it('lets only the owner answer', function () {
@@ -4738,13 +4758,34 @@ it('moves the page when the admin approves, and never when the member has left',
         ->and($page->members()->active()->pluck('user_id')->all())->toBe([$old]);
 });
 
+it('leaves the page with its owner when the admin declines, for good', function () {
+    $page = familyPage();
+    $request = MemorialTransfer::factory()->request()->for($page)->create(['to_user_id' => memberOf($page)->id]);
+    actingAs($admin = User::factory()->create(['is_admin' => true]));
+
+    Livewire::test(TransferQueue::class)->call('decline', $request->id)->call('approve', $request->id);
+
+    expect($page->fresh()?->owner_id)->toBe($page->owner_id)
+        ->and($request->fresh()?->only(['status', 'decided_by']))->toBe(['status' => TransferStatus::Declined, 'decided_by' => $admin->id]);
+});
+
+it('does not let the queue decide an owner\'s own offer', function () {
+    $page = familyPage();
+    $offer = MemorialTransfer::factory()->for($page)->create(['from_user_id' => $page->owner_id, 'to_user_id' => memberOf($page)->id]);
+    actingAs(User::factory()->create(['is_admin' => true]));
+
+    Livewire::test(TransferQueue::class)->call('approve', $offer->id)->call('decline', $offer->id);
+
+    expect($page->fresh()?->owner_id)->toBe($page->owner_id)->and($offer->fresh()?->status)->toBe(TransferStatus::Pending);
+});
+
 it('shows how long the owner has been silent', function () {
     MemorialTransfer::factory()->request()->for(familyPage())->create(['to_user_id' => User::factory()]);
     actingAs(User::factory()->create(['is_admin' => true]));
 
     Livewire::test(TransferQueue::class)->assertSee(__('admin.transfers.wait_more'));
     travel(15)->days();
-    Livewire::test(TransferQueue::class)->assertDontSee(__('admin.transfers.wait_more'))->assertSee('১৫');
+    Livewire::test(TransferQueue::class)->assertDontSee(__('admin.transfers.wait_more'))->assertSee('১৫ দিন');
 });
 
 it('works on a page whose owner\'s account is gone', function () {
@@ -4762,6 +4803,18 @@ it('keeps the queue for admins', function () {
 
     get(route('admin.transfers'))->assertForbidden();
     Livewire::test(TransferQueue::class)->assertForbidden();
+});
+
+it('stops an admin who has lost the right while the queue was open', function () {
+    $page = familyPage();
+    $request = MemorialTransfer::factory()->request()->for($page)->create(['to_user_id' => memberOf($page)->id]);
+    actingAs(User::factory()->create(['is_admin' => true]));
+    $open = [Livewire::test(TransferQueue::class), Livewire::test(TransferQueue::class)];
+    actingAs(User::factory()->create());
+
+    $open[0]->call('approve', $request->id)->assertForbidden();
+    $open[1]->call('decline', $request->id)->assertForbidden();
+    expect($request->fresh()?->status)->toBe(TransferStatus::Pending);
 });
 ```
 
@@ -4818,8 +4871,8 @@ class PageRequestController extends Controller
             'cause' => ['required', Rule::enum(TransferCause::class)],
             'reason' => ['required', 'string', 'max:1000'],
         ], [
-            'cause.*' => __('family.ask_reason_required'),
-            'reason.*' => __('family.ask_reason_required'),
+            'cause' => __('family.ask_cause_required'),
+            'reason.required' => __('family.ask_reason_required'),
         ]);
 
         $sent = DB::transaction(function () use ($request, $memorial, $fields): bool {
@@ -4842,7 +4895,7 @@ class PageRequestController extends Controller
         return redirect()->route('memorials.members', $memorial)->with('status', __($sent ? 'family.ask_sent' : 'family.ask_waiting'));
     }
 
-    /** The owner agrees or objects; an admin still decides. */
+    /** The owner agrees or objects, and may change their mind; an admin still decides. */
     public function answer(Request $request, MemorialTransfer $transfer): RedirectResponse
     {
         $user = $request->user();
@@ -4850,7 +4903,8 @@ class PageRequestController extends Controller
             || $transfer->memorial->owner_id !== $user->id, 404);
 
         $request->validate(['answer' => ['required', Rule::in([MemorialTransfer::AGREES, MemorialTransfer::OBJECTS])]]);
-        $transfer->update(['owner_answer' => $request->input('answer')]);
+        // Only while it still waits: an admin may have decided meanwhile.
+        MemorialTransfer::query()->live()->whereKey($transfer->id)->update(['owner_answer' => $request->input('answer')]);
 
         return redirect()->route('my.memorials')->with('status', __('family.ask_answered'));
     }
@@ -4882,8 +4936,11 @@ namespace App\Livewire\Admin;
 use App\Actions\TransferMemorial;
 use App\Enums\TransferKind;
 use App\Enums\TransferStatus;
+use App\Models\Memorial;
 use App\Models\MemorialTransfer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Component;
@@ -4903,12 +4960,18 @@ class TransferQueue extends Component
     public function approve(int $id, TransferMemorial $transfer): void
     {
         Gate::authorize('admin');
-        $request = $this->pending()->find($id);
-        if ($request?->to === null || ! $request->memorial->hasActiveMember($request->to)) {
-            return;
-        }
+        $pageId = $this->pending()->whereKey($id)->value('memorial_id');
 
-        $transfer->handle($request->memorial, $request->to, TransferKind::Request, Auth::user(), asked: $request);
+        DB::transaction(function () use ($id, $pageId, $transfer): void {
+            // The page first, as when a member leaves, then the request as it is now.
+            $memorial = Memorial::query()->lockForUpdate()->find($pageId);
+            $request = $this->pending()->lockForUpdate()->find($id);
+            if ($memorial === null || $request?->to === null || ! $memorial->hasActiveMember($request->to)) {
+                return;
+            }
+
+            $transfer->handle($memorial, $request->to, TransferKind::Request, Auth::user(), asked: $request);
+        });
     }
 
     public function decline(int $id): void
@@ -4920,7 +4983,7 @@ class TransferQueue extends Component
 
     public function render(): View
     {
-        $requests = $this->pending()->with(['memorial.members', 'to', 'from'])->oldest('id')->get();
+        $requests = $this->pending()->with(['memorial.members', 'to'])->oldest('id')->get();
 
         return view('livewire.admin.transfer-queue', ['requests' => $requests]);
     }
@@ -4931,8 +4994,8 @@ class TransferQueue extends Component
         return MemorialTransfer::query()->live()->where('kind', TransferKind::Request)->count();
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<MemorialTransfer> */
-    private function pending(): \Illuminate\Database\Eloquent\Builder
+    /** @return Builder<MemorialTransfer> */
+    private function pending(): Builder
     {
         return MemorialTransfer::query()->live()->where('kind', TransferKind::Request);
     }
@@ -4989,7 +5052,7 @@ class TransferQueue extends Component
 </div>
 ```
 
-`components/admin/shell.blade.php`: add `'admin.transfers' => \App\Livewire\Admin\TransferQueue::waitingCount(),` to `$waiting` and `'admin.transfers' => 'admin.nav.transfers',` after death reports in `$links`.
+`components/admin/shell.blade.php`: add `'admin.transfers' => \App\Livewire\Admin\TransferQueue::waitingCount(),` to `$waiting` and `'admin.transfers' => 'admin.nav.transfers',` after death reports in `$links`. Add `relative` to its `<nav>`: the count's hidden text otherwise escapes the scrolling menu and widens the page on a phone.
 
 `lang/bn/admin.php`: `'transfers' => 'পাতার দায়িত্ব',` in `nav`, and:
 
@@ -5037,7 +5100,15 @@ class TransferQueue extends Component
     ],
 ```
 
-- [ ] **Step 5: Member and owner screens.** `resources/views/family/ask.blade.php`
+- [ ] **Step 5: Member and owner screens.** New words in `lang/{bn,en}/family.php`, beside the other `ask_` ones:
+
+| Key | bn | en |
+|---|---|---|
+| `ask_cause_required` | কারণ বেছে নিন। | Choose a reason. |
+| `ask_you_agreed` | আপনি জানিয়েছেন, আপনি রাজি আছেন। সিদ্ধান্ত হওয়ার আগে পর্যন্ত মত বদলাতে পারবেন। | You told us you agree. You can change your mind until we decide. |
+| `ask_you_objected` | আপনি জানিয়েছেন, আপনি রাজি নন। সিদ্ধান্ত হওয়ার আগে পর্যন্ত মত বদলাতে পারবেন। | You told us you do not agree. You can change your mind until we decide. |
+
+`resources/views/family/ask.blade.php`
 
 ```blade
 <x-layouts.app :title="__('family.ask_title')" :noindex="true" mood="still">
@@ -5053,14 +5124,14 @@ class TransferQueue extends Component
                 <form method="POST" action="{{ route('memorials.ask.store', $memorial) }}" novalidate class="glass sheet flex flex-col gap-5">
                     @csrf
                     <p class="leading-[1.7]">{{ __('family.ask_intro') }}</p>
-                    <fieldset class="flex flex-col">
+                    <fieldset class="flex flex-col" @error('cause') aria-describedby="ask-cause-error" @enderror>
                         <legend class="text-label font-medium text-ink">{{ __('family.ask_cause') }}</legend>
                         @foreach (\App\Enums\TransferCause::cases() as $cause)
                             <label class="flex min-h-12 cursor-pointer items-center gap-3 text-ui text-ink">
                                 <input type="radio" name="cause" value="{{ $cause->value }}" @checked(old('cause') === $cause->value) class="size-5 accent-sage">{{ __('family.causes.'.$cause->value) }}
                             </label>
                         @endforeach
-                        @error('cause') <p role="alert" class="text-meta text-gold">{{ $message }}</p> @enderror
+                        @error('cause') <p id="ask-cause-error" class="text-meta text-gold">{{ $message }}</p> @enderror
                     </fieldset>
                     <div class="flex flex-col gap-2">
                         <label for="ask-reason" class="text-label font-medium text-ink">{{ __('family.ask_reason') }}</label>
@@ -5096,7 +5167,7 @@ In `family-manager.blade.php`, above the leave block:
 `MyMemorialsController` (with `use App\Enums\TransferKind;`):
 
 ```php
-            'requests' => MemorialTransfer::query()->live()->where('kind', TransferKind::Request)->whereNull('owner_answer')
+            'requests' => MemorialTransfer::query()->live()->where('kind', TransferKind::Request)
                 ->whereHas('memorial', fn ($query) => $query->whereBelongsTo($user, 'owner'))->with('memorial.members')->get(),
 ```
 
@@ -5107,9 +5178,16 @@ In `family-manager.blade.php`, above the leave block:
                 <section class="glass sheet flex flex-col gap-3" aria-labelledby="request-{{ $request->id }}">
                     <h2 id="request-{{ $request->id }}" class="font-serif text-xl font-medium text-ink">{{ $request->memorial->name }}</h2>
                     <p class="leading-[1.7]">{{ __('family.ask_owner', ['name' => $request->memorial->members->firstWhere('user_id', $request->to_user_id)?->label() ?? __('family.someone'), 'cause' => __('family.causes.'.$request->cause?->value)]) }}</p>
-                    <form method="POST" action="{{ route('requests.answer', $request) }}" class="grid grid-cols-2 gap-2.5">@csrf
-                        <button type="submit" name="answer" value="agrees" class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-button border border-sage-mid px-4 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.ask_agree') }}</button>
-                        <button type="submit" name="answer" value="objects" class="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-button border border-sage-mid px-4 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.ask_object') }}</button>
+                    @if ($request->owner_answer)
+                        <p class="text-meta text-ink">{{ __($request->owner_answer === \App\Models\MemorialTransfer::AGREES ? 'family.ask_you_agreed' : 'family.ask_you_objected') }}</p>
+                    @endif
+                    <form method="POST" action="{{ route('requests.answer', $request) }}" class="flex flex-wrap gap-2.5">@csrf
+                        @if ($request->owner_answer !== \App\Models\MemorialTransfer::AGREES)
+                            <button type="submit" name="answer" value="agrees" class="inline-flex min-h-12 grow basis-36 cursor-pointer items-center justify-center rounded-button border border-sage-mid px-4 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.ask_agree') }}</button>
+                        @endif
+                        @if ($request->owner_answer !== \App\Models\MemorialTransfer::OBJECTS)
+                            <button type="submit" name="answer" value="objects" class="inline-flex min-h-12 grow basis-36 cursor-pointer items-center justify-center rounded-button border border-sage-mid px-4 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('family.ask_object') }}</button>
+                        @endif
                     </form>
                 </section>
             @endforeach
