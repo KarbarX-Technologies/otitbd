@@ -9,7 +9,8 @@ use App\Models\Person;
 /**
  * What one person calls each of the others: দাদা, ফুফাতো বোন. The shortest path through the tree
  * becomes a key such as "father.brother"; lang/{locale}/kinship.php has the words. Past the
- * longest known word the rest is put together step by step (দাদার বোন, শ্বশুরের ভাইয়ের মেয়ে);
+ * longest known word the rest is put together step by step (দাদার বোন, শ্বশুরের ভাইয়ের স্ত্রী);
+ * the cousins of a husband or wife are named through them (স্ত্রীর চাচাতো ভাই);
  * আত্মীয় only when no path leads there. It never guesses: জেঠা or কাকা only when the family
  * gave the order or both birth years are known.
  */
@@ -91,17 +92,40 @@ class Kinship
      */
     private function joined(array $steps): string
     {
-        $known = count($steps) - 1;
-        while ($known > 1 && $this->word(array_slice($steps, 0, $known)) === null) {
-            $known--;
+        $known = 4;
+        $name = $this->cousinOfPartner(array_slice($steps, 0, $known));
+        if ($name === null) {
+            $known = count($steps) - 1;
+            while ($known > 1 && $this->word(array_slice($steps, 0, $known)) === null) {
+                $known--;
+            }
+            $name = (string) $this->word(array_slice($steps, 0, $known));
         }
 
-        $name = (string) $this->word(array_slice($steps, 0, $known));
         foreach (array_slice($steps, $known) as $step) {
             $name = __('kinship.of', ['of' => self::possessive($name), 'word' => $this->word([$step])]);
         }
 
         return $name;
+    }
+
+    /**
+     * স্ত্রীর চাচাতো ভাই. Null for anyone else, and when the set has no word for such a cousin
+     * and only puts one together (বাবার ভাইয়ের ছেলে).
+     *
+     * @param  list<string>  $steps
+     */
+    private function cousinOfPartner(array $steps): ?string
+    {
+        if (preg_match('/^(husband|wife|spouse)\.(father|mother)\.(elder-|younger-)?(brother|sister|sibling)\.(son|daughter|child)$/', implode('.', $steps)) !== 1) {
+            return null;
+        }
+        $cousin = array_slice($steps, 1);
+        $word = $this->word($cousin);
+
+        return $word === null || $word === $this->joined($cousin)
+            ? null
+            : __('kinship.of', ['of' => self::possessive((string) $this->word([$steps[0]])), 'word' => $word]);
     }
 
     /** দাদার, বোনের, ভাইয়ের; in English grandfather's. */
