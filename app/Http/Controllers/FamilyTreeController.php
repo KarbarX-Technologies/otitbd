@@ -6,6 +6,7 @@ use App\Actions\AddRelative;
 use App\Enums\KinWords;
 use App\Enums\Relation;
 use App\Models\Memorial;
+use App\Models\Occasion;
 use App\Models\Person;
 use App\Support\FamilyBracket;
 use App\Support\FamilyTree;
@@ -85,11 +86,16 @@ class FamilyTreeController extends Controller
         ]);
     }
 
-    /** Two families at once: a couple in the middle, the family of each on their own side. "with" is which partner. */
+    /** Two families at once: a couple in the middle, the family of each on their own side. "with" is which partner, "list" a guest list to pick for. */
     public function both(Request $request, Memorial $memorial): View
     {
         $tree = $this->tree($request, $memorial);
+        $list = $this->guestList($request, $memorial);
         $chosen = $this->person($request, $tree, 'person');
+        if ($list !== null && ! filled($request->query('person'))) {
+            // Guests are picked starting from one's own relatives.
+            $chosen = $tree->you ?? $chosen;
+        }
         $with = $request->query('with');
         $typed = $this->typed($request);
 
@@ -98,7 +104,8 @@ class FamilyTreeController extends Controller
             'typed' => $typed,
             'found' => $tree->named($typed),
             'chosen' => $chosen,
-            'bracket' => new FamilyBracket($tree, $chosen, is_string($with) ? $tree->find($with) : null),
+            'bracket' => new FamilyBracket($tree, $chosen, is_string($with) ? $tree->find($with) : null, $list),
+            'guestCount' => $list === null ? 0 : $tree->people->only($list->guests->pluck('person_id')->all())->count(),
             'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
             'canAdd' => $tree->homeFor($chosen) !== null,
         ]);
@@ -214,6 +221,19 @@ class FamilyTreeController extends Controller
         abort_if($tree->root === null || (! $tree->isFamily() && ! $tree->hasRelatives()), 404);
 
         return $tree;
+    }
+
+    /** The guest list being filled in this tree. Someone else's, or one of another page, is not found. */
+    private function guestList(Request $request, Memorial $memorial): ?Occasion
+    {
+        $slug = $request->query('list');
+        if ($slug === null) {
+            return null;
+        }
+        $list = is_string($slug) ? $memorial->occasions()->with('guests')->where('slug', $slug)->first() : null;
+        abort_if($list === null || Gate::denies('view', $list), 404);
+
+        return $list;
     }
 
     /** The person the address names, or the page's own; someone this visitor may not see is not found. */

@@ -144,6 +144,12 @@ class FamilyTree
         return array_intersect($person->pageIds(), $this->familyPages) !== [];
     }
 
+    /** May this viewer put them on a guest list? Someone living, whose entry they may open. */
+    public function mayInvite(Person $person): bool
+    {
+        return $person->isAlive() && $this->isInFamilyOf($person);
+    }
+
     /** The page a relative of this person would belong to: the open one when it can, else the person's own. Null when this viewer may not add. */
     public function homeFor(Person $to): ?Memorial
     {

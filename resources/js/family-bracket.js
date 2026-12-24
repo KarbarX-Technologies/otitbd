@@ -31,9 +31,45 @@ function showTrail(trail) {
 
 const here = (url) => ({ slug: find().dataset.chosen, name: find().dataset.name, url });
 
+/* Ticks are sent one after the other, so the last answer knows them all, and only that one is drawn. */
+let ticks = Promise.resolve();
+let waiting = 0;
+
+async function tick(url, body) {
+    const mine = latest;
+    const here = location.href;
+    try {
+        const sent = await fetch(url, { method: 'POST', body, headers: { Accept: 'text/html' } });
+        waiting--;
+        if (!sent.ok) {
+            throw new Error('not saved');
+        }
+        const next = new DOMParser().parseFromString(await sent.text(), 'text/html').querySelector('[data-bracket]');
+        if (!next) {
+            throw new Error('not a bracket');
+        }
+        if (mine !== latest || waiting > 0) {
+            return;
+        }
+        const hadFocus = document.activeElement?.closest('[data-tick]')?.dataset.tick;
+        const left = board.scrollLeft;
+        find().replaceWith(next);
+        showTrail(history.state?.trail ?? []);
+        prepare();
+        board.scrollLeft = left;
+        // Back to the one that was ticked, unless the reader has moved on.
+        if (hadFocus) {
+            [...find().querySelectorAll(`[data-tick="${hadFocus}"] button`)].find((one) => one.offsetParent !== null)?.focus({ preventScroll: true });
+        }
+    } catch {
+        location.assign(here);
+    }
+}
+
 async function go(url, isBack) {
     const mine = ++latest;
     try {
+        await ticks;
         const response = await fetch(url, { headers: { Accept: 'text/html' } });
         const next = new DOMParser().parseFromString(await response.text(), 'text/html');
         const drawing = next.querySelector('[data-bracket]');
@@ -119,6 +155,18 @@ if (find()) {
         if (link) {
             event.preventDefault();
             go(link.href, false);
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target.closest('[data-bracket] [data-tick]');
+        if (form) {
+            event.preventDefault();
+            const [url, body] = [form.action, new FormData(form)];
+            // Shown at once; the answer puts it right if need be.
+            find().querySelectorAll(`[data-tick="${form.dataset.tick}"] button`).forEach((one) => one.setAttribute('aria-pressed', body.get('_method') === 'PUT'));
+            waiting++;
+            ticks = ticks.then(() => tick(url, body));
         }
     });
 

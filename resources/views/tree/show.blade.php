@@ -130,6 +130,9 @@
                     <a href="{{ $tree->url('memorials.family.tree', ['person' => $middle->slug]) }}" class="{{ $outline }}">{{ __('tree.whole') }}</a>
                     <a href="{{ $tree->url('memorials.family.both', ['person' => $middle->slug]) }}" class="{{ $outline }}">{{ __('tree.both') }}</a>
                 @endunless
+                @if ($tree->isFamily() && ! $isAlone)
+                    <a href="{{ route('occasions.index') }}" class="{{ $outline }}">{{ __('occasions.title') }}</a>
+                @endif
                 @if ($tree->opensPage())
                     <a href="{{ $tree->url('memorials.show') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ $tree->page->isOwnPageWhileAlive() ? __('editor.own_badge') : __('tree.to_page', ['name' => $tree->page->name]) }}</a>
                 @endif

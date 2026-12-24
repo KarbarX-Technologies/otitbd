@@ -11,7 +11,7 @@
             <h2 class="mb-1 font-sans text-label font-semibold">{{ $bracket->label('bracket_parents', $half['of']) }}</h2>
             <div class="kin-couple">
                 @forelse ($half['parents'] as $person)
-                    <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" />
+                    <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" :list="$bracket->list" />
                 @empty
                     <x-tree.place :tree="$tree" :to="$half['of']" :as="$half['missing']" />
                 @endforelse
@@ -23,7 +23,7 @@
                         <h2 class="mb-1 font-sans text-label font-semibold">{{ $bracket->label('bracket_parents', $one['of']) }}</h2>
                         <div class="kin-couple is-stack">
                             @foreach ($one['parents'] as $person)
-                                <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" />
+                                <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" :list="$bracket->list" />
                             @endforeach
                         </div>
                     </div>

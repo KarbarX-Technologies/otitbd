@@ -1,0 +1,48 @@
+@php
+    $quiet = 'inline-flex min-h-11 cursor-pointer items-center text-ui text-sage underline underline-offset-4';
+    $pick = fn (array $query = []): string => route('memorials.family.both', [$occasion->memorial, ...$query, 'list' => $occasion->slug]);
+@endphp
+<x-layouts.app :title="$occasion->name" :noindex="true" mood="still">
+    <div class="flex justify-center px-4 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
+        <div class="flex w-full max-w-150 min-w-0 flex-col gap-6">
+            <div class="flex flex-col gap-1 text-center">
+                <h1 class="font-serif text-[27px] leading-normal font-medium wrap-anywhere text-ink md:text-4xl">{{ $occasion->name }}</h1>
+                @if ($occasion->held_on)
+                    <p>@digits($occasion->day())</p>
+                @endif
+            </div>
+            @if (session('status'))
+                <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
+            @endif
+            <section aria-labelledby="guests-heading" class="glass sheet flex flex-col gap-3">
+                @if ($occasion->note)
+                    <p class="leading-[1.7] wrap-anywhere whitespace-pre-line">{{ $occasion->note }}</p>
+                @endif
+                <h2 id="guests-heading" class="font-serif text-xl font-medium text-ink">{{ $guests->isEmpty() ? __('occasions.no_guests') : $words->count('occasions.guests', $guests->count()) }}</h2>
+                @if ($guests->isNotEmpty())
+                    <ul class="flex flex-col divide-y divide-line">
+                        @foreach ($guests as $person)
+                            <li class="flex items-center justify-between gap-4">
+                                <a href="{{ $pick(['person' => $person->slug]) }}" class="group flex min-h-14 min-w-0 flex-col justify-center py-2">
+                                    <span class="font-medium wrap-anywhere text-ink group-hover:text-sage">{{ $words->name($person) }}</span>
+                                    <span class="text-meta leading-[1.6] text-muted">{{ implode(' · ', array_filter([$words->label($person), $words->isLiving($person) ? '' : __('tree.passed')])) }}</span>
+                                </a>
+                                <form method="POST" action="{{ route('occasions.guests.remove', [$occasion, $person]) }}" class="shrink-0">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="{{ $quiet }}" aria-label="{{ __('occasions.remove_person', ['name' => $words->name($person)]) }}">{{ __('occasions.remove') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+            <a href="{{ $pick() }}" class="inline-flex min-h-13 w-full items-center justify-center rounded-button bg-sage px-6 text-center text-md font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('occasions.start') }}</a>
+            <div class="flex flex-wrap justify-center gap-x-6">
+                <a href="{{ route('occasions.edit', $occasion) }}" class="{{ $quiet }}">{{ __('occasions.edit') }}</a>
+                @include('occasions.delete')
+                <a href="{{ route('occasions.index') }}" class="{{ $quiet }}">{{ __('occasions.back') }}</a>
+            </div>
+        </div>
+    </div>
+</x-layouts.app>

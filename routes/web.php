@@ -18,6 +18,7 @@ use App\Http\Controllers\MemorialController;
 use App\Http\Controllers\MemorialMessageController;
 use App\Http\Controllers\MyMemorialsController;
 use App\Http\Controllers\NotableController;
+use App\Http\Controllers\OccasionController;
 use App\Http\Controllers\PageOfferController;
 use App\Http\Controllers\PageRequestController;
 use App\Http\Controllers\PersonController;
@@ -68,6 +69,18 @@ Route::middleware([FamilyTreeOn::class, 'auth'])->controller(PersonController::c
     Route::post('/invite', 'invite')->middleware('throttle:10,1')->name('invite');
     Route::post('/page', 'connect')->name('connect');
     Route::delete('/links/{link}', 'unlink')->name('unlink');
+});
+// Private guest lists, picked from the family tree.
+Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'])->controller(OccasionController::class)->prefix('/my/occasions')->name('occasions.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/create', 'create')->name('create');
+    Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+    Route::get('/{occasion}', 'show')->name('show');
+    Route::get('/{occasion}/edit', 'edit')->name('edit');
+    Route::put('/{occasion}', 'update')->name('update');
+    Route::delete('/{occasion}', 'destroy')->name('destroy');
+    Route::put('/{occasion}/guests/{person}', 'addGuest')->withoutScopedBindings()->name('guests.add');
+    Route::delete('/{occasion}/guests/{person}', 'removeGuest')->withoutScopedBindings()->name('guests.remove');
 });
 // An invitation to join a page's family, opened from WhatsApp.
 Route::get('/join/{token}', [JoinController::class, 'invited'])->middleware('throttle:30,1')->name('family.join');

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\Relation;
+use App\Models\Occasion;
 use App\Models\Person;
 
 /**
@@ -60,7 +61,7 @@ class FamilyBracket
 
     public int $height = 0;
 
-    public function __construct(private FamilyTree $tree, public Person $chosen, ?Person $with = null)
+    public function __construct(private FamilyTree $tree, public Person $chosen, ?Person $with = null, public ?Occasion $list = null)
     {
         $partners = $tree->partnersOf($chosen);
         $this->partner = $partners->firstWhere('id', $with?->id) ?? $partners->first();
@@ -93,13 +94,19 @@ class FamilyBracket
     {
         $isPartner = $person->id === $this->partner?->id;
 
-        return $this->tree->url('memorials.family.both', ['person' => $person->slug, ...($isPartner ? ['with' => $this->chosen->slug] : [])]);
+        return $this->tree->url('memorials.family.both', ['person' => $person->slug, ...($isPartner ? ['with' => $this->chosen->slug] : []), ...$this->listKey()]);
     }
 
     /** The address with another husband or wife of the chosen one beside them. */
     public function urlWith(Person $partner): string
     {
-        return $this->tree->url('memorials.family.both', ['person' => $this->chosen->slug, 'with' => $partner->slug]);
+        return $this->tree->url('memorials.family.both', ['person' => $this->chosen->slug, 'with' => $partner->slug, ...$this->listKey()]);
+    }
+
+    /** @return array<string, string> the guest list being filled, kept in every address */
+    public function listKey(): array
+    {
+        return $this->list === null ? [] : ['list' => $this->list->slug];
     }
 
     /** কামাল আহমেদের বাবা-মা, or whose brothers and sisters. */

@@ -90,6 +90,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Private guest lists this person made.
+     *
+     * @return HasMany<Occasion, $this>
+     */
+    public function occasions(): HasMany
+    {
+        return $this->hasMany(Occasion::class);
+    }
+
+    /**
      * The page this person is preparing about themselves while alive, if any.
      *
      * @return HasOne<Memorial, $this>

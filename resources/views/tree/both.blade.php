@@ -13,6 +13,15 @@
 @endphp
 <x-layouts.app :title="$title" :noindex="true" mood="calm">
     <div data-bracket data-chosen="{{ $chosen->slug }}" data-name="{{ $words->name($chosen) }}" class="kin mx-auto flex w-full max-w-340 flex-col gap-5 px-3.5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-16">
+        @if ($bracket->list)
+            <section aria-label="{{ __('occasions.picking') }}" class="kin-picking lg:-order-3">
+                <div class="min-w-0 flex-1">
+                    <p class="font-serif text-lg leading-normal wrap-anywhere text-ink">{{ $bracket->list->name }}</p>
+                    <p class="text-ui" role="status">{{ $guestCount === 0 ? __('occasions.pick_hint') : $words->count('occasions.guests', $guestCount) }}</p>
+                </div>
+                <a href="{{ route('occasions.show', $bracket->list) }}" class="{{ $main }} shrink-0">{{ __('occasions.done') }}</a>
+            </section>
+        @endif
         <div class="flex flex-col gap-4 lg:-order-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
             <div>
                 <h1 class="font-serif text-[25px] leading-normal text-ink md:text-[34px]">{{ $title }}</h1>
@@ -26,11 +35,13 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                @include('tree.search', ['searchIn' => 'memorials.family.both', 'keep' => $bracket->partner ? ['with' => $bracket->partner->slug] : [], 'urlOf' => $bracket->url(...)])
+                @include('tree.search', ['searchIn' => 'memorials.family.both', 'keep' => [...($bracket->partner ? ['with' => $bracket->partner->slug] : []), ...$bracket->listKey()], 'list' => $bracket->list, 'urlOf' => $bracket->url(...)])
                 @if ($tree->you && ! $tree->you->is($chosen))
                     <a href="{{ $bracket->url($tree->you) }}" data-tree-go class="{{ $outline }}">{{ __('tree.to_me') }}</a>
                 @endif
-                <a href="{{ $tree->url('memorials.family.tree', ['person' => $chosen->slug]) }}" class="{{ $outline }}">{{ __('tree.whole') }}</a>
+                @unless ($bracket->list)
+                    <a href="{{ $tree->url('memorials.family.tree', ['person' => $chosen->slug]) }}" class="{{ $outline }}">{{ __('tree.whole') }}</a>
+                @endunless
             </div>
         </div>
 
@@ -51,7 +62,7 @@
                 @foreach ($bracket->cards as $card)
                     <div @class(['kin-card', 'is-middle' => $card['isMiddle']]) style="left: {{ $card['x'] }}px; top: {{ $card['y'] }}px; width: {{ FamilyBracket::CARD }}px">
                         @foreach ($card['people'] as $person)
-                            <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" :chosen="$person->is($chosen)" />
+                            <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" :list="$bracket->list" :chosen="$person->is($chosen)" />
                         @endforeach
                     </div>
                 @endforeach
@@ -66,7 +77,7 @@
             @include('tree.bracket-half', ['half' => $bracket->halves[0], 'isBelow' => false])
             <div class="kin-couple is-middle" data-middle-card>
                 @foreach ($bracket->middle as $person)
-                    <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" :chosen="$person->is($chosen)" />
+                    <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" :list="$bracket->list" :chosen="$person->is($chosen)" />
                 @endforeach
             </div>
             @foreach ([
@@ -79,7 +90,7 @@
                     <h2 class="mt-3 mb-1 font-sans text-label font-semibold">{{ $label }}</h2>
                     <div class="kin-children" style="grid-template-columns: repeat({{ min(3, max(2, count($people))) }}, minmax(0, 1fr))">
                         @foreach ($people as $person)
-                            <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" tile />
+                            <x-tree.person :tree="$tree" :words="$words" :person="$person" :to="$bracket->url($person)" :list="$bracket->list" tile />
                         @endforeach
                     </div>
                 @endif

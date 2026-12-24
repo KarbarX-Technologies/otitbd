@@ -1,6 +1,6 @@
 # Occasions and guest lists: design
 
-Date: 2026-12-25. Status: waiting for the owner's review.
+Date: 2026-12-25. Status: approved by the owner. Part 1 built.
 
 ## Goal
 
@@ -52,7 +52,8 @@ Unique on `occasion_id` + `person_id`.
    each guest: a note, "এসেছিলেন" and remove. Buttons: add from the tree,
    print, edit, delete (with a confirmation).
 3. **Picking in the tree**: the two-family view (`/m/<page>/family/both`)
-   opened with `list=<slug>`. Tapping someone puts them in the middle with
+   opened with `list=<slug>`, starting from the maker when they are in the
+   tree. Tapping someone puts them in the middle with
    their relatives around them, so tapping মা leads to her side and one's wife
    to hers. A bar shows the occasion's name, the number of guests and "done".
    Each living person has a tick beside the name, on a phone, on a computer and

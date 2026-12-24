@@ -284,6 +284,16 @@ class Memorial extends Model
     }
 
     /**
+     * Private guest lists, each picked from this page's tree and seen only by its maker.
+     *
+     * @return HasMany<Occasion, $this>
+     */
+    public function occasions(): HasMany
+    {
+        return $this->hasMany(Occasion::class);
+    }
+
+    /**
      * Pages whose tree this person is family of. The same rule as isTreeFamily().
      *
      * @param  Builder<Memorial>  $query

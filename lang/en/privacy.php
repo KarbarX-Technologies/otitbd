@@ -17,6 +17,7 @@ return [
                 '**When a page changes hands:** who gave it to whom, when and why. If you type someone\'s phone number to offer them a page, it is deleted once they answer or after 30 days.',
                 '**In a family tree:** a relative\'s name, how they are related, whether they are living, and, if known, whether they are a man or a woman and the years of birth and death. We do not ask for an address.',
                 '**A relative\'s phone number:** the family may add one for a living relative aged 18 or older. It is kept encrypted, and deleted if they pass away.',
+                '**Guest lists:** if you list whom to invite to an occasion from the tree, its name, date, guests and your notes. The name and notes are kept encrypted.',
             ],
         ],
         [
@@ -33,6 +34,7 @@ return [
                 'Family members who have joined see each other\'s names and relations, and who added each photo. Others see only what the person who looks after the page has opened to everyone. Your name is shown under your memory only if you tick it.',
                 'In a family tree, a living person is seen only by the family of the page they were added from. A relative who has passed away is seen by anyone who may open that page.',
                 'A phone number in a tree is seen only by the person who looks after that page and those who have joined its family. The person whose number it is can change or remove it.',
+                'Only you see your guest lists and notes. Nobody else in the family does, and no admin page shows them.',
                 'Search, “Remembered today” and search engines show only pages open to everyone.',
                 'Living or passed away, no one\'s name or photo is shown to the public without consent: the family\'s for someone who has died, the person\'s own for someone living.',
                 'When someone leaves a message, it appears only after the family approves it.',
