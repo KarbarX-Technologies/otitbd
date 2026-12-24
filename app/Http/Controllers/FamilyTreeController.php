@@ -12,12 +12,14 @@ use App\Support\FamilyTree;
 use App\Support\PersonFacts;
 use App\Support\PersonWords;
 use App\Support\TreeLayout;
+use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Looking at a page's family and adding to it. Plain links and forms, so it works without a script. */
 class FamilyTreeController extends Controller
@@ -122,6 +124,8 @@ class FamilyTreeController extends Controller
             'parents' => $tree->parentsOf($to),
             'parentChoices' => $this->parentChoices($tree, $to),
             'pages' => $this->ownPages($tree),
+            'inTree' => $this->inTree($tree, $to),
+            'labels' => $tree->labels($to),
         ]);
     }
 
@@ -141,11 +145,16 @@ class FamilyTreeController extends Controller
             $request->validate(['parents' => ['nullable', Rule::in(array_keys($choices))]], ['parents' => __('tree.errors.parents')]);
             $parents = $choices[(string) $request->input('parents')] ?? null;
         }
+        $known = null;
+        if ($relation->isPartner() && $request->filled('in_tree')) {
+            $known = $this->inTree($tree, $to)->firstWhere('slug', $request->input('in_tree'))
+                ?? throw ValidationException::withMessages(['in_tree' => __('tree.errors.in_tree')]);
+        }
         $page = $this->ownPages($tree)->firstWhere('slug', $request->input('page'));
         $otherParent = $tree->partnersOf($to)->firstWhere('slug', $request->input('other_parent'));
 
         $add->handle($tree, $home, $to, $relation,
-            $page !== null ? Person::ofPage($page) : PersonFacts::from($request), $user, $otherParent, $request->boolean('married'), $parents);
+            $known ?? ($page !== null ? Person::ofPage($page) : PersonFacts::from($request)), $user, $otherParent, $request->boolean('married'), $parents);
 
         return redirect()->to($tree->url('memorials.family', ['person' => $to->slug]))->with('status', __('tree.added'));
     }
@@ -236,6 +245,48 @@ class FamilyTreeController extends Controller
             $relation === Relation::Brother, $relation === Relation::Sister => $parents->isNotEmpty(),
             default => true,
         }));
+    }
+
+    /**
+     * People already in the tree whom this one may have married, by name: those of the same page,
+     * or of a page the same owner looks after. Not their own line, brothers and sisters, someone
+     * they are married to, or someone the word does not fit.
+     *
+     * @return Collection<int, Person>
+     */
+    private function inTree(FamilyTree $tree, Person $to): Collection
+    {
+        $not = [$to->id, ...$tree->siblingsOf($to)->pluck('id'), ...$tree->spousesOf($to)->pluck('id'), ...$this->line($to, $tree->parentsOf(...)), ...$this->line($to, $tree->childrenOf(...))];
+        $owners = Memorial::query()->whereKey($tree->people->pluck('home_memorial_id')->unique()->all())->pluck('owner_id', 'id');
+        $owner = $owners[$to->home_memorial_id] ?? null;
+
+        return $tree->people->whereNotIn('id', $not)
+            ->filter(fn (Person $person): bool => $tree->isInFamilyOf($person)
+                && ($person->gender === null || $person->gender !== $to->gender)
+                && (array_intersect($person->pageIds(), $to->pageIds()) !== [] || ($owner !== null && $owner === ($owners[$person->home_memorial_id] ?? null))))
+            ->sortBy(fn (Person $person): array => [$tree->shown($person)->name, $person->id])->values();
+    }
+
+    /**
+     * Everyone straight up or straight down from someone.
+     *
+     * @param  Closure(Person): Collection<int, Person>  $next
+     * @return list<int>
+     */
+    private function line(Person $from, Closure $next): array
+    {
+        $found = [];
+        $queue = [$from];
+        while ($queue !== []) {
+            foreach ($next(array_shift($queue)) as $person) {
+                if (! in_array($person->id, $found, true)) {
+                    $found[] = $person->id;
+                    $queue[] = $person;
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**

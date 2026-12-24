@@ -32,19 +32,38 @@
                     @error('relation') <p id="relation-error" role="alert" class="mt-2 text-meta leading-[1.6] text-gold">{{ $message }}</p> @enderror
                 </fieldset>
 
-                @if ($pages->isNotEmpty())
-                    <div class="flex flex-col gap-2">
-                        <label for="own-page" class="{{ $label }}">{{ __('tree.own_page') }}</label>
-                        <select id="own-page" name="page" class="{{ $select }}">
-                            <option value="">{{ __('tree.own_page_none') }}</option>
-                            @foreach ($pages as $page)
-                                <option value="{{ $page->slug }}" @selected(old('page') === $page->slug)>{{ $page->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                {{-- For a wife or husband: two people already in the tree, as when cousins marry. --}}
+                @if ($inTree->isNotEmpty())
+                    <details class="hidden group-has-[#is-wife:checked]:block group-has-[#is-husband:checked]:block" @if (old('in_tree') || $errors->has('in_tree')) open @endif>
+                        <summary class="flex min-h-11 cursor-pointer items-center text-ui text-sage underline underline-offset-4">{{ __('tree.in_tree') }}</summary>
+                        <div class="flex flex-col gap-2">
+                            <label for="in-tree" class="{{ $label }}">{{ __('tree.in_tree_choose') }}</label>
+                            <select id="in-tree" name="in_tree" class="{{ $select }}" @error('in_tree') aria-describedby="in-tree-error" @enderror>
+                                <option value="">{{ __('tree.own_page_none') }}</option>
+                                @foreach ($inTree as $person)
+                                    <option value="{{ $person->slug }}" @selected(old('in_tree') === $person->slug)>{{ $tree->shown($person)->name }}{{ ($labels[$person->id] ?? '') === '' ? '' : ' ('.$labels[$person->id].')' }}</option>
+                                @endforeach
+                            </select>
+                            @error('in_tree') <p id="in-tree-error" role="alert" class="text-meta leading-[1.6] text-gold">{{ $message }}</p> @enderror
+                        </div>
+                    </details>
                 @endif
-                <div class="flex flex-col gap-5 group-has-[#own-page_option:checked:not([value=''])]:hidden">
-                    @include('tree.facts', ['person' => null])
+                {{-- Nothing more to write about someone who is already there. --}}
+                <div class="flex flex-col gap-5 [form:has(#is-wife:checked,#is-husband:checked):has(#in-tree_option:checked:not([value='']))_&]:hidden">
+                    @if ($pages->isNotEmpty())
+                        <div class="flex flex-col gap-2">
+                            <label for="own-page" class="{{ $label }}">{{ __('tree.own_page') }}</label>
+                            <select id="own-page" name="page" class="{{ $select }}">
+                                <option value="">{{ __('tree.own_page_none') }}</option>
+                                @foreach ($pages as $page)
+                                    <option value="{{ $page->slug }}" @selected(old('page') === $page->slug)>{{ $page->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                    <div class="flex flex-col gap-5 group-has-[#own-page_option:checked:not([value=''])]:hidden">
+                        @include('tree.facts', ['person' => null])
+                    </div>
                 </div>
 
                 {{-- For a child: who the other parent is. --}}

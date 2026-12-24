@@ -1,6 +1,6 @@
 # Joining two families' trees
 
-Status: waiting for the owner's approval. Nothing here is built.
+Status: part A is built (2026-12-25). Part B waits for the owner's approval.
 
 ## Why
 
@@ -16,8 +16,9 @@ When two cousins marry, both are already in the tree.
 - The add form gets one more line when স্ত্রী or স্বামী is chosen: "তিনি কি এই
   গাছেই আছেন?". It opens a list of the people it can be.
 - On the list: people of this page, or of a page with the same owner. Not on
-  it: the person, their parents and children, someone they are already married
-  to, and someone known to be of the wrong gender for the word.
+  it: the person, everyone straight up or down from them, their brothers and
+  sisters, someone they are already married to, and someone known to be of the
+  wrong gender for the word.
 - The rules in `LinkPeople` stay as they are. The drawings already show such a
   couple once, with a pointer in the second place.
 
