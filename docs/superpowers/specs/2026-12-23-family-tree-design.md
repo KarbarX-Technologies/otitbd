@@ -1,7 +1,7 @@
 # Family tree: core and tree view
 
-Date: 2026-12-23. Status: the owner answered A, B and C on 2026-12-23. Built
-after the family members spec.
+Date: 2026-12-23. Status: approved; plan written on 2026-12-24
+(`docs/superpowers/plans/2026-12-24-family-tree.md`), not built yet.
 
 Look: `design/family-tree/` (pictures) and the canvas at
 https://claude.ai/artifact/172JGjLzdQt8jCPSFxwyHQ. All people in it are
@@ -60,7 +60,7 @@ Two relation types only, `parent_of` and `spouse_of`. Everything else
 | `home_memorial_id` | The page this person was added from. Its family looks after the entry |
 | `added_by` | The account that added them; null once that account is gone |
 | `memorial_id` | Null or one memorial; unique |
-| `user_id` | Null or the account this person *is*; unique. Set only by that person, by "এটি আমি" or by accepting an invitation |
+| `user_id` | Null or the account this person *is*; once in each page's tree, so a cousin may be in his father's side and his mother's. Set only by that person, by "এটি আমি" or by accepting an invitation |
 | `name_bn`, `name_en` | `name_bn` required; `name_en` optional |
 | `gender` | `male`, `female` or null (not known) |
 | `is_living` | Required; no default, so it is never guessed |
@@ -74,7 +74,8 @@ Two relation types only, `parent_of` and `spouse_of`. Everything else
   they have a page of their own, which then becomes their home page. A family
   asking us to remove a page means the names on it as well. The confirmation says how many.
 - `memorials` does not change. `memorial_invites` gets a `person_id`, so an
-  invitation can say "you are this person".
+  invitation can say "you are this person". `memorial_members` gets
+  `asked_side_at`: when the question about the mother's side was asked.
 
 ### `family_links`
 
@@ -118,9 +119,16 @@ Enforced in `PersonPolicy` and in query scopes, not only in the views.
 |---|---|---|
 | Owner of the home page | Everyone added from it | Add, edit, link, remove anyone |
 | Member of the home page | Everyone added from it | Add relatives; edit and remove those they added |
-| The person themselves | Their own entry | Correct their name; take themselves out |
+| The person themselves | Their own entry | Correct their name; say "এটি আমি নই"; take themselves out |
 | Anyone else who may open the page | The public view below | Nothing |
 | Admin, not in the family | The same as any visitor | Nothing |
+
+Only the page's owner may mark someone who has an account as passed away,
+because that makes the name public. The owner of either page may part two
+joined pages.
+
+A living person can start a tree from their own page; while they live only
+they see it.
 
 A living person is therefore seen only by the family of the page they were
 added from. Someone who belongs to two pages, say their father's side and
@@ -133,7 +141,8 @@ A person is in it only if one of these is true:
 
 - they have a memorial that is publicly listed today
   (`Memorial::publiclyListed()`, so a living person only with consent)
-- they have no memorial and have passed away
+- they have no memorial, have passed away, and were added from a page this
+  viewer may open
 
 The person whose page is open is always included, for a visitor allowed to
 open that page.
@@ -226,7 +235,8 @@ available as a nested list.
    is known. Father, mother, son, daughter, brother and sister set the
    gender. Name and living or passed away are required; years are not. For a
    child, asks who the other parent is, from the known spouses or "জানা
-   নেই". A brother or sister gets the same known parents; with no parent
+   নেই". A second parent has a ticked box, "they were
+   married". A brother or sister gets the same known parents; with no parent
    known, the form asks for a parent first.
 4. **Person without a page.** Make a memorial page (passed away only, opens
    the existing form with name and years filled in), add a relative, correct
@@ -243,7 +253,7 @@ always sees it; a visitor only when at least one relative is visible.
 
 Removing a person asks first and says what is lost: "তাঁর সাথে ৩ জনের সম্পর্ক
 মুছে যাবে।" Those people stay. Removing a person with a page takes them out
-of the tree and leaves the page alone.
+of the tree and leaves the page alone, with whatever that page's family added.
 
 ### Whole-tree layout
 
