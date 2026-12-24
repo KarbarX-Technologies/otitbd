@@ -2,7 +2,8 @@
 @php
     $top = 40;
 @endphp
-<div class="kin-columns" tabindex="0" role="region" aria-label="{{ $title }}" data-tree-columns>
+<p class="mb-3 min-h-7 text-ui"><span class="kin-gold">{{ __('tree.line') }}:</span> <span data-tree-steps>{{ implode(' › ', $words->steps($layout, $chosen)) }}</span></p>
+<div class="kin-columns" tabindex="0" role="region" aria-label="{{ $title }}" data-tree-columns data-tree-lit>
     <div class="relative" style="width: {{ $layout->width }}px; height: {{ $layout->height + $top }}px">
         @for ($generation = 0; $generation < $layout->generations; $generation++)
             @php
@@ -20,12 +21,12 @@
             @endforeach
         </svg>
         @foreach ($layout->cards as $card)
-            <div class="kin-card" style="left: {{ $card['x'] }}px; top: {{ $card['y'] + $top }}px; width: {{ $layout::CARD }}px">
+            <div @class(['kin-card', 'is-below' => $card['generation'] > 1]) style="left: {{ $card['x'] }}px; top: {{ $card['y'] + $top }}px; width: {{ $layout::CARD }}px">
                 @foreach ($card['people'] as $person)
                     @if ($card['pointer'])
                         <a href="{{ $layout->url($person) }}" data-tree-go class="kin-row"><span aria-hidden="true" class="kin-badge">{{ $words->initial($person) }}</span><span class="kin-text"><span class="kin-name">{{ $words->name($person) }}</span><span class="kin-line">{{ __('tree.elsewhere') }}</span></span></a>
                     @else
-                        <x-tree.row :words="$words" :person="$person" :href="$layout->url($person)" :chosen="$person->is($chosen)" :label="false" title="{{ $words->name($person) }}" />
+                        <x-tree.row :words="$words" :layout="$layout" :person="$person" :href="$layout->url($person)" :chosen="$person->is($chosen)" :label="false" title="{{ $words->name($person) }}" />
                     @endif
                 @endforeach
             </div>

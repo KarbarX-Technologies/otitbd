@@ -12,10 +12,10 @@
     };
     $bottom = $first + (int) ceil(count($layout->branches) / $across) * ($tile + $gap) - $gap;
 @endphp
-<div class="flex flex-col">
+<div class="flex flex-col" data-tree-lit>
     <section aria-label="{{ __('tree.first_generation') }}" class="kin-couple">
         @foreach ([$layout->top, ...$layout->root['partners']] as $person)
-            <x-tree.row :words="$words" :person="$person" :href="$layout->url($person)" :chosen="$person->is($chosen)" />
+            <x-tree.row :words="$words" :layout="$layout" :person="$person" :href="$layout->url($person)" :chosen="$person->is($chosen)" />
         @endforeach
     </section>
     @if ($layout->branches !== [])
@@ -36,7 +36,7 @@
             <div class="kin-tiles" style="grid-template-columns: repeat({{ $across }}, minmax(0, 1fr))">
                 @foreach ($layout->branches as $branch)
                     @php($person = $branch['person'])
-                    <a href="{{ $layout->url($person, $branch['pointer']) }}" data-tree-go @if (! $branch['pointer']) data-p="{{ $person->slug }}" @endif @if ($layout->isOpen($branch)) aria-current="true" @endif @class(['kin-tile', 'is-passed' => ! $words->isLiving($person)])>
+                    <a href="{{ $layout->url($person, $branch['pointer']) }}" data-tree-go @if (! $branch['pointer']) data-p="{{ $person->slug }}" data-trail="{{ implode(' ', array_column($layout->trail($person), 'slug')) }}" @endif @if ($layout->isOpen($branch)) aria-current="true" @endif @class(['kin-tile', 'is-passed' => ! $words->isLiving($person)])>
                         <span aria-hidden="true" class="kin-badge">{{ $words->initial($person) }}</span>
                         <span class="kin-name">{{ $words->name($person) }}</span>
                         <span class="kin-line">{{ $branch['pointer'] ? '' : ($tree->you && $layout->peopleOf($branch)->contains('id', $tree->you->id) ? __('tree.your_branch') : ($words->childCount($person) ?: $words->count('tree.people', $layout->peopleOf($branch)->count()))) }}</span>

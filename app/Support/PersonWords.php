@@ -92,6 +92,16 @@ class PersonWords
     }
 
     /**
+     * The line of descent, a name or a couple for each generation.
+     *
+     * @return list<string>
+     */
+    public function steps(TreeLayout $layout, Person $person): array
+    {
+        return array_map(fn (array $step): string => $this->names(new Collection($step)), $layout->steps($person));
+    }
+
+    /**
      * ৩ সন্তান · ১ নাতি-নাতনি · ৭ জন জীবিত · ১ জন প্রয়াত
      *
      * @param  Collection<int, Person>  $people  everyone in the branch

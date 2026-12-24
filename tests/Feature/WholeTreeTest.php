@@ -5,6 +5,7 @@ use App\Models\Memorial;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\FamilyTree;
+use App\Support\PersonWords;
 use App\Support\TreeLayout;
 use Illuminate\Support\Facades\DB;
 
@@ -217,4 +218,24 @@ it('leads back to the viewer when they are in the tree', function () {
     $people['a2']->update(['user_id' => $page->owner_id]);
     actingAs($page->owner)->get(route('memorials.family.tree', [$page, 'person' => $people['c1']->slug]))
         ->assertSee(__('tree.to_me'))->assertSee('person='.$people['a2']->slug.'&view=branch');
+});
+
+it('knows the line of descent to everyone, in people and in words', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage(['name_bn' => 'নমুনা মানুষ']));
+    $tree = FamilyTree::open($page, $page->owner);
+    $layout = new TreeLayout($tree, $people['me']);
+    $words = new PersonWords($tree, []);
+    $line = fn (string $key): string => implode(' › ', $words->steps($layout, $people[$key]));
+
+    expect($line('grandfather'))->toBe('দাদু এক')
+        ->and($line('grandmother'))->toBe('দাদু এক ও দাদি এক')
+        ->and($line('g'))->toBe('দাদু এক ও দাদি এক › শাখা g')
+        ->and($line('b-wife'))->toBe('দাদু এক ও দাদি এক › শাখা b ও বধূ b')
+        ->and($line('b2'))->toBe('দাদু এক ও দাদি এক › শাখা b › সন্তান b2')
+        ->and($line('me'))->toBe('দাদু এক ও দাদি এক › শাখা b › সন্তান b1 ও নমুনা মানুষ')
+        ->and($line('son'))->toBe('দাদু এক ও দাদি এক › শাখা b › সন্তান b1 › ছোট খোকা');
+
+    actingAs($page->owner)->get(route('memorials.family.tree', [$page, 'person' => $people['son']->slug]))
+        ->assertSee($line('son'))
+        ->assertSee(implode(' ', array_map(fn (string $key): string => $people[$key]->slug, ['grandfather', 'grandmother', 'b', 'b1', 'son'])));
 });

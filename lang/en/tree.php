@@ -124,6 +124,7 @@ return [
     'nothing_more' => 'Nothing more has been added yet.',
     'other_side' => 'See :of side of the family',
     'own_side' => "Back to this page's own line",
+    'line' => 'Line of descent',
     'search' => 'Search by name',
     'search_button' => 'Search',
     'search_none' => 'Nobody has this name.',

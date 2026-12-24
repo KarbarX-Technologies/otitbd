@@ -174,6 +174,41 @@ class TreeLayout
         return $this->people()->filter(fn (Person $person): bool => ! $block['pointer'] && $this->headOf($person) === $block['person']->id);
     }
 
+    /**
+     * The line of descent: from the eldest, parent by parent, to this person. Someone married in
+     * comes last, after their partner. The eldest one's partner is in it when they are a parent of the next.
+     *
+     * @return list<Person>
+     */
+    public function trail(Person $person): array
+    {
+        $trail = [];
+        for ($id = $this->has($person) ? $person->id : null; $id !== null; $id = $this->through[$id]) {
+            array_unshift($trail, $this->drawn[$id]);
+        }
+        if (isset($trail[1]) && ! isset($this->beside[$trail[1]->id])) {
+            $parents = $this->tree->parentsOf($trail[1]);
+            array_splice($trail, 1, 0, array_values(array_filter($this->root['partners'], fn (Person $partner): bool => $parents->contains('id', $partner->id))));
+        }
+
+        return $trail;
+    }
+
+    /**
+     * The same line as steps, one for each generation, with the couple together where the line holds both.
+     *
+     * @return list<list<Person>>
+     */
+    public function steps(Person $person): array
+    {
+        $steps = [];
+        foreach ($this->trail($person) as $one) {
+            $steps[$this->generation[$one->id]][] = $one;
+        }
+
+        return array_values($steps);
+    }
+
     private function measureFrom(Person $top): void
     {
         $this->drawn = $this->through = $this->beside = $this->generation = [];

@@ -3,7 +3,6 @@
  * same page and changes only the tree, so nothing else is loaded again.
  */
 const find = () => document.querySelector('[data-tree]');
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let latest = 0;
 
 /* What is drawn at this width: the phone's tree or the computer's. */
@@ -17,6 +16,43 @@ function reveal() {
         box.scrollLeft = Math.min(box.scrollLeft, card.offsetLeft);
         box.scrollLeft = Math.max(box.scrollLeft, card.offsetLeft + card.offsetWidth - box.clientWidth);
     }
+}
+
+/* Light the line from the eldest couple to this person, in the drawing they are in. */
+function light(drawing, person, isLooking) {
+    const trail = person?.dataset.trail.split(' ') ?? [];
+    const has = (slug) => trail.includes(slug);
+    const mark = (selector, name, test) => drawing.querySelectorAll(selector).forEach((one) => one.classList.toggle(name, Boolean(test(one))));
+
+    drawing.classList.toggle('is-looking', isLooking);
+    mark('[data-p]', 'is-hot', (one) => has(one.dataset.p));
+    mark('[data-to]', 'is-hot', (one) => has(one.dataset.to));
+    // Lit lines lie on top of the others.
+    drawing.querySelectorAll('path.is-hot').forEach((path) => path.parentNode.append(path));
+
+    const row = drawing.querySelector('.kin-open .kin-row[data-p]');
+    const goesDeeper = row !== null && has(row.dataset.p) && trail.at(-1) !== row.dataset.p;
+    mark('[data-below], .kin-summary', 'is-hot', () => goesDeeper);
+    mark('.kin-item', 'is-hot', (item) => has(item.firstElementChild.dataset.p));
+    mark('.kin-item', 'is-passed-by', (item) => !item.matches('.is-hot') && [...item.parentNode.children].some((other) => other.matches('.is-hot') && item.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING));
+    // From a person down to the partner or the child the line goes on to.
+    mark('.kin-row.has-more', 'runs-on', (one) => {
+        let next = one.nextElementSibling;
+        return has(one.parentNode.firstElementChild.dataset.p) && [...(function* () { for (; next; next = next.nextElementSibling) yield next; })()]
+            .some((later) => later.matches('.is-hot') || later.querySelector(':scope > .is-hot'));
+    });
+    mark('.kin-row.is-beside', 'runs-in', (one) => one.matches('.is-hot, .runs-on'));
+
+    const words = find().querySelector('[data-tree-steps]');
+    if (person?.dataset.steps && words && drawing.matches('[data-tree-columns]')) {
+        words.textContent = person.dataset.steps;
+    }
+}
+
+function lightChosen() {
+    find().querySelectorAll('[data-tree-lit]').forEach((drawing) => {
+        light(drawing, drawing.querySelector(`[data-p="${find().dataset.chosen}"]`), false);
+    });
 }
 
 async function load(url) {
@@ -40,7 +76,10 @@ async function go(url, push) {
         if (push) {
             history.pushState({ tree: true }, '', url);
         }
+        const branch = (tree) => tree.querySelector('.kin-open [data-p]')?.dataset.p;
+        next.classList.toggle('is-new', branch(next) !== branch(find()));
         find().replaceWith(next);
+        lightChosen();
         find().querySelector('[data-tree-columns]').scrollLeft = left;
         if (at) {
             seen(`[data-p="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
@@ -53,6 +92,32 @@ async function go(url, push) {
 
 if (find()) {
     reveal();
+    lightChosen();
+
+    let looking = null;
+    const look = (person) => {
+        if (person === looking) {
+            return;
+        }
+        looking = person;
+        if (person) {
+            light(person.closest('[data-tree-lit]'), person, true);
+        } else {
+            lightChosen();
+        }
+    };
+    const personAt = (event) => event.target.closest?.('[data-tree-lit] [data-trail]') ?? null;
+    document.addEventListener('pointerover', (event) => {
+        if (event.pointerType === 'mouse') {
+            look(personAt(event));
+        }
+    });
+    document.addEventListener('focusin', (event) => {
+        if (event.target.matches(':focus-visible')) {
+            look(personAt(event));
+        }
+    });
+    document.addEventListener('focusout', () => look(null));
     document.addEventListener('click', (event) => {
         const link = event.target.closest('[data-tree] a[data-tree-go]');
         if (link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {

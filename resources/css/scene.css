@@ -199,6 +199,23 @@
 .kin-row.has-more::after { content: ''; position: absolute; left: 27px; top: 45px; bottom: 0; width: 2px; background: var(--dim-line); }
 .kin-row.is-beside::before { content: ''; position: absolute; left: 27px; top: 0; height: 9px; width: 2px; background: var(--dim-line); }
 
+/* The line of descent, lit by family-tree.js: is-hot is in the line, is-passed-by only has it running past. */
+.kin-row.is-hot:not([aria-current]) .kin-name { color: var(--gold-line); }
+:is(.kin-row, .kin-tile).is-hot:not([aria-current]) > .kin-badge { border-color: var(--gold-line); }
+.kin-tile.is-hot, .kin-card:has(> .is-hot) { border-color: var(--gold-line); }
+.kin-lines path.is-hot { stroke: var(--gold-line) !important; stroke-width: 3.5; stroke-linecap: round; }
+.kin-columns .kin-lines path.is-hot { stroke-dasharray: 1.02 1.02; animation: kin-draw 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.kin-item.is-hot::before { border-color: var(--gold-line) !important; border-width: 0 0 3px 3px !important; }
+.kin-item.is-passed-by::before { border-left: 3px solid var(--gold-line) !important; }
+.kin-item.is-passed-by::after { width: 3px !important; background: var(--gold-line) !important; }
+.kin-row.has-more.runs-on::after, .kin-row.is-beside.runs-in::before, .kin-summary.is-hot::before { width: 3px; background: var(--gold-line); }
+.is-looking :is(.kin-row, .kin-tile):not(.is-hot, [aria-current]) .kin-text { opacity: 0.75; }
+.kin-text { transition: opacity 0.18s; }
+.kin.is-new .kin-open .kin-item, .kin.is-new .kin-card.is-below { animation: kin-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes kin-draw { from { stroke-dashoffset: 1.02; } }
+@keyframes kin-rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .kin, .kin * { animation: none !important; transition: none !important; } }
+
 .kin-bar { position: sticky; z-index: 5; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0 -14px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--bg); }
 @media (min-width: 1024px) { .kin-bar { display: none; } }
 
