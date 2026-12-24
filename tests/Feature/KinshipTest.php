@@ -97,14 +97,25 @@ it('does not call anyone elder by the same year or an "about" year', function (i
     expect((new Kinship(FamilyTree::open($page, null), $me))->name($wife))->toBe('ভাইয়ের স্ত্রী');
 })->with(['twins' => [1948, false], 'about' => [1930, true]]);
 
-it('puts one more step together, and says only relative beyond that', function (string $path, string $word) {
+it('puts any further steps together, one by one', function (string $path, string $word) {
     expect(called($path))->toBe($word);
 })->with([
     ['father.father.sister', 'দাদার বোন'], ['father.father.brother', 'দাদার ভাই'], ['wife.brother', 'স্ত্রীর ভাই'],
     ['father.mother.father', 'দাদির বাবা'], ['son.son.son', 'নাতির ছেলে'], ['brother.child', 'ভাইয়ের সন্তান'],
     ['father.sibling', 'বাবার ভাই বা বোন'], ['daughter.husband.father', 'জামাইয়ের বাবা'],
-    ['father.father.brother.son', 'আত্মীয়'], ['parent.father.brother', 'আত্মীয়'],
+    // In-laws and their families, as far as the links go.
+    ['wife.father.brother', 'শ্বশুরের ভাই'], ['wife.father.brother.wife', 'শ্বশুরের ভাইয়ের স্ত্রী'],
+    ['wife.father.brother.daughter', 'শ্বশুরের ভাইয়ের মেয়ে'], ['husband.father.sister', 'শ্বশুরের বোন'], ['wife.father.father', 'শ্বশুরের বাবা'],
+    ['father.father.brother.son', 'দাদার ভাইয়ের ছেলে'], ['parent.father.brother', 'বাবা বা মার বাবার ভাই'],
+    ['father.sister.son.wife', 'ফুফাতো ভাইয়ের স্ত্রী'], ['father.father.brother.son.son.wife', 'দাদার ভাইয়ের ছেলের ছেলের স্ত্রী'],
 ]);
+
+it('says only relative when no link leads there', function () {
+    $page = Memorial::factory()->create();
+    $me = Person::ofPage($page);
+
+    expect((new Kinship(FamilyTree::open($page, null), $me))->name(relativeOn($page)))->toBe('আত্মীয়');
+});
 
 it('takes the nearest relation when there are two', function () {
     // Cousins who married: she is his wife first, then his uncle's daughter.
@@ -130,7 +141,8 @@ it('speaks English, with one set of words', function () {
     expect(called('father.sister.son', KinWords::Thakurda))->toBe('cousin')
         ->and(called('father.elder-brother', KinWords::Thakurda))->toBe('uncle')
         ->and(called('elder-brother.wife'))->toBe('sister-in-law')
-        ->and(called('father.father.sister'))->toBe("grandfather's sister");
+        ->and(called('father.father.sister'))->toBe("grandfather's sister")
+        ->and(called('wife.father.brother.daughter'))->toBe("father-in-law's brother's daughter");
 });
 
 it('has every key of the Bangla sets in both, and in English', function () {

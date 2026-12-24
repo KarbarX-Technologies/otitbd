@@ -8,9 +8,10 @@ use App\Models\Person;
 
 /**
  * What one person calls each of the others: দাদা, ফুফাতো বোন. The shortest path through the tree
- * becomes a key such as "father.brother"; lang/{locale}/kinship.php has the words. One step
- * past a known word is put together (দাদার বোন); anything further is আত্মীয়. It never guesses:
- * জেঠা or কাকা only when the family gave the order or both birth years are known.
+ * becomes a key such as "father.brother"; lang/{locale}/kinship.php has the words. Past the
+ * longest known word the rest is put together step by step (দাদার বোন, শ্বশুরের ভাইয়ের মেয়ে);
+ * আত্মীয় only when no path leads there. It never guesses: জেঠা or কাকা only when the family
+ * gave the order or both birth years are known.
  */
 class Kinship
 {
@@ -84,16 +85,23 @@ class Kinship
     }
 
     /**
-     * A known word and one step more.
+     * The longest known word from the start, then each further step in turn.
      *
      * @param  list<string>  $steps
      */
-    private function joined(array $steps): ?string
+    private function joined(array $steps): string
     {
-        $last = $this->word(array_slice($steps, -1));
-        $before = $this->word(array_slice($steps, 0, -1));
+        $known = count($steps) - 1;
+        while ($known > 1 && $this->word(array_slice($steps, 0, $known)) === null) {
+            $known--;
+        }
 
-        return $last === null || $before === null ? null : __('kinship.of', ['of' => self::possessive($before), 'word' => $last]);
+        $name = (string) $this->word(array_slice($steps, 0, $known));
+        foreach (array_slice($steps, $known) as $step) {
+            $name = __('kinship.of', ['of' => self::possessive($name), 'word' => $this->word([$step])]);
+        }
+
+        return $name;
     }
 
     /** দাদার, বোনের, ভাইয়ের; in English grandfather's. */
