@@ -8,13 +8,14 @@ nobody profits.
 
 | User | Who | What they want |
 |---|---|---|
-| **Family member** | Child, spouse, sibling or relative of the person who passed away. Signs in with phone OTP. | Create a page, add memories, decide who can see it, keep it funded, be reminded of the yearly dates. |
+| **Family member** | Child, spouse, sibling or relative of the person who passed away. Signs in with a phone or email and a password. | Create a page, add memories, decide who can see it, keep it funded, be reminded of the yearly dates. |
 | **Visitor** | Neighbour, friend, classmate, distant relative. Usually no account. | Find the person, read and look, leave a message of remembrance. |
 | **Donor** | Anyone, often a family member or diaspora relative. | Pay a page's costs, or the costs of pages that nobody funds, and see where the money went. |
 
 ## Core journeys
 
-1. **Create.** A family member signs in with phone OTP and creates a page:
+1. **Create.** A family member opens an account with a phone (one SMS code) or
+   an email (a link) and a password, then creates a page:
    name (Bangla and English), birth and death dates, place (District >
    Upazila > Union > Village), a photo, a short story. Then adds photos and
    videos, uploaded straight from the browser to storage.
