@@ -104,6 +104,23 @@ class FamilyTree
         return array_intersect($person->pageIds(), $this->familyPages) !== [];
     }
 
+    /** The page a relative of this person would belong to: the open one when it can, else the person's own. Null when this viewer may not add. */
+    public function homeFor(Person $to): ?Memorial
+    {
+        if ($this->viewer === null) {
+            return null;
+        }
+        $candidates = in_array($this->page->id, $to->pageIds(), true) ? [$this->page] : [];
+
+        foreach ([...$candidates, $to->home, $to->memorial] as $page) {
+            if ($page !== null && $this->viewer->can('growTree', $page)) {
+                return $page;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * An address in this tree, with the secret key when the page was opened by its link.
      *

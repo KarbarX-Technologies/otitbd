@@ -97,6 +97,9 @@
                     @endif
                 @endforeach
             </div>
+            @if ($canAdd && $children->isNotEmpty())
+                <a href="{{ $tree->url('memorials.family.children', ['to' => $middle->slug]) }}" rel="nofollow" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ __('tree.children_open') }}</a>
+            @endif
 
             @if ($siblings->isNotEmpty())
                 <section aria-labelledby="siblings-heading" class="glass sheet flex flex-col gap-1">
@@ -116,6 +119,9 @@
                             </li>
                         @endforeach
                     </ul>
+                    @if ($sharedParent)
+                        <a href="{{ $tree->url('memorials.family.children', ['to' => $sharedParent->slug]) }}" rel="nofollow" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ __('tree.siblings_open') }}</a>
+                    @endif
                 </section>
             @endif
 

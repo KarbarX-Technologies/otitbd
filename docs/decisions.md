@@ -323,6 +323,11 @@ the owner answers it; then move it to Decided with the date.
   who may open the page; there is no switch. Living people stay hidden without
   their consent, and so does a relative whose own page is family-only or
   link-only.
+- The family says who is older among the children of one parent (2026-12-25):
+  a place on each `parent_of` link, so siblings are still worked out, never
+  stored. It comes before birth years; exact years that contradict it are
+  refused; "not known" means nobody is called elder or younger. Anyone who may
+  add relatives may set it.
 - Families choose their relation words by example (দাদা/চাচা/ফুফু or
   ঠাকুরদা/কাকা/পিসি); religion is never named. A tree holds at most 500 people
   per page.

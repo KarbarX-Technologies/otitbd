@@ -7,7 +7,6 @@ use App\Enums\KinWords;
 use App\Enums\Relation;
 use App\Models\Memorial;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\FamilyTree;
 use App\Support\PersonFacts;
 use App\Support\TreeLayout;
@@ -43,7 +42,8 @@ class FamilyTreeController extends Controller
             'tree' => $tree,
             'middle' => $middle,
             'labels' => $tree->labels($middle),
-            'canAdd' => $this->homeFor($tree, $middle) !== null,
+            'canAdd' => $tree->homeFor($middle) !== null,
+            'sharedParent' => $tree->parentsOf($middle)->first(fn (Person $parent): bool => $tree->homeFor($parent) !== null),
             'asksWords' => $tree->isFamily() && $tree->viewer !== null && $tree->viewer->kin_words === null,
             'asksSide' => $this->asksSide($tree),
         ]);
@@ -60,7 +60,7 @@ class FamilyTreeController extends Controller
             'middle' => $middle,
             'layout' => new TreeLayout($tree, $middle),
             'labels' => $tree->labels($middle),
-            'canAdd' => $this->homeFor($tree, $middle) !== null,
+            'canAdd' => $tree->homeFor($middle) !== null,
         ]);
     }
 
@@ -68,7 +68,7 @@ class FamilyTreeController extends Controller
     {
         $tree = $this->tree($request, $memorial);
         $to = $this->person($request, $tree, 'to');
-        abort_if($this->homeFor($tree, $to) === null, 404);
+        abort_if($tree->homeFor($to) === null, 404);
 
         return view('tree.add', [
             'tree' => $tree,
@@ -85,7 +85,7 @@ class FamilyTreeController extends Controller
     {
         $tree = $this->tree($request, $memorial);
         $to = $this->person($request, $tree, 'to');
-        $home = $this->homeFor($tree, $to);
+        $home = $tree->homeFor($to);
         $user = $request->user();
         abort_if($home === null || $user === null, 404);
 
@@ -97,6 +97,17 @@ class FamilyTreeController extends Controller
             $page !== null ? Person::ofPage($page) : PersonFacts::from($request), $user, $otherParent, $request->boolean('married'));
 
         return redirect()->to($tree->url('memorials.family', ['person' => $to->slug]))->with('status', __('tree.added'));
+    }
+
+    /** All the children of one person: several at once, and who is older. */
+    public function children(Request $request, Memorial $memorial): View
+    {
+        $tree = $this->tree($request, $memorial);
+        $parent = $this->person($request, $tree, 'to');
+        abort_if($tree->homeFor($parent) === null, 404);
+        $key = $request->query('key');
+
+        return view('tree.children', ['tree' => $tree, 'parent' => $parent, 'linkKey' => is_string($key) ? $key : null]);
     }
 
     /** দাদা or ঠাকুরদা: asked once, changeable on the tree page. */
@@ -153,23 +164,6 @@ class FamilyTreeController extends Controller
         abort_if($person === null, 404);
 
         return $person;
-    }
-
-    /** The page a relative of this person would belong to: the open one when it can, else the person's own. */
-    private function homeFor(FamilyTree $tree, Person $to): ?Memorial
-    {
-        if (! $tree->viewer instanceof User) {
-            return null;
-        }
-        $candidates = in_array($tree->page->id, $to->pageIds(), true) ? [$tree->page] : [];
-
-        foreach ([...$candidates, $to->home, $to->memorial] as $page) {
-            if ($page !== null && $tree->viewer->can('growTree', $page)) {
-                return $page;
-            }
-        }
-
-        return null;
     }
 
     /** @return list<Relation> */
