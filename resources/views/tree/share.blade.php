@@ -1,10 +1,10 @@
 {{-- Sending the tree to someone outside the family. What may be sent is decided by FamilyTree::shareUrl(). --}}
 @php
     $shareUrl = $tree->shareUrl();
-    $canInvite = $tree->page->visibility === \App\Enums\Visibility::Family && $tree->viewer?->can('invite', $tree->page);
+    $canInvite = ($tree->page->visibility === \App\Enums\Visibility::Family || $tree->page->isOwnPageWhileAlive()) && $tree->viewer?->can('invite', $tree->page);
     $button = 'inline-flex min-h-13 w-full items-center justify-center rounded-button bg-sage px-6 text-center text-md font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised';
 @endphp
-@if ($tree->hasRelatives() && ($tree->isOpenToGuests() || $canInvite))
+@if (($tree->hasRelatives() || $tree->page->isOwnPageWhileAlive()) && ($tree->isOpenToGuests() || $canInvite))
     <details class="glass sheet w-full max-w-130 self-center">
         <summary class="min-h-11 cursor-pointer font-medium text-ink">{{ __('tree.share') }}</summary>
         <div class="flex flex-col gap-4 pt-2">

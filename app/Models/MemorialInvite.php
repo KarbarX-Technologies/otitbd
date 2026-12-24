@@ -48,7 +48,7 @@ class MemorialInvite extends Model
             ->where('token_hash', hash('sha256', $token))
             ->whereNull('used_at')->where('expires_at', '>', now())->first();
 
-        return $invite !== null && $invite->memorial->takesMembers() && $invite->memorial->isFamily($invite->creator) ? $invite : null;
+        return $invite !== null && $invite->memorial->takesTreeMembers() && $invite->memorial->isTreeFamily($invite->creator) ? $invite : null;
     }
 
     /** @return BelongsTo<Memorial, $this> */

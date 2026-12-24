@@ -10,7 +10,12 @@
         <div class="flex w-full max-w-130 min-w-0 flex-col gap-6">
             <div class="flex flex-col gap-1 text-center">
                 <h1 class="font-serif text-[25px] leading-normal font-medium text-ink md:text-4xl">{{ $inviter ? __('family.join_invited', ['name' => $inviter]) : __('family.join_title') }}</h1>
-                <p class="leading-[1.7]">{{ __('family.join_page', ['name' => $memorial->name]) }} <x-life-years :memorial="$memorial" class="before:content-['·_']" /></p>
+                {{-- Nothing about someone living but the name, until the family says yes. --}}
+                @if ($memorial->isOwnPageWhileAlive())
+                    <p class="leading-[1.7]">{{ __('family.tree_join_page', ['name' => $memorial->name]) }}</p>
+                @else
+                    <p class="leading-[1.7]">{{ __('family.join_page', ['name' => $memorial->name]) }} <x-life-years :memorial="$memorial" class="before:content-['·_']" /></p>
+                @endif
             </div>
 
             <div class="glass sheet flex flex-col gap-5">

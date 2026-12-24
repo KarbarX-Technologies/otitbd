@@ -55,10 +55,10 @@ class MyMemorialsController extends Controller
                 ->where('decided_at', '>', now()->subDays(30))->whereHas('memorial', $stillInFamily)
                 ->whereDoesntHave('memorial.transfers', fn ($query) => $query->live()->where('kind', TransferKind::Request)->where('to_user_id', $user->id))
                 ->with('memorial')->latest('id')->get()->unique('memorial_id'),
-            // The pages Memorial::hasActiveMember() lets them into.
+            // Pages, and trees of a living person's own page (Memorial::isTreeMember()).
             'joined' => MemorialMember::query()->active()->whereBelongsTo($user)
                 ->whereHas('memorial', fn ($query) => $query->whereNull('notable_field')
-                    ->where(fn ($page) => $page->whereNull('subject_user_id')->orWhere('is_living', false)))
+                    ->when(! config('features.family_tree'), fn ($pages) => $pages->where(fn ($page) => $page->whereNull('subject_user_id')->orWhere('is_living', false))))
                 ->with('memorial')->latest('id')->get(),
         ]);
     }

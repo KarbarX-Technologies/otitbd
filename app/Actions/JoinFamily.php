@@ -32,10 +32,11 @@ class JoinFamily
             $memorial = Memorial::query()->lockForUpdate()->findOrFail($memorial->id);
             User::query()->lockForUpdate()->findOrFail($user->id);
 
-            if (! $memorial->takesMembers()) {
+            // The tree of a living person's own page is joined only by invitation.
+            if (! ($invite === null ? $memorial->takesMembers() : $memorial->takesTreeMembers())) {
                 return self::CLOSED;
             }
-            if ($memorial->isFamily($user)) {
+            if ($memorial->isTreeFamily($user)) {
                 return self::ALREADY;
             }
 

@@ -55,7 +55,7 @@ class JoinController extends Controller
         }
 
         return $memorial->isFamily($request->user())
-            ? redirect()->route('memorials.show', $memorial)
+            ? $this->toPage($request, $memorial)
             : response()->view('family.join', ['memorial' => $memorial, 'inviter' => null, 'action' => route('memorials.join.store', $memorial), 'key' => $key]);
     }
 
@@ -72,7 +72,7 @@ class JoinController extends Controller
         abort_if($member->user_id !== $request->user()?->id || $member->status === MemberStatus::Declined, 404);
 
         if ($member->status === MemberStatus::Active) {
-            return redirect()->route('memorials.show', $member->memorial);
+            return $this->toPage($request, $member->memorial);
         }
 
         return response()->view('family.join-waiting', [
@@ -119,12 +119,18 @@ class JoinController extends Controller
         }
 
         return match ($result) {
-            JoinFamily::ALREADY => redirect()->route('memorials.show', $memorial),
+            JoinFamily::ALREADY => $this->toPage($request, $memorial),
             JoinFamily::CLOSED => $this->closed(),
             JoinFamily::TOO_MANY => back()->withInput()->withErrors(['name' => __('family.join_too_many')]),
             JoinFamily::TOO_SOON => back()->withInput()->withErrors(['name' => __('family.join_too_soon')]),
             default => redirect()->route('family.waiting', $memorial->members()->where('user_id', $user->id)->firstOrFail()),
         };
+    }
+
+    /** To the page, or to its tree for someone who may open only that. */
+    private function toPage(Request $request, Memorial $memorial): RedirectResponse
+    {
+        return redirect()->route($memorial->isFamily($request->user()) ? 'memorials.show' : 'memorials.family', $memorial);
     }
 
     /** Used, old, altered or never real: all look the same. */

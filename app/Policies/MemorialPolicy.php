@@ -18,6 +18,8 @@ use App\Models\User;
  * Visitors' messages are approved by the owner; on a page with no owner (বরেণ্য), by an admin.
  * Photos and videos are the owner's; members add and change only their own; an admin may add them only while a page has no owner, to
  * prepare it for a relative. Not on a বরেণ্য page: those photos need a free licence and credit.
+ * The family tree of an own page while alive may have members too: they see and add relatives, and
+ * cannot open the page. Rules about the tree ask isTreeFamily(), rules about the page isFamily().
  * Heirs are named only by the owner of their own page, while alive; not even an admin sees them.
  * A death is reported by a named heir whose phone is confirmed, or by the owner; an admin decides.
  */
@@ -34,6 +36,12 @@ class MemorialPolicy
             Visibility::Link => is_string($key) && $key !== '' && hash_equals($memorial->link_token, $key),
             Visibility::Family => false,
         };
+    }
+
+    /** Open the family tree: whoever may open the page, and the tree's own family. */
+    public function viewTree(?User $user, Memorial $memorial, ?string $key = null): bool
+    {
+        return $memorial->isTreeFamily($user) || $this->view($user, $memorial, $key);
     }
 
     /** Anyone signed in may make a page; they become its owner. */
@@ -111,32 +119,32 @@ class MemorialPolicy
     /** See who is in the family. */
     public function seeFamily(User $user, Memorial $memorial): bool
     {
-        return $memorial->isFamily($user) && ! $memorial->isOwnPageWhileAlive();
+        return $memorial->isTreeFamily($user) && (! $memorial->isOwnPageWhileAlive() || $memorial->takesTreeMembers());
     }
 
     /** Send someone in the family a link to join. */
     public function invite(User $user, Memorial $memorial): bool
     {
-        return $memorial->takesMembers() && $memorial->isFamily($user);
+        return $memorial->takesTreeMembers() && $memorial->isTreeFamily($user);
     }
 
     /** Add people to the family tree: the page's family, also on one's own page. Not on a page with no owner. */
     public function growTree(User $user, Memorial $memorial): bool
     {
-        return $memorial->owner_id !== null && $memorial->notable_field === null && $memorial->isFamily($user);
+        return $memorial->owner_id !== null && $memorial->notable_field === null && $memorial->isTreeFamily($user);
     }
 
     /** Remove a relative, or answer anyone who asks to join. */
     public function manageMembers(User $user, Memorial $memorial): bool
     {
-        return $this->owns($user, $memorial) && $memorial->takesMembers();
+        return $this->owns($user, $memorial) && $memorial->takesTreeMembers();
     }
 
     /** Say yes or no to one person: the owner, or the relative who invited them. */
     public function confirmMember(User $user, Memorial $memorial, MemorialMember $member): bool
     {
-        return $member->memorial_id === $memorial->id && $memorial->takesMembers()
-            && ($this->owns($user, $memorial) || (! $member->waitsForOwner() && $member->invited_by === $user->id && $memorial->hasActiveMember($user)));
+        return $member->memorial_id === $memorial->id && $memorial->takesTreeMembers()
+            && ($this->owns($user, $memorial) || (! $member->waitsForOwner() && $member->invited_by === $user->id && $memorial->isTreeMember($user)));
     }
 
     private function isNamedHeir(User $user, Memorial $memorial): bool

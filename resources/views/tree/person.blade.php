@@ -19,12 +19,13 @@
             </div>
 
             @if (session('invite_url'))
-                @php($text = __('family.invite_message', ['name' => $person->home->name]))
+                @php($treeOnly = $person->home->isOwnPageWhileAlive())
+                @php($text = __($treeOnly ? 'family.tree_invite_message' : 'family.invite_message', ['name' => $person->home->name]))
                 <div class="glass sheet flex flex-col gap-4">
                     <p class="rounded-card bg-sage-tint p-4 leading-[1.7] break-words">{{ $text }}<br><span class="text-sage">{{ session('invite_url') }}</span></p>
                     <a href="https://wa.me/?text={{ rawurlencode($text.' '.session('invite_url')) }}" target="_blank" rel="noopener noreferrer" class="{{ $main }}">{{ __('family.invite_send') }}</a>
                     <ul class="flex list-disc flex-col gap-2 pl-5 text-meta leading-[1.7]">
-                        @foreach (__('family.invite_facts') as $fact)
+                        @foreach (__($treeOnly ? 'family.tree_invite_facts' : 'family.invite_facts') as $fact)
                             <li>{{ $fact }}</li>
                         @endforeach
                     </ul>

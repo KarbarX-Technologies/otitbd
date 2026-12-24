@@ -6,12 +6,12 @@
 @endphp
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-1 text-center">
-        <h1 class="font-serif text-[27px] leading-normal font-medium text-ink md:text-4xl">{{ __($inviteUrl ? 'family.invite' : 'family.title') }}</h1>
+        <h1 class="font-serif text-[27px] leading-normal font-medium text-ink md:text-4xl">{{ __($inviteUrl ? 'family.invite' : ($treeOnly ? 'family.tree_title' : 'family.title')) }}</h1>
         <p class="leading-[1.7]">{{ $memorial->name }} <x-life-years :memorial="$memorial" class="before:content-['·_']" /></p>
     </div>
 
     @if ($inviteUrl)
-        @php($text = __('family.invite_message', ['name' => $memorial->name]))
+        @php($text = __($treeOnly ? 'family.tree_invite_message' : 'family.invite_message', ['name' => $memorial->name]))
         <div class="glass sheet flex flex-col gap-4">
             <p class="text-label font-medium text-ink">{{ __('family.invite_preview') }}</p>
             <p class="rounded-card bg-sage-tint p-4 leading-[1.7] break-words">{{ $text }}<br><span class="text-sage">{{ $inviteUrl }}</span></p>
@@ -22,7 +22,7 @@
         </div>
         <div class="glass sheet">
             <ul class="flex list-disc flex-col gap-2 pl-5 leading-[1.7]">
-                @foreach (__('family.invite_facts') as $fact)
+                @foreach (__($treeOnly ? 'family.tree_invite_facts' : 'family.invite_facts') as $fact)
                     <li>{{ $fact }}</li>
                 @endforeach
             </ul>
@@ -62,7 +62,7 @@
                             <x-initial :name="$owner->name ?: __('family.someone')" />
                             <span class="flex min-w-0 flex-col">
                                 <span class="font-serif text-lg font-medium text-ink">{{ $owner->name ?: __('family.someone') }}</span>
-                                <span class="text-meta text-muted">{{ __('family.looks_after') }}</span>
+                                <span class="text-meta text-muted">{{ __($treeOnly ? 'family.tree_looks_after' : 'family.looks_after') }}</span>
                             </span>
                         </span>
                         @if ($isOwner)<span class="rounded-full bg-sage-tint px-3 py-0.5 text-label font-medium text-ink">{{ __('family.you') }}</span>@endif
@@ -80,7 +80,7 @@
                         @if ($member->user_id === $user->id)
                             <span class="rounded-full bg-sage-tint px-3 py-0.5 text-label font-medium text-ink">{{ __('family.you') }}</span>
                         @elseif ($isOwner)
-                            <button type="button" wire:click="remove({{ $member->id }})" wire:confirm="{{ __('family.remove_confirm') }}" class="{{ $quiet }} shrink-0">{{ __('family.remove') }}<span class="sr-only"> {{ $member->label() }}</span></button>
+                            <button type="button" wire:click="remove({{ $member->id }})" wire:confirm="{{ __($treeOnly ? 'family.tree_remove_confirm' : 'family.remove_confirm') }}" class="{{ $quiet }} shrink-0">{{ __('family.remove') }}<span class="sr-only"> {{ $member->label() }}</span></button>
                         @endif
                     </li>
                 @endforeach
@@ -88,6 +88,9 @@
         </section>
 
         @can('invite', $memorial)
+            @if ($treeOnly && $isOwner)
+                <p class="rounded-card bg-sage-tint p-4 leading-[1.7]">{{ __('family.tree_note') }}</p>
+            @endif
             <button type="button" wire:click="invite" class="{{ $main }}">{{ __('family.invite') }}</button>
             @error('invite') <p role="alert" class="text-meta text-gold">{{ $message }}</p> @enderror
         @endcan
@@ -101,12 +104,17 @@
             <details class="flex flex-col text-center">
                 <summary class="{{ $quiet }} justify-center">{{ __('family.leave') }}</summary>
                 <div class="glass sheet mt-3 flex flex-col gap-3">
-                    <p class="leading-[1.7]">{{ __('family.leave_question') }}</p>
-                    <button type="button" wire:click="leave(false)" class="{{ $outline }}">{{ __('family.leave_keep') }}</button>
-                    <button type="button" wire:click="leave(true)" wire:confirm="{{ __('family.leave_take_confirm') }}" class="{{ $outline }}">{{ __('family.leave_take') }}</button>
+                    @if ($treeOnly)
+                        <p class="leading-[1.7]">{{ __('family.tree_leave') }}</p>
+                        <button type="button" wire:click="leave(false)" class="{{ $outline }}">{{ __('family.leave') }}</button>
+                    @else
+                        <p class="leading-[1.7]">{{ __('family.leave_question') }}</p>
+                        <button type="button" wire:click="leave(false)" class="{{ $outline }}">{{ __('family.leave_keep') }}</button>
+                        <button type="button" wire:click="leave(true)" wire:confirm="{{ __('family.leave_take_confirm') }}" class="{{ $outline }}">{{ __('family.leave_take') }}</button>
+                    @endif
                 </div>
             </details>
         @endunless
-        <a href="{{ route('memorials.show', $memorial) }}" class="{{ $quiet }} self-center">{{ __('family.back') }}</a>
+        <a href="{{ route($treeOnly ? 'memorials.family' : 'memorials.show', $memorial) }}" class="{{ $quiet }} self-center">{{ __('family.back') }}</a>
     @endif
 </div>

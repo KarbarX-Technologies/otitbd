@@ -240,7 +240,8 @@ the owner answers it; then move it to Decided with the date.
   - After an admin approves a death report, the heir who reported it
     becomes the page's owner. The dead person's account stays linked as the
     page's subject but can no longer edit (owner, 2026-12-14).
-  - Until OPEN 6 is answered, your own page is family-only (only you).
+  - Until OPEN 6 is answered, your own page is family-only (only you). Its tree
+    may have members since 2026-12-25.
   - Claims (6d, owner 2026-12-14): papers and photos sent with a claim go
     straight from the phone to the private R2 backup bucket (`claims/`),
     never the media bucket; only admins open them, by a 10-minute link. They
@@ -319,6 +320,12 @@ the owner answers it; then move it to Decided with the date.
 - Brothers and sisters (2026-12-25): a new one gets the same parents without being
   asked. A closed line on the form is for those who share only one; the word
   stays ভাই or বোন, never সৎ ভাই.
+- The tree of one's own page while alive (2026-12-25): its owner may invite family
+  to the tree. They see everyone in it, add relatives and invite others, as on a
+  memorial page, but never open the page. Nobody can ask to join; an invitation
+  is the only way. After an approved death report the page is a memorial and they
+  are its family; the owner is told so before inviting. Sharing the page itself
+  stays open (item 6).
 - Finding a relative (2026-12-25): the tree's goal is to type a name or a number
   and see how someone is related. A living person outside the viewer's family is
   not found by name unless they turn that on; by number they are asked first, and

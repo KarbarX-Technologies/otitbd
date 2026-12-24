@@ -141,7 +141,9 @@
                                     @if (config('features.family_tree') && $member->memorial->owner_id !== null)
                                         <a href="{{ route('memorials.family', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('tree.short') }}</a>
                                     @endif
-                                    <a href="{{ route('memorials.show', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
+                                    @unless ($member->memorial->isOwnPageWhileAlive())
+                                        <a href="{{ route('memorials.show', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
+                                    @endunless
                                 </div>
                             </li>
                         @endforeach

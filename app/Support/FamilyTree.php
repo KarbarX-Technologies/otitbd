@@ -47,8 +47,11 @@ class FamilyTree
     /** @var array<int, list<int>> */
     private array $spouses = [];
 
-    /** @var list<int> pages whose family the viewer is in */
+    /** @var list<int> pages whose tree the viewer is family of */
     private array $familyPages = [];
+
+    /** @var list<int> own pages of the living whose tree the viewer has joined, and which stay closed */
+    private array $closedPages = [];
 
     /** @var list<int> pages anyone may open */
     private array $listedPages = [];
@@ -69,10 +72,10 @@ class FamilyTree
         return $tree;
     }
 
-    /** Is the viewer family of the page that is open? */
+    /** Is the viewer family of the tree that is open? */
     public function isFamily(): bool
     {
-        return in_array($this->page->id, $this->familyPages, true) || $this->page->isFamily($this->viewer);
+        return in_array($this->page->id, $this->familyPages, true) || $this->page->isTreeFamily($this->viewer);
     }
 
     /** Is there anyone besides the person of the page? */
@@ -106,6 +109,12 @@ class FamilyTree
 
         return $this->people->filter(fn (Person $person): bool => $at($person) < PHP_INT_MAX)
             ->sortBy(fn (Person $person): array => [$at($person) === 0 ? 0 : 1, $this->shown($person)->name, $person->id])->values();
+    }
+
+    /** May the viewer open the page this tree belongs to? Not someone who joined only the tree of a living person's own page. */
+    public function opensPage(): bool
+    {
+        return $this->mayOpen($this->page->id);
     }
 
     /** Their own page, if this viewer may open it. */
@@ -339,8 +348,9 @@ class FamilyTree
     {
         $pages = $this->pagesOf($people);
         $this->listedPages = array_values(Memorial::query()->publiclyListed()->whereKey($pages)->pluck('id')->all());
-        $this->familyPages = $this->viewer === null ? []
-            : array_values(Memorial::query()->familyOf($this->viewer)->whereKey($pages)->pluck('id')->all());
+        $family = $this->viewer === null ? new Collection : Memorial::query()->treeFamilyOf($this->viewer)->whereKey($pages)->get();
+        $this->familyPages = array_values($family->pluck('id')->all());
+        $this->closedPages = array_values($family->filter(fn (Memorial $page): bool => $page->isOwnPageWhileAlive() && $page->owner_id !== $this->viewer?->id)->pluck('id')->all());
 
         $visible = array_filter($people, $this->sees(...));
         $next = [];
@@ -389,7 +399,7 @@ class FamilyTree
 
     private function sees(Person $person): bool
     {
-        if (in_array($person->home_memorial_id, $this->familyPages, true)) {
+        if (array_intersect($person->pageIds(), $this->familyPages) !== []) {
             return true;
         }
 
@@ -398,6 +408,11 @@ class FamilyTree
     }
 
     private function mayOpen(int $pageId): bool
+    {
+        return ! in_array($pageId, $this->closedPages, true) && $this->isOpen($pageId);
+    }
+
+    private function isOpen(int $pageId): bool
     {
         return $pageId === $this->page->id || in_array($pageId, $this->familyPages, true) || in_array($pageId, $this->listedPages, true);
     }

@@ -124,7 +124,7 @@ class PersonController extends Controller
         $page = $person->home;
         $remove->handle($person);
 
-        return $page->isFamily($this->user($request))
+        return $page->isTreeFamily($this->user($request))
             ? redirect()->route('memorials.family', $page)->with('status', __('tree.removed'))
             : redirect()->route('my.memorials')->with('status', __('tree.removed'));
     }
@@ -203,7 +203,7 @@ class PersonController extends Controller
     /** Back to them in the whole tree; someone who has left the family goes to their own pages. */
     private function toTree(Person $person, string $status): RedirectResponse
     {
-        return ($person->home->isFamily(request()->user())
+        return ($person->home->isTreeFamily(request()->user())
             ? redirect()->route('memorials.family.tree', [$person->home, 'person' => $person->slug])
             : redirect()->route('my.memorials'))->with('status', $status);
     }
@@ -221,7 +221,7 @@ class PersonController extends Controller
     /** The page whose family the user is in: where the person was added, or else the person's own. */
     private function pageFor(User $user, Person $person): Memorial
     {
-        return ! $person->home->isFamily($user) && $person->memorial?->isFamily($user) === true ? $person->memorial : $person->home;
+        return ! $person->home->isTreeFamily($user) && $person->memorial?->isTreeFamily($user) === true ? $person->memorial : $person->home;
     }
 
     /** @return Collection<int, Memorial> */

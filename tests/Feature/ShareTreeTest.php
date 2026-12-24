@@ -74,8 +74,10 @@ it('does not share the page of someone living', function (string $visibility, bo
     ])->save();
 
     expect(FamilyTree::open($page, $page->owner)->shareUrl())->toBeNull();
-    actingAs($page->owner)->get(route('memorials.family', $page))->assertOk()
-        ->assertDontSee(__('tree.share'))->assertDontSee($page->link_token);
+    $tree = actingAs($page->owner)->get(route('memorials.family', $page))->assertOk()
+        ->assertDontSee('wa.me')->assertDontSee($page->link_token);
+    // To the tree of one's own page family is invited, one by one.
+    $isOwn ? $tree->assertSee(route('memorials.members', $page)) : $tree->assertDontSee(__('tree.share'));
 })->with([
     'public, no consent' => ['public', false, false],
     'link, no consent' => ['link', false, false],

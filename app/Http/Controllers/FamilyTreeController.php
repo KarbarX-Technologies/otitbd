@@ -29,7 +29,7 @@ class FamilyTreeController extends Controller
     {
         $user = $request->user();
         abort_if($user === null, 404);
-        $pages = Memorial::query()->familyOf($user)->whereNotNull('owner_id')->whereNull('notable_field')->orderBy('name_bn')->get();
+        $pages = Memorial::query()->treeFamilyOf($user)->whereNotNull('owner_id')->whereNull('notable_field')->orderBy('name_bn')->get();
 
         return $pages->count() === 1
             ? redirect()->route('memorials.family', $pages->sole())
@@ -204,7 +204,7 @@ class FamilyTreeController extends Controller
     private function tree(Request $request, Memorial $memorial): FamilyTree
     {
         $key = $request->input('key');
-        abort_if(Gate::denies('view', [$memorial, is_string($key) ? $key : null]), 404);
+        abort_if(Gate::denies('viewTree', [$memorial, is_string($key) ? $key : null]), 404);
 
         $user = $request->user();
         if ($user !== null && $user->can('growTree', $memorial)) {
@@ -338,7 +338,7 @@ class FamilyTreeController extends Controller
 
     private function asksSide(FamilyTree $tree): bool
     {
-        return $tree->you !== null && $tree->viewer !== null && $tree->page->takesMembers()
+        return $tree->you !== null && $tree->viewer !== null && $tree->page->takesTreeMembers()
             && $tree->page->members()->active()->whereNotNull('invited_by')->whereNull('asked_side_at')->where('user_id', $tree->viewer->id)->exists()
             && ! $tree->parentsOf($tree->you)->contains(fn (Person $parent): bool => $parent->gender?->value === 'female' && $tree->parentsOf($parent)->isNotEmpty());
     }

@@ -180,7 +180,7 @@ class ChildrenEditor extends Component
     {
         $memorial = Memorial::query()->find($this->memorialId);
         $user = Auth::user();
-        abort_if(! config('features.family_tree') || $memorial === null || ! $user instanceof User || Gate::denies('view', [$memorial, $this->linkKey]), 404);
+        abort_if(! config('features.family_tree') || $memorial === null || ! $user instanceof User || Gate::denies('viewTree', [$memorial, $this->linkKey]), 404);
 
         $tree = FamilyTree::open($memorial, $user);
         $parent = $tree->find($this->parentSlug);

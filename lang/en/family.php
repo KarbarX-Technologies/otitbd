@@ -63,6 +63,21 @@ return [
     'wait_tell' => 'Tell them on WhatsApp',
     'wait_message' => 'I asked to join the page of :name on OtitBD. Please open "My pages" and have a look.',
 
+    'tree_title' => 'The family of this tree',
+    'tree_looks_after' => 'Looks after the tree',
+    'tree_note' => 'Those you invite see everyone in the tree and can add relatives. They do not see your own page. After your death the page opens for them.',
+    'tree_invite_message' => 'I am inviting you to the family tree of :name. You can see relatives there and add more.',
+    'tree_invite_facts' => [
+        'Only one person can use the link.',
+        'The link stops working after 14 days.',
+        'When they ask to join, you check and say yes. Until then they see nobody in the tree.',
+    ],
+    'tree_join_page' => 'To the family tree of :name',
+    'tree_wait_invited' => 'The tree opens as soon as :name says yes.',
+    'tree_wait_message' => 'I asked to join the family tree of :name on OtitBD. Please open "My pages" and have a look.',
+    'tree_remove_confirm' => 'Remove them? They will no longer see the tree. The people they added stay.',
+    'tree_leave' => 'You will no longer see the tree. The people you added stay.',
+
     'members_link' => 'Family members',
     'add_link' => 'Add photos or a memory',
     'add_title' => 'Add photos and a memory',

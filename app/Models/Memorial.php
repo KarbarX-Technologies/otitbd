@@ -245,7 +245,8 @@ class Memorial extends Model
 
     /**
      * A page someone is preparing about themselves while alive. It stays family-only (seen by
-     * the owner alone): sharing it while alive is not decided yet.
+     * the owner alone): sharing it while alive is not decided yet. Its family tree may have
+     * members (isTreeFamily), who cannot open the page.
      */
     public function isOwnPageWhileAlive(): bool
     {
@@ -283,24 +284,28 @@ class Memorial extends Model
     }
 
     /**
-     * Pages whose family this person is in. The same rule as isFamily().
+     * Pages whose tree this person is family of. The same rule as isTreeFamily().
      *
      * @param  Builder<Memorial>  $query
      * @return Builder<Memorial>
      */
-    public function scopeFamilyOf(Builder $query, User $user): Builder
+    public function scopeTreeFamilyOf(Builder $query, User $user): Builder
     {
         return $query->where(fn (Builder $either) => $either->where('owner_id', $user->id)
             ->orWhere(fn (Builder $joined) => $joined->whereNull('notable_field')
-                ->where(fn (Builder $page) => $page->whereNull('subject_user_id')->orWhere('is_living', false))
                 ->whereHas('members', fn (Builder $member) => $member->where('status', MemberStatus::Active)->where('user_id', $user->id))));
     }
 
     /** Has this person joined, on a page that can have members? */
     public function hasActiveMember(User $user): bool
     {
-        return ! $this->isOwnPageWhileAlive() && $this->notable_field === null
-            && $this->members()->active()->where('user_id', $user->id)->exists();
+        return ! $this->isOwnPageWhileAlive() && $this->isTreeMember($user);
+    }
+
+    /** Has this person joined the family tree? On an own page while alive that opens only the tree. */
+    public function isTreeMember(User $user): bool
+    {
+        return $this->notable_field === null && $this->members()->active()->where('user_id', $user->id)->exists();
     }
 
     /**
@@ -317,6 +322,12 @@ class Memorial extends Model
     public function isFamily(?User $user): bool
     {
         return $user !== null && ($this->owner_id === $user->id || $this->hasActiveMember($user));
+    }
+
+    /** The tree's family: the page's, and those invited to the tree of an own page while its person is alive. */
+    public function isTreeFamily(?User $user): bool
+    {
+        return $user !== null && ($this->owner_id === $user->id || $this->isTreeMember($user));
     }
 
     /**
@@ -338,6 +349,12 @@ class Memorial extends Model
     public function takesMembers(): bool
     {
         return $this->owner_id !== null && $this->notable_field === null && ! $this->isOwnPageWhileAlive();
+    }
+
+    /** May relatives be invited to its tree? Also on an own page while alive; the page stays closed to them. */
+    public function takesTreeMembers(): bool
+    {
+        return $this->takesMembers() || ($this->owner_id !== null && $this->isOwnPageWhileAlive() && config('features.family_tree'));
     }
 
     /**

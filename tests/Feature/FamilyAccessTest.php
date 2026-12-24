@@ -43,13 +43,13 @@ it('gives an admin no way into a family-only page', function () {
     get(route('memorials.show', familyPage()))->assertNotFound();
 });
 
-it('ignores members on an own page while alive', function () {
+it('keeps an own page closed to the members of its tree while alive', function () {
     $subject = User::factory()->create();
     $own = Memorial::factory()->living()->familyOnly()->create(['owner_id' => $subject->id, 'subject_user_id' => $subject->id]);
     actingAs(memberOf($own));
 
     get(route('memorials.show', $own))->assertNotFound();
-    get(route('my.memorials'))->assertOk()->assertDontSee($own->name_bn);
+    get(route('my.memorials'))->assertOk()->assertDontSee(route('memorials.show', $own));
     expect($own->takesMembers())->toBeFalse();
 });
 

@@ -33,14 +33,14 @@
                     <a id="tree-link" href="{{ $tree->url('memorials.family') }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __($tree->hasRelatives() ? 'tree.section_open' : 'tree.section_start') }}</a>
                 @endif
-                @if ($isFamily && ! $memorial->isOwnPageWhileAlive())
+                @can('seeFamily', $memorial)
                     <a href="{{ route('memorials.members', $memorial) }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.members_link') }}</a>
                     @can('approve', $memorial)
                         <a href="{{ route('memorials.approve', $memorial) }}"
                             class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.approve_title') }}</a>
                     @endcan
-                @endif
+                @endcan
                 <figure class="flex flex-col gap-1.5 self-center md:self-stretch">
                     <x-scene.frame :person="['photo' => $portrait?->url(), 'name' => $memorial->name]" eager class="mb-9! self-center" />
                     @if ($portrait?->credit)

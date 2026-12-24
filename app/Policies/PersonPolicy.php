@@ -19,7 +19,7 @@ class PersonPolicy
 {
     public function view(User $user, Person $person): bool
     {
-        return $person->user_id === $user->id || $person->home->isFamily($user) || $person->memorial?->isFamily($user) === true;
+        return $person->user_id === $user->id || $person->home->isTreeFamily($user) || $person->memorial?->isTreeFamily($user) === true;
     }
 
     public function update(User $user, Person $person): bool
@@ -36,7 +36,7 @@ class PersonPolicy
     /** Read the number on its form: the family it was given to, and the person whose it is. */
     public function seePhone(User $user, Person $person): bool
     {
-        return $person->mayHavePhone() && ($person->user_id === $user->id || $person->home->isFamily($user));
+        return $person->mayHavePhone() && ($person->user_id === $user->id || $person->home->isTreeFamily($user));
     }
 
     /**
@@ -57,7 +57,7 @@ class PersonPolicy
     /** "এটি আমি": a living entry nobody has claimed, once in each page's tree. */
     public function claim(User $user, Person $person): bool
     {
-        return $this->isUnclaimed($person) && $person->home->isFamily($user)
+        return $this->isUnclaimed($person) && $person->home->isTreeFamily($user)
             && $person->home->people()->where('user_id', $user->id)->doesntExist();
     }
 
@@ -79,13 +79,13 @@ class PersonPolicy
     /** Send a link to join as this person. */
     public function invite(User $user, Person $person): bool
     {
-        return $this->isUnclaimed($person) && $person->home->takesMembers() && $person->home->isFamily($user);
+        return $this->isUnclaimed($person) && $person->home->takesTreeMembers() && $person->home->isTreeFamily($user);
     }
 
     /** Make a memorial page for someone who has passed away. */
     public function makePage(User $user, Person $person): bool
     {
-        return ! $person->is_living && $person->memorial_id === null && $person->home->isFamily($user);
+        return ! $person->is_living && $person->memorial_id === null && $person->home->isTreeFamily($user);
     }
 
     /** Give the entry a page the user already looks after. */
@@ -102,6 +102,6 @@ class PersonPolicy
 
     private function looksAfter(User $user, Person $person): bool
     {
-        return $person->home->owner_id === $user->id || ($person->added_by === $user->id && $person->home->isFamily($user));
+        return $person->home->owner_id === $user->id || ($person->added_by === $user->id && $person->home->isTreeFamily($user));
     }
 }

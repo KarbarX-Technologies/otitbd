@@ -49,7 +49,9 @@
             @include('tree.nested', ['items' => [$layout->root]])
         </details>
         @include('tree.share')
-        <a href="{{ $tree->url('memorials.show') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ $tree->page->isOwnPageWhileAlive() ? __('editor.own_badge') : __('tree.to_page', ['name' => $tree->page->name]) }}</a>
+        @if ($tree->opensPage())
+            <a href="{{ $tree->url('memorials.show') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ $tree->page->isOwnPageWhileAlive() ? __('editor.own_badge') : __('tree.to_page', ['name' => $tree->page->name]) }}</a>
+        @endif
         <p class="text-center text-meta leading-[1.6] text-muted">{{ __('tree.not_legal') }}</p>
     </div>
 </x-layouts.app>

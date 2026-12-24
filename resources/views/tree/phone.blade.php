@@ -7,7 +7,7 @@
     $error = 'text-meta leading-[1.6] text-gold';
     // A child, or someone whose own page does not say when they were born: no number can be kept.
     $isOpen = $asksYear || $person->mayHavePhone();
-    $back = $person->home->isFamily(auth()->user()) ? route('memorials.family.tree', [$person->home, 'person' => $person->slug]) : route('people.show', $person);
+    $back = $person->home->isTreeFamily(auth()->user()) ? route('memorials.family.tree', [$person->home, 'person' => $person->slug]) : route('people.show', $person);
 @endphp
 <x-layouts.app :title="__('tree.phone_title')" :noindex="true" mood="still">
     <div class="flex justify-center px-4 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">

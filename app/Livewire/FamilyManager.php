@@ -107,9 +107,10 @@ class FamilyManager extends Component
             'isOwner' => $isOwner,
             'owner' => $memorial->owner,
             'active' => $active,
-            'pending' => ! $memorial->takesMembers() ? collect() : $memorial->members()->pending()->with(['user', 'inviter'])
+            'pending' => ! $memorial->takesTreeMembers() ? collect() : $memorial->members()->pending()->with(['user', 'inviter'])
                 ->when(! $isOwner, fn ($query) => $query->where('invited_by', $user->id))->get()
                 ->filter(fn (MemorialMember $member) => $isOwner || ! $member->waitsForOwner()),
+            'treeOnly' => $memorial->isOwnPageWhileAlive(),
             'names' => $active->mapWithKeys(fn (MemorialMember $member) => [$member->user_id => $member->label()]),
         ]);
     }

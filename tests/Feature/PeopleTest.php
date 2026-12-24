@@ -66,7 +66,7 @@ it('keeps the people an account added, and its own entry as a name', function ()
         ->and($self->is_living)->toBeTrue();
 });
 
-it('finds the same family pages in a query as one by one', function () {
+it('finds the same family trees in a query as one by one', function () {
     $user = User::factory()->create();
     $owned = familyPage(['owner_id' => $user->id]);
     $joined = familyPage();
@@ -76,8 +76,8 @@ it('finds the same family pages in a query as one by one', function () {
         $page->members()->create(['user_id' => $user->id, 'status' => $status]);
     }
 
-    $ids = Memorial::query()->familyOf($user)->pluck('id')->sort()->values()->all();
+    $ids = Memorial::query()->treeFamilyOf($user)->pluck('id')->sort()->values()->all();
 
-    expect($ids)->toBe([$owned->id, $joined->id])
-        ->and(Memorial::all()->filter(fn (Memorial $page) => $page->isFamily($user))->pluck('id')->sort()->values()->all())->toBe($ids);
+    expect($ids)->toBe([$owned->id, $joined->id, $own->id])
+        ->and(Memorial::all()->filter(fn (Memorial $page) => $page->isTreeFamily($user))->pluck('id')->sort()->values()->all())->toBe($ids);
 });
