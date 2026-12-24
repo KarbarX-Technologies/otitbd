@@ -1,0 +1,287 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\LinkType;
+use App\Models\FamilyLink;
+use App\Models\Memorial;
+use App\Models\Person;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * A page's family tree as one viewer may see it. Everything a screen shows comes from here, so
+ * a hidden person is never in a view at all.
+ *
+ * Someone is visible when the viewer is family of the page they were added from or of their own
+ * page; when their own page is publicly listed; or when they have passed away, have only a name,
+ * and were added from a page this viewer may open. The walk goes only from one visible person to
+ * the next, so nothing shows that somebody is missing.
+ *
+ * The caller has already checked that the viewer may open the page itself.
+ */
+class FamilyTree
+{
+    /** How far to follow links into other pages. Each round is two or three queries. */
+    private const ROUNDS = 5;
+
+    /** @var Collection<int, Person> everyone this viewer sees, by id */
+    public Collection $people;
+
+    public ?Person $root = null;
+
+    /** The viewer's own entry, if they are in this tree. */
+    public ?Person $you = null;
+
+    /** @var array<int, list<int>> */
+    private array $parents = [];
+
+    /** @var array<int, list<int>> */
+    private array $children = [];
+
+    /** @var array<int, list<int>> */
+    private array $spouses = [];
+
+    /** @var list<int> pages whose family the viewer is in */
+    private array $familyPages = [];
+
+    /** @var list<int> pages anyone may open */
+    private array $listedPages = [];
+
+    private function __construct(public readonly Memorial $page, public readonly ?User $viewer)
+    {
+        $this->people = new Collection;
+    }
+
+    public static function open(Memorial $page, ?User $viewer): self
+    {
+        $tree = new self($page, $viewer);
+        $root = Person::query()->where('memorial_id', $page->id)->first();
+        if ($root !== null) {
+            $tree->load($root);
+        }
+
+        return $tree;
+    }
+
+    /** Is the viewer family of the page that is open? */
+    public function isFamily(): bool
+    {
+        return in_array($this->page->id, $this->familyPages, true) || $this->page->isFamily($this->viewer);
+    }
+
+    /** Is there anyone besides the person of the page? */
+    public function hasRelatives(): bool
+    {
+        return $this->people->count() > 1;
+    }
+
+    public function find(string $slug): ?Person
+    {
+        return $this->people->firstWhere('slug', $slug);
+    }
+
+    /** Their own page, if this viewer may open it. */
+    public function pageOf(Person $person): ?Memorial
+    {
+        return $person->memorial_id !== null && $this->mayOpen($person->memorial_id) ? $person->memorial : null;
+    }
+
+    /** Where the name, years and living state come from: their page when it may be opened. */
+    public function shown(Person $person): Person|Memorial
+    {
+        return $this->pageOf($person) ?? $person;
+    }
+
+    /** May this viewer change things around this person? */
+    public function isInFamilyOf(Person $person): bool
+    {
+        return array_intersect($person->pageIds(), $this->familyPages) !== [];
+    }
+
+    /** @return Collection<int, Person> the father first */
+    public function parentsOf(Person $person): Collection
+    {
+        return $this->pick($this->parents[$person->id] ?? [])
+            ->sortBy(fn (Person $parent): array => [match ($parent->gender?->value) {
+                'male' => 0, 'female' => 1, default => 2
+            }, $parent->id])->values();
+    }
+
+    /** @return Collection<int, Person> the oldest first, unknown years last */
+    public function childrenOf(Person $person): Collection
+    {
+        return $this->byAge($this->children[$person->id] ?? []);
+    }
+
+    /** @return Collection<int, Person> */
+    public function spousesOf(Person $person): Collection
+    {
+        return $this->pick($this->spouses[$person->id] ?? []);
+    }
+
+    /**
+     * Spouses, then anyone they have a child with.
+     *
+     * @return Collection<int, Person>
+     */
+    public function partnersOf(Person $person): Collection
+    {
+        $ids = $this->spouses[$person->id] ?? [];
+        foreach ($this->children[$person->id] ?? [] as $child) {
+            $ids = [...$ids, ...array_diff($this->parents[$child], [$person->id])];
+        }
+
+        return $this->pick(array_values(array_unique($ids)));
+    }
+
+    /** @return Collection<int, Person> */
+    public function siblingsOf(Person $person): Collection
+    {
+        $ids = [];
+        foreach ($this->parents[$person->id] ?? [] as $parent) {
+            $ids = [...$ids, ...array_diff($this->children[$parent], [$person->id])];
+        }
+
+        return $this->byAge(array_values(array_unique($ids)));
+    }
+
+    public function areSpouses(Person $a, Person $b): bool
+    {
+        return in_array($b->id, $this->spouses[$a->id] ?? [], true);
+    }
+
+    private function load(Person $root): void
+    {
+        $people = [$root->id => $root];
+        $links = [];
+        $seen = [];
+        $pages = $root->pageIds();
+
+        for ($round = 0; $pages !== [] && $round < self::ROUNDS; $round++) {
+            $new = Person::query()->whereNotIn('id', array_keys($people))
+                ->where(fn ($query) => $query->whereIn('home_memorial_id', $pages)->orWhereIn('memorial_id', $pages))->get()->keyBy('id')->all();
+            if ($round === 0) {
+                $new[$root->id] = $root;
+            }
+            $people += $new;
+
+            $far = [];
+            foreach (FamilyLink::query()->touching(array_keys($new))->get() as $link) {
+                $links[$link->id] = $link;
+                $far = [...$far, $link->from_person_id, $link->to_person_id];
+            }
+            $far = array_values(array_diff(array_unique($far), array_keys($people)));
+            if ($far !== []) {
+                $people += Person::query()->whereKey($far)->get()->keyBy('id')->all();
+            }
+
+            $seen = [...$seen, ...$pages];
+            $pages = array_values(array_diff($this->pagesOf($people), $seen));
+        }
+
+        $this->keepVisible($root, $people, $links);
+    }
+
+    /**
+     * @param  array<int, Person>  $people
+     * @param  array<int, FamilyLink>  $links
+     */
+    private function keepVisible(Person $root, array $people, array $links): void
+    {
+        $pages = $this->pagesOf($people);
+        $this->listedPages = array_values(Memorial::query()->publiclyListed()->whereKey($pages)->pluck('id')->all());
+        $this->familyPages = $this->viewer === null ? []
+            : array_values(Memorial::query()->familyOf($this->viewer)->whereKey($pages)->pluck('id')->all());
+
+        $visible = array_filter($people, $this->sees(...));
+        $next = [];
+        foreach ($links as $link) {
+            [$from, $to] = [$link->from_person_id, $link->to_person_id];
+            if (isset($visible[$from], $visible[$to])) {
+                $next[$from][] = $to;
+                $next[$to][] = $from;
+            }
+        }
+
+        $reached = [$root->id => $visible[$root->id]];
+        $queue = [$root->id];
+        while ($queue !== []) {
+            foreach ($next[array_shift($queue)] ?? [] as $id) {
+                if (! isset($reached[$id])) {
+                    $reached[$id] = $visible[$id];
+                    $queue[] = $id;
+                }
+            }
+        }
+
+        foreach ($links as $link) {
+            [$from, $to] = [$link->from_person_id, $link->to_person_id];
+            if (! isset($reached[$from], $reached[$to])) {
+                continue;
+            }
+            if ($link->type === LinkType::ParentOf) {
+                $this->children[$from][] = $to;
+                $this->parents[$to][] = $from;
+            } else {
+                $this->spouses[$from][] = $to;
+                $this->spouses[$to][] = $from;
+            }
+        }
+
+        $this->root = $root;
+        $this->people = (new \Illuminate\Database\Eloquent\Collection($reached))->load('memorial.portrait')->keyBy('id')->toBase();
+        // Someone in two joined trees may have an entry in each: the one of this page comes first.
+        $this->you = $this->viewer === null ? null : $this->people->where('user_id', $this->viewer->id)
+            ->sortBy(fn (Person $person): int => $person->home_memorial_id === $this->page->id ? 0 : 1)->first();
+    }
+
+    private function sees(Person $person): bool
+    {
+        if (in_array($person->home_memorial_id, $this->familyPages, true)) {
+            return true;
+        }
+
+        return $person->memorial_id !== null ? $this->mayOpen($person->memorial_id)
+            : ! $person->is_living && $this->mayOpen($person->home_memorial_id);
+    }
+
+    private function mayOpen(int $pageId): bool
+    {
+        return $pageId === $this->page->id || in_array($pageId, $this->familyPages, true) || in_array($pageId, $this->listedPages, true);
+    }
+
+    /**
+     * @param  array<int, Person>  $people
+     * @return list<int>
+     */
+    private function pagesOf(array $people): array
+    {
+        $pages = [];
+        foreach ($people as $person) {
+            foreach ($person->pageIds() as $id) {
+                $pages[$id] = $id;
+            }
+        }
+
+        return array_values($pages);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Person>
+     */
+    private function pick(array $ids): Collection
+    {
+        return $this->people->only($ids)->sortKeys()->values();
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Person>
+     */
+    private function byAge(array $ids): Collection
+    {
+        return $this->pick($ids)->sortBy(fn (Person $person): array => [$this->shown($person)->birth_year ?? 9999, $person->id])->values();
+    }
+}

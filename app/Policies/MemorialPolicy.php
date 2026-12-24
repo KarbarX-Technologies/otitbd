@@ -120,6 +120,12 @@ class MemorialPolicy
         return $memorial->takesMembers() && $memorial->isFamily($user);
     }
 
+    /** Add people to the family tree: the page's family, also on one's own page. Not on a page with no owner. */
+    public function growTree(User $user, Memorial $memorial): bool
+    {
+        return $memorial->owner_id !== null && $memorial->notable_field === null && $memorial->isFamily($user);
+    }
+
     /** Remove a relative, or answer anyone who asks to join. */
     public function manageMembers(User $user, Memorial $memorial): bool
     {
