@@ -1,6 +1,6 @@
 # Family tree: core and tree view
 
-Date: 2026-12-23. Status: built on 2026-12-24, switched off
+Date: 2026-12-23. Status: built and live on 2026-12-24
 (`docs/superpowers/plans/2026-12-24-family-tree.md`).
 
 Look: `design/family-tree/` (pictures) and the canvas at

@@ -310,9 +310,9 @@ the owner answers it; then move it to Decided with the date.
 - Order: (1) family members, shared photos and handing over a page, (2) the
   tree, (3) finding and merging repeats, (4) "are we related?". Specs for the
   first two are in `docs/superpowers/specs/`.
-- The tree is built, switched off (`FEATURE_FAMILY_TREE`). It goes on for the
-  live site only when the owner says so. Merging two families' trees comes
-  next.
+- The tree is built and on for the live site since 2026-12-24
+  (`FEATURE_FAMILY_TREE`), as the owner decided. Merging two families' trees
+  comes next.
 - A relative who has passed away and has only a name is always shown to anyone
   who may open the page; there is no switch. Living people stay hidden without
   their consent, and so does a relative whose own page is family-only or
