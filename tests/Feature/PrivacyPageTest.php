@@ -20,3 +20,14 @@ it('opens in English when chosen', function () {
         ->assertSeeText('24 December 2026')
         ->assertSeeText('Who sees what');
 });
+
+it('says what a family tree keeps, who sees the living, and how to take a name out', function (string $locale, array $lines) {
+    $page = withSession(['locale' => $locale])->get(route('privacy'))->assertOk();
+
+    foreach ($lines as $line) {
+        $page->assertSeeText($line);
+    }
+})->with([
+    'Bangla' => ['bn', ['পরিবারের গাছে:', 'জীবিত মানুষের নাম দেখে শুধু সেই পাতার পরিবার', 'আপনি নিজে তা সরাতে পারেন']],
+    'English' => ['en', ['In a family tree:', 'a living person is seen only by the family of the page they were added from', 'you can take it out yourself']],
+]);

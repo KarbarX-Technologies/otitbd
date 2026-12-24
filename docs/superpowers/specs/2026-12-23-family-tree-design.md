@@ -1,7 +1,7 @@
 # Family tree: core and tree view
 
-Date: 2026-12-23. Status: approved; plan written on 2026-12-24
-(`docs/superpowers/plans/2026-12-24-family-tree.md`), not built yet.
+Date: 2026-12-23. Status: built on 2026-12-24, switched off
+(`docs/superpowers/plans/2026-12-24-family-tree.md`).
 
 Look: `design/family-tree/` (pictures) and the canvas at
 https://claude.ai/artifact/172JGjLzdQt8jCPSFxwyHQ. All people in it are
