@@ -18,8 +18,14 @@
                 @if ($occasion->note)
                     <p class="leading-[1.7] wrap-anywhere whitespace-pre-line">{{ $occasion->note }}</p>
                 @endif
-                <h2 id="guests-heading" class="font-serif text-xl font-medium text-ink">{{ $guests->isEmpty() ? __('occasions.no_guests') : $words->count('occasions.guests', $guests->count()) }}</h2>
-                @if ($guests->isNotEmpty())
+                <h2 id="guests-heading" class="font-serif text-xl font-medium text-ink">{{ $count === 0 ? __('occasions.no_guests') : $words->count('occasions.guests', $count) }}</h2>
+                @if ($count > 0 && ! $tree->you)
+                    <p class="text-meta leading-[1.7]"><a href="{{ route('memorials.family', $occasion->memorial) }}" class="text-sage underline underline-offset-4">{{ __('occasions.mark_me') }}</a></p>
+                @endif
+                @foreach ($groups as $side => $guests)
+                    @if ($side !== '')
+                        <h3 class="-mb-2 text-ui font-semibold text-gold">{{ __('occasions.sides.'.$side) }}</h3>
+                    @endif
                     <ul class="flex flex-col divide-y divide-line">
                         @foreach ($guests as $person)
                             <li class="flex items-center justify-between gap-4">
@@ -35,9 +41,12 @@
                             </li>
                         @endforeach
                     </ul>
-                @endif
+                @endforeach
             </section>
             <a href="{{ $pick() }}" class="inline-flex min-h-13 w-full items-center justify-center rounded-button bg-sage px-6 text-center text-md font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('occasions.start') }}</a>
+            @if ($count > 0)
+                <a href="{{ route('occasions.print', $occasion) }}" class="-mt-3 inline-flex min-h-13 w-full items-center justify-center rounded-button border border-sage-mid bg-surface-raised px-6 text-center text-md font-medium text-sage hover:bg-sage-tint">{{ __('occasions.print') }}</a>
+            @endif
             <div class="flex flex-wrap justify-center gap-x-6">
                 <a href="{{ route('occasions.edit', $occasion) }}" class="{{ $quiet }}">{{ __('occasions.edit') }}</a>
                 @include('occasions.delete')

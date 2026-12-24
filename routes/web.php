@@ -76,6 +76,7 @@ Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'
     Route::get('/create', 'create')->name('create');
     Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
     Route::get('/{occasion}', 'show')->name('show');
+    Route::get('/{occasion}/print', 'print')->name('print');
     Route::get('/{occasion}/edit', 'edit')->name('edit');
     Route::put('/{occasion}', 'update')->name('update');
     Route::delete('/{occasion}', 'destroy')->name('destroy');

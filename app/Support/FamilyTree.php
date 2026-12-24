@@ -231,6 +231,17 @@ class FamilyTree
             ?? ($this->you !== null ? __('kinship.you') : ($person->id === $this->root?->id ? __('kinship.middle') : '')))->all();
     }
 
+    /** @return array<int, string> the viewer's side each person is on, as Kinship::side() says; nobody's until the viewer is in the tree */
+    public function sides(): array
+    {
+        if ($this->you === null) {
+            return [];
+        }
+        $kin = new Kinship($this, $this->you);
+
+        return $this->people->map($kin->side(...))->all();
+    }
+
     /** @return Collection<int, Person> the father first */
     public function parentsOf(Person $person): Collection
     {

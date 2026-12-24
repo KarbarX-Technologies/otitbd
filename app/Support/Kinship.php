@@ -43,6 +43,17 @@ class Kinship
         return ($steps === null ? null : $this->word($steps) ?? $this->joined($steps)) ?? __('kinship.relative');
     }
 
+    /**
+     * Whose side of the family they are on: father, mother or parent (not known which); husband,
+     * wife or spouse; own for $from, their children, brothers and sisters.
+     */
+    public function side(Person $person): string
+    {
+        $first = $this->steps[$person->id][0] ?? '';
+
+        return in_array($first, ['father', 'mother', 'parent', 'husband', 'wife', 'spouse'], true) ? $first : 'own';
+    }
+
     /** Breadth first, blood before marriage, so the nearest relation wins. */
     private function walk(FamilyTree $tree, Person $from): void
     {

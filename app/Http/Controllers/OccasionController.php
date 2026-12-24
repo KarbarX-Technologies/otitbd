@@ -18,6 +18,9 @@ use Illuminate\Validation\ValidationException;
 /** Private guest lists picked from a family tree. To anyone but their maker they do not exist. */
 class OccasionController extends Controller
 {
+    /** The sides of the family in the order they are listed. */
+    private const SIDES = ['father', 'mother', 'parent', 'husband', 'wife', 'spouse', 'own'];
+
     public function index(Request $request): View
     {
         $user = $this->user($request);
@@ -59,14 +62,18 @@ class OccasionController extends Controller
     public function show(Request $request, Occasion $occasion): View
     {
         $this->allow('view', $occasion);
-        $tree = FamilyTree::open($occasion->memorial, $this->user($request));
-        $words = new PersonWords($tree, $tree->root === null ? [] : $tree->labels($tree->root));
 
-        return view('occasions.show', [
-            'occasion' => $occasion,
-            'words' => $words,
-            'guests' => $tree->people->only($occasion->guests()->pluck('person_id')->all())
-                ->sortBy(fn (Person $person): array => [$words->label($person), $words->name($person)])->values(),
+        return view('occasions.show', $this->list($request, $occasion));
+    }
+
+    /** On paper, for the living only. Notes come along when asked for. */
+    public function print(Request $request, Occasion $occasion): View
+    {
+        $this->allow('view', $occasion);
+
+        return view('occasions.print', [
+            ...$this->list($request, $occasion, livingOnly: true),
+            'notes' => $request->boolean('notes') ? $occasion->guests()->get()->pluck('note', 'person_id')->filter() : null,
         ]);
     }
 
@@ -110,6 +117,22 @@ class OccasionController extends Controller
         $occasion->guests()->where('person_id', $person->id)->delete();
 
         return back();
+    }
+
+    /** @return array{occasion: Occasion, tree: FamilyTree, words: PersonWords, count: int, groups: Collection<string, Collection<int, Person>>} */
+    private function list(Request $request, Occasion $occasion, bool $livingOnly = false): array
+    {
+        $tree = FamilyTree::open($occasion->memorial, $this->user($request));
+        $words = new PersonWords($tree, $tree->root === null ? [] : $tree->labels($tree->root));
+        $sides = $tree->sides();
+        $guests = $tree->people->only($occasion->guests()->pluck('person_id')->all())
+            ->filter(fn (Person $person): bool => ! $livingOnly || $person->isAlive())
+            ->sortBy(fn (Person $person): array => [$words->label($person), $words->name($person)]);
+        /** @var Collection<string, Collection<int, Person>> $groups */
+        $groups = $guests->groupBy(fn (Person $person): string => $sides[$person->id] ?? '')
+            ->sortBy(fn (Collection $people, string $side): int => (int) array_search($side, self::SIDES, true));
+
+        return ['occasion' => $occasion, 'tree' => $tree, 'words' => $words, 'count' => $guests->count(), 'groups' => $groups];
     }
 
     private function toTree(Occasion $occasion): RedirectResponse
