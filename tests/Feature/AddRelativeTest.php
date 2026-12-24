@@ -11,6 +11,10 @@ use App\Models\User;
 use App\Support\FamilyTree;
 use Illuminate\Validation\ValidationException;
 
+use function Pest\Laravel\actingAs;
+
+beforeEach(fn () => config()->set('features.family_tree', true));
+
 /** Add someone as the owner of the page. */
 function addTo(Memorial $page, Person $to, Relation $relation, Person|string $who = 'নতুন', ?Person $otherParent = null, bool $married = false): Person
 {
@@ -108,4 +112,83 @@ it('does not take a man\'s page for a mother', function () {
 
     expect(fn () => addTo($page, $root, Relation::Mother, $man))->toThrow(ValidationException::class, __('tree.errors.other_word'))
         ->and(FamilyLink::query()->count())->toBe(0);
+});
+
+/**
+ * A person with both parents, and another wife of the father.
+ *
+ * @return array{0: Memorial, 1: Person, 2: Person, 3: Person, 4: Person} page, person, father, mother, other wife
+ */
+function twoWives(): array
+{
+    $page = familyPage();
+    $root = Person::ofPage($page);
+    $father = addTo($page, $root, Relation::Father, 'রহিম');
+    $mother = addTo($page, $root, Relation::Mother, 'সালমা', married: true);
+    $other = addTo($page, $father, Relation::Wife, 'হাসিনা');
+
+    return [$page, $root, $father, $mother, $other];
+}
+
+/** @return list<int> the parents of the last person added */
+function parentsOfNewest(): array
+{
+    return FamilyLink::query()->where('type', LinkType::ParentOf)
+        ->where('to_person_id', Person::query()->max('id'))->orderBy('from_person_id')->pluck('from_person_id')->all();
+}
+
+it('gives a brother or sister the parents the family chose, the same ones when nothing is said', function (Closure $chosen, array $expected) {
+    [$page, $root, $father, $mother, $other] = $family = twoWives();
+    $parents = $chosen(...$family);
+
+    actingAs($page->owner)->post(route('memorials.family.store', $page), [
+        'to' => $root->slug, 'relation' => 'sister', 'name_bn' => 'নতুন', 'living' => 'no', ...($parents === null ? [] : ['parents' => $parents]),
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    expect(Person::query()->count())->toBe(5)
+        ->and(parentsOfNewest())->toBe(array_map(fn (int $i): int => $family[$i]->id, $expected));
+})->with([
+    'nothing said' => [fn () => null, [2, 3]],
+    'the same two' => [fn ($page, $root, $father, $mother) => "$father->slug,$mother->slug", [2, 3]],
+    'the other wife' => [fn ($page, $root, $father, $mother, $other) => "$father->slug,$other->slug", [2, 4]],
+    'only the father' => [fn ($page, $root, $father) => $father->slug, [2]],
+    'only the mother' => [fn ($page, $root, $father, $mother) => $mother->slug, [3]],
+]);
+
+it('adds nobody when the chosen parents are not on the list', function (Closure $chosen) {
+    [$page, $root] = $family = twoWives();
+    $parents = $chosen(...$family);
+    $people = Person::query()->count();
+
+    actingAs($page->owner)->post(route('memorials.family.store', $page), [
+        'to' => $root->slug, 'relation' => 'brother', 'name_bn' => 'নতুন', 'living' => 'no', 'parents' => $parents,
+    ])->assertSessionHasErrors('parents');
+
+    expect(Person::query()->count())->toBe($people);
+})->with([
+    'two wives' => [fn ($page, $root, $father, $mother, $other) => "$mother->slug,$other->slug"],
+    'someone of another family' => [fn ($page, $root, $father) => $father->slug.','.Person::ofPage(familyPage())->slug],
+    'a list' => [fn ($page, $root, $father) => [$father->slug]],
+]);
+
+it('does not look at the chosen parents for any other relation', function () {
+    [$page, $root, $father] = twoWives();
+
+    actingAs($page->owner)->post(route('memorials.family.store', $page), [
+        'to' => $root->slug, 'relation' => 'son', 'name_bn' => 'নতুন', 'living' => 'no', 'parents' => $father->slug,
+    ])->assertSessionHasNoErrors();
+
+    expect(parentsOfNewest())->toBe([$root->id]);
+});
+
+it('keeps the question about parents closed, and leaves it out when there is one answer', function () {
+    [$page, $root, $father] = twoWives();
+    $form = fn (Person $to) => actingAs($page->owner)->get(route('memorials.family.add', [$page, 'to' => $to->slug, 'as' => 'brother']))->assertOk();
+
+    $form($root)->assertSee(__('tree.parents_differ'))
+        ->assertSeeInOrder(['রহিম ও সালমা', 'রহিম ও হাসিনা', 'রহিম, মা জানা নেই', 'সালমা, বাবা জানা নেই'])
+        ->assertDontSee(' open>', false);
+    $form($father)->assertDontSee(__('tree.parents_differ'));
+    addTo($page, $father, Relation::Father);
+    $form($father)->assertDontSee(__('tree.parents_differ'));
 });

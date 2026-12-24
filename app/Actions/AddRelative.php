@@ -25,16 +25,17 @@ class AddRelative
      * @param  Person|array<string, mixed>  $who
      * @param  Person|null  $otherParent  of a son or daughter
      * @param  bool  $married  a new father or mother is also the spouse of the parent already there
+     * @param  list<Person>|null  $parents  of a brother or sister; the same as the other's when null
      */
-    public function handle(FamilyTree $tree, Memorial $home, Person $to, Relation $relation, Person|array $who, User $by, ?Person $otherParent = null, bool $married = false): Person
+    public function handle(FamilyTree $tree, Memorial $home, Person $to, Relation $relation, Person|array $who, User $by, ?Person $otherParent = null, bool $married = false, ?array $parents = null): Person
     {
-        return DB::transaction(function () use ($tree, $home, $to, $relation, $who, $by, $otherParent, $married): Person {
+        return DB::transaction(function () use ($tree, $home, $to, $relation, $who, $by, $otherParent, $married, $parents): Person {
             Memorial::query()->lockForUpdate()->findOrFail($home->id);
             $this->checkParents($to, $relation);
             if ($relation->isPartner() && $to->gender !== null && $relation->gender($to->gender) === $to->gender) {
                 $this->refuse('other_word');
             }
-            if ($relation->isParent() === false && ! $relation->isChild() && ! $relation->isPartner() && $tree->parentsOf($to)->isEmpty()) {
+            if ($relation->isSibling() && $tree->parentsOf($to)->isEmpty()) {
                 $this->refuse('parent_first');
             }
 
@@ -44,7 +45,7 @@ class AddRelative
                 $relation->isParent() => $this->link->handle(LinkType::ParentOf, $person, $to, $by),
                 $relation->isChild() => $this->link->handle(LinkType::ParentOf, $to, $person, $by),
                 $relation->isPartner() => $this->link->handle(LinkType::SpouseOf, $to, $person, $by),
-                default => $tree->parentsOf($to)->each(fn (Person $parent) => $this->link->handle(LinkType::ParentOf, $parent, $person, $by)),
+                default => collect($parents ?? $tree->parentsOf($to))->each(fn (Person $parent) => $this->link->handle(LinkType::ParentOf, $parent, $person, $by)),
             };
             if ($relation->isChild() && $otherParent !== null) {
                 $this->link->handle(LinkType::ParentOf, $otherParent, $person, $by);

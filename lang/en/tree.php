@@ -56,6 +56,9 @@ return [
     'other_parent' => 'Their other parent',
     'not_known' => 'Not known',
     'married' => 'They were married to :name',
+    'parents_differ' => 'Not the same two parents?',
+    'their_parents' => 'Their parents',
+    'only_parent' => ['male' => ':name, mother not known', 'female' => ':name, father not known', 'unknown' => ':name, the other not known'],
     'own_page' => 'Someone from a page you made?',
     'own_page_none' => 'No, I will write a new name',
     'save_add' => 'Add to the tree',
@@ -193,6 +196,7 @@ return [
         'name' => 'Write the name.',
         'living' => 'Choose living or passed away.',
         'year' => 'Write a four-digit year, such as 1965.',
+        'parents' => 'Choose their parents from the list.',
         'relation' => 'Choose who they are.',
     ],
     'relations' => [

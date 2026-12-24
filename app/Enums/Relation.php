@@ -26,6 +26,11 @@ enum Relation: string
         return $this === self::Son || $this === self::Daughter;
     }
 
+    public function isSibling(): bool
+    {
+        return $this === self::Brother || $this === self::Sister;
+    }
+
     public function isPartner(): bool
     {
         return in_array($this, [self::Spouse, self::Wife, self::Husband], true);

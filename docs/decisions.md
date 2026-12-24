@@ -316,6 +316,9 @@ the owner answers it; then move it to Decided with the date.
   brother or son a man, and a husband and wife are always one of each. Only when
   no word has said it yet does a form ask, and then in those words (স্ত্রী or
   স্বামী). A correction for one of a couple corrects the other.
+- Brothers and sisters (2026-12-25): a new one gets the same parents without being
+  asked. A closed line on the form is for those who share only one; the word
+  stays ভাই or বোন, never সৎ ভাই.
 - One person has one page, and the family shares it. A relative who has joined
   adds photos, stories and relatives straight away; the page's owner approves
   what the public sees and can remove anything.

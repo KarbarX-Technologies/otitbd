@@ -59,6 +59,24 @@
                         </select>
                     </div>
                 @endif
+                {{-- For a brother or sister: the same parents, unless the family says otherwise. --}}
+                @if (count($parentChoices) > 1)
+                    <details class="hidden group-has-[#is-brother:checked]:block group-has-[#is-sister:checked]:block" @if ($errors->has('parents') || old('parents', array_key_first($parentChoices)) !== array_key_first($parentChoices)) open @endif>
+                        <summary class="flex min-h-11 cursor-pointer items-center text-ui text-sage underline underline-offset-4">{{ __('tree.parents_differ') }}</summary>
+                        <div class="flex flex-col gap-2">
+                            <label for="parents" class="{{ $label }}">{{ __('tree.their_parents') }}</label>
+                            <select id="parents" name="parents" class="{{ $select }}" @error('parents') aria-describedby="parents-error" @enderror>
+                                @foreach ($parentChoices as $value => $couple)
+                                    @php($names = array_map(fn ($parent) => $tree->shown($parent)->name, $couple))
+                                    <option value="{{ $value }}" @selected(old('parents') === $value)>{{ count($couple) > 1
+                                        ? __('tree.and', ['first' => $names[0], 'last' => $names[1]])
+                                        : __('tree.only_parent.'.($couple[0]->gender->value ?? 'unknown'), ['name' => $names[0]]) }}</option>
+                                @endforeach
+                            </select>
+                            @error('parents') <p id="parents-error" role="alert" class="text-meta leading-[1.6] text-gold">{{ $message }}</p> @enderror
+                        </div>
+                    </details>
+                @endif
                 {{-- For a second parent: are the two married? --}}
                 @if ($parents->count() === 1)
                     <label class="hidden min-h-11 cursor-pointer items-center gap-3 text-ui group-has-[#is-father:checked]:flex group-has-[#is-mother:checked]:flex">

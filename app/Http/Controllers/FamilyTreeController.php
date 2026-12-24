@@ -120,6 +120,7 @@ class FamilyTreeController extends Controller
             'chosen' => $chosen,
             'partners' => $tree->partnersOf($to),
             'parents' => $tree->parentsOf($to),
+            'parentChoices' => $this->parentChoices($tree, $to),
             'pages' => $this->ownPages($tree),
         ]);
     }
@@ -133,11 +134,18 @@ class FamilyTreeController extends Controller
         abort_if($home === null || $user === null, 404);
 
         $request->validate(['relation' => ['required', Rule::enum(Relation::class)]], ['relation.*' => __('tree.errors.relation')]);
+        $relation = Relation::from((string) $request->input('relation'));
+        $parents = null;
+        if ($relation->isSibling()) {
+            $choices = $this->parentChoices($tree, $to);
+            $request->validate(['parents' => ['nullable', Rule::in(array_keys($choices))]], ['parents' => __('tree.errors.parents')]);
+            $parents = $choices[(string) $request->input('parents')] ?? null;
+        }
         $page = $this->ownPages($tree)->firstWhere('slug', $request->input('page'));
         $otherParent = $tree->partnersOf($to)->firstWhere('slug', $request->input('other_parent'));
 
-        $add->handle($tree, $home, $to, Relation::from((string) $request->input('relation')),
-            $page !== null ? Person::ofPage($page) : PersonFacts::from($request), $user, $otherParent, $request->boolean('married'));
+        $add->handle($tree, $home, $to, $relation,
+            $page !== null ? Person::ofPage($page) : PersonFacts::from($request), $user, $otherParent, $request->boolean('married'), $parents);
 
         return redirect()->to($tree->url('memorials.family', ['person' => $to->slug]))->with('status', __('tree.added'));
     }
@@ -228,6 +236,37 @@ class FamilyTreeController extends Controller
             $relation === Relation::Brother, $relation === Relation::Sister => $parents->isNotEmpty(),
             default => true,
         }));
+    }
+
+    /**
+     * Who the parents of a new brother or sister can be: the same as this person's, which comes
+     * first, or one of them with someone else they had a family with, or with nobody known.
+     *
+     * @return array<string, list<Person>> by the value the form sends
+     */
+    private function parentChoices(FamilyTree $tree, Person $to): array
+    {
+        $parents = $tree->parentsOf($to);
+        if ($parents->isEmpty()) {
+            return [];
+        }
+
+        $sets = [$parents->all()];
+        foreach ($parents as $parent) {
+            foreach ($tree->partnersOf($parent)->whereNotIn('id', [$to->id, ...$parents->pluck('id')]) as $partner) {
+                $sets[] = [$parent, $partner];
+            }
+        }
+        foreach ($parents as $parent) {
+            $sets[] = [$parent];
+        }
+
+        $choices = [];
+        foreach ($sets as $set) {
+            $choices[implode(',', array_map(fn (Person $parent): string => $parent->slug, $set))] ??= array_values($set);
+        }
+
+        return $choices;
     }
 
     /**
