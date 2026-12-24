@@ -62,7 +62,7 @@ return [
     'wait_tell' => 'Tell them on WhatsApp',
     'wait_message' => 'I asked to join the page of :name on OtitBD. Please open "My pages" and have a look.',
 
-    'members_link' => 'Family',
+    'members_link' => 'Family members',
     'add_link' => 'Add photos or a memory',
     'add_title' => 'Add photos and a memory',
     'add_wait_note' => 'The family sees what you add straight away. Others see it once the person who looks after the page agrees.',
