@@ -162,6 +162,31 @@ class FamilyTree
         return route($route, [$this->page, ...$query, ...$this->key()]);
     }
 
+    /** May this tree be sent to people outside the family at all? Not while the person of the page is living. */
+    public function isOpenToGuests(): bool
+    {
+        return ! $this->page->is_living && match ($this->page->visibility) {
+            Visibility::Public => $this->page->isPubliclyListed(),
+            Visibility::Link => true,
+            Visibility::Family => false,
+        };
+    }
+
+    /**
+     * The address of the whole tree to send to anyone, with the secret key of a link-only page.
+     * Null when a guest may not open it, or would find nobody there. It never names one person:
+     * a guest may not see them.
+     */
+    public function shareUrl(): ?string
+    {
+        if (! $this->isOpenToGuests()) {
+            return null;
+        }
+        $guest = $this->viewer === null ? $this : self::open($this->page, null);
+
+        return $guest->hasRelatives() ? route('memorials.family.tree', [$this->page, ...$guest->key()]) : null;
+    }
+
     /** The address of someone's own page, if this viewer may open it. */
     public function pageUrl(Person $person): ?string
     {

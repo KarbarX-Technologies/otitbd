@@ -133,6 +133,7 @@
                 <a href="{{ $tree->url('memorials.show') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ $tree->page->isOwnPageWhileAlive() ? __('editor.own_badge') : __('tree.to_page', ['name' => $tree->page->name]) }}</a>
             </div>
 
+            @include('tree.share')
             @if ($tree->isFamily() && $tree->viewer?->kin_words)
                 <form method="POST" action="{{ route('kin-words') }}" class="self-center">
                     @csrf
