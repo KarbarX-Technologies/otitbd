@@ -8,6 +8,7 @@ use App\Models\Memorial;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\FamilyTree;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -211,9 +212,25 @@ it('shows in the list of brothers and sisters who has a page', function () {
     $hasan = personNamed('হাসান মাহমুদ');
     $other = Memorial::factory()->create(['owner_id' => $page->owner_id]);
     linkUp(LinkType::ParentOf, Person::ofPage($page), Person::ofPage($other));
-    $list = fn () => get(route('memorials.family', [$page, 'person' => $hasan->slug]))->assertOk();
+    // What follows the heading; nothing when there is no list.
+    $list = fn (): string => explode(__('tree.siblings'), (string) get(route('memorials.family', [$page, 'person' => $hasan->slug]))->assertOk()->getContent(), 2)[1] ?? '';
 
-    $list()->assertSee('is-row is-arch', false)->assertSeeInOrder([__('tree.siblings'), __('tree.state_page')]);
+    expect($list())->toContain(__('tree.state_page'));
     $other->update(['visibility' => Visibility::Family]);
-    $list()->assertDontSee('is-row is-arch', false);
+    expect(str_contains($list(), __('tree.state_page')))->toBeFalse();
+});
+
+it('draws the close family in the look of the whole tree: a circle is living, a leaf has passed away', function () {
+    $page = malek();
+    $row = fn (string $html, string $name): string => Str::afterLast(Str::before($html, $name), '<a ');
+    $family = (string) actingAs(ownerOf($page))->get(route('memorials.family', $page))->assertOk()->getContent();
+
+    expect($row($family, 'কামাল হোসেন'))->toContain('kin-tile')
+        ->and(str_contains($row($family, 'কামাল হোসেন'), 'is-passed'))->toBeFalse()
+        ->and($row($family, 'হাসান মাহমুদ'))->toContain('kin-tile is-passed')
+        ->and(str_contains($family, 'class="wreath"'))->toBeFalse();
+
+    $own = fn (string $name): string => (string) actingAs(ownerOf($page))->get(route('people.show', personNamed($name)))->assertOk()->getContent();
+    expect($own('হাসান মাহমুদ'))->toContain('kin-face is-passed')
+        ->and($own('কামাল হোসেন'))->toContain('class="kin-face"');
 });

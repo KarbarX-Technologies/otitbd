@@ -17,12 +17,11 @@
     if ($rows->isEmpty() || $rest->isNotEmpty()) {
         $rows->push([null, $rest]);
     }
-    $wreath = $parents->count() + $partners->count() + $children->count() < 12;
     $isAlone = ! $tree->hasRelatives();
 @endphp
 <x-layouts.app :title="$title" :noindex="true" mood="calm">
     <div class="flex justify-center px-4 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
-        <div class="flex w-full max-w-130 min-w-0 flex-col gap-6">
+        <div class="kin flex w-full max-w-130 min-w-0 flex-col gap-6">
             @if (session('status'))
                 <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
             @endif
@@ -51,9 +50,9 @@
             <div class="flex flex-col">
                 {{-- Parents --}}
                 @if ($parents->isNotEmpty() || $canAdd)
-                    <div @class(['tree-row grid grid-cols-2 gap-x-4', 'is-pair' => $parents->count() === 2])>
+                    <div class="kin-couple">
                         @foreach ($parents as $parent)
-                            <x-tree.person :tree="$tree" :person="$parent" :label="$labels[$parent->id]" :wreath="$wreath" />
+                            <x-tree.person :tree="$tree" :words="$words" :person="$parent" />
                         @endforeach
                         @if ($canAdd && $parents->count() < 2)
                             @foreach ([Relation::Father, Relation::Mother] as $place)
@@ -63,35 +62,38 @@
                             @endforeach
                         @endif
                     </div>
-                    <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true" class="tree-line"><path vector-effect="non-scaling-stroke" @if ($parents->isEmpty()) stroke-dasharray="2 7" @endif d="M50 0V14Q26 14 26 34" /></svg>
+                    {{-- Down to the person: on the left when someone stands beside them. --}}
+                    @php($down = $partners->isNotEmpty() || $canAdd ? 25 : 50)
+                    <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true" class="kin-lines kin-down"><path class="is-open" vector-effect="non-scaling-stroke" @if ($parents->isEmpty()) stroke-dasharray="2 7" @endif d="M50 0C50 17 {{ $down }} 17 {{ $down }} 34" /></svg>
                 @endif
 
                 {{-- The person, with each spouse and their children --}}
                 @foreach ($rows as [$partner, $theirs])
-                    <div @class(['tree-row grid grid-cols-2 gap-x-4', 'is-pair' => $partner !== null, 'mt-8' => ! $loop->first])>
+                    <div @class(['kin-couple', 'mt-8' => ! $loop->first])>
                         @if ($loop->first)
-                            <x-tree.person :tree="$tree" :person="$middle" :label="$labels[$middle->id]" middle />
+                            <x-tree.person :tree="$tree" :words="$words" :person="$middle" middle />
                         @else
-                            <p class="text-center text-meta text-muted"><span></span><span>{{ $name }}</span></p>
+                            <p class="kin-row"><span class="kin-line">{{ $name }}</span></p>
                         @endif
                         @if ($partner)
-                            <x-tree.person :tree="$tree" :person="$partner" :label="$labels[$partner->id]" :wreath="$wreath" />
+                            <x-tree.person :tree="$tree" :words="$words" :person="$partner" />
                         @elseif ($canAdd && $partners->isEmpty())
                             <x-tree.place :tree="$tree" :to="$middle" :as="Relation::Spouse" />
                         @endif
                     </div>
                     @if ($theirs->isNotEmpty() || ($canAdd && $children->isEmpty() && $loop->last))
                         @php($across = min(3, max(1, $theirs->count())))
-                        <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true" class="tree-line">
+                        <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true" class="kin-lines kin-down">
                             @for ($i = 0; $i < $across; $i++)
-                                <path vector-effect="non-scaling-stroke" @if ($theirs->isEmpty()) stroke-dasharray="2 7" @endif d="M50 0V8Q{{ 100 / $across * ($i + 0.5) }} 8 {{ 100 / $across * ($i + 0.5) }} 34" />
+                                @php($at = round(100 / $across * ($i + 0.5), 2))
+                                <path class="is-open" vector-effect="non-scaling-stroke" @if ($theirs->isEmpty()) stroke-dasharray="2 7" @endif d="M50 0C50 17 {{ $at }} 17 {{ $at }} 34" />
                             @endfor
                         </svg>
-                        <div @class(['tree-row grid gap-x-3', 'grid-cols-1 justify-items-center' => $across === 1, 'grid-cols-2' => $across === 2, 'grid-cols-3' => $across === 3])>
+                        <div @class(['kin-children', 'is-one' => $across === 1]) style="grid-template-columns: repeat({{ $across }}, minmax(0, 1fr))">
                             @forelse ($theirs as $child)
-                                <x-tree.person :tree="$tree" :person="$child" :label="$labels[$child->id]" :wreath="$wreath" class="max-w-44 w-full justify-self-center" />
+                                <x-tree.person :tree="$tree" :words="$words" :person="$child" tile />
                             @empty
-                                <x-tree.place :tree="$tree" :to="$middle" />
+                                <x-tree.place :tree="$tree" :to="$middle" tile />
                             @endforelse
                         </div>
                     @endif
@@ -107,15 +109,7 @@
                     <ul>
                         @foreach ($siblings as $sibling)
                             <li>
-                                <a href="{{ $tree->url('memorials.family', ['person' => $sibling->slug]) }}" class="flex min-h-14 items-center gap-3.5 py-1.5">
-                                    <x-tree.badge :tree="$tree" :person="$sibling" row />
-                                    <span class="flex min-w-0 grow flex-col">
-                                        <span class="font-medium text-ink">{{ $tree->shown($sibling)->name }}</span>
-                                        <span class="text-meta leading-[1.5]">{{ $labels[$sibling->id] }} <x-life-years :memorial="$tree->shown($sibling)" class="before:content-['·_']" /></span>
-                                        <span class="sr-only">{{ __($tree->pageOf($sibling) ? 'tree.state_page' : ($tree->shown($sibling)->is_living ? 'tree.state_living' : 'tree.state_name')) }}</span>
-                                    </span>
-                                    <x-icon name="chevron-right" class="size-5 text-sage" />
-                                </a>
+                                <x-tree.person :tree="$tree" :words="$words" :person="$sibling" class="items-center" />
                             </li>
                         @endforeach
                     </ul>

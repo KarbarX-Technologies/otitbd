@@ -304,7 +304,9 @@ the owner answers it; then move it to Decided with the date.
   A memorial page is optional. Links (`parent_of`, `spouse_of`) join people,
   not pages; this replaces "links between pages" above.
 - The look is approved: `design/family-tree/`. Every page of the feature uses
-  the scene.
+  the scene. Since 2026-12-25 the look of the whole tree (cards, a circle for
+  the living, a silver leaf for those who passed away) is the look of every
+  family tree page; the arches and name plates in those pictures are replaced.
 - One person has one page, and the family shares it. A relative who has joined
   adds photos, stories and relatives straight away; the page's owner approves
   what the public sees and can remove anything.

@@ -42,7 +42,7 @@ class FamilyTreeController extends Controller
         return view('tree.show', [
             'tree' => $tree,
             'middle' => $middle,
-            'labels' => $tree->labels($middle),
+            'words' => new PersonWords($tree, $tree->labels($middle)),
             'canAdd' => $tree->homeFor($middle) !== null,
             'sharedParent' => $tree->parentsOf($middle)->first(fn (Person $parent): bool => $tree->homeFor($parent) !== null),
             'asksWords' => $tree->isFamily() && $tree->viewer !== null && $tree->viewer->kin_words === null,

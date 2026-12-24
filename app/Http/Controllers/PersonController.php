@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\FamilyTree;
 use App\Support\PersonFacts;
+use App\Support\PersonWords;
 use App\Support\Phone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,7 @@ class PersonController extends Controller
         return view('tree.person', [
             'person' => $person,
             'tree' => $tree,
+            'words' => new PersonWords($tree, []),
             'label' => $tree->people->has($person->id) ? $tree->labels($person)[$person->id] : '',
             'pages' => Gate::allows('connectPage', $person) ? $this->freePages($this->user($request)) : new Collection,
             'linkCount' => $links->count(),
