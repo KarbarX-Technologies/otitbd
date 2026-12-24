@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $invited_by
  * @property int|null $decided_by
  * @property Carbon|null $decided_at
+ * @property Carbon|null $asked_side_at
  */
 #[Unguarded]
 class MemorialMember extends Model
@@ -87,6 +88,6 @@ class MemorialMember extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => MemberStatus::class, 'decided_at' => 'datetime'];
+        return ['status' => MemberStatus::class, 'decided_at' => 'datetime', 'asked_side_at' => 'datetime'];
     }
 }

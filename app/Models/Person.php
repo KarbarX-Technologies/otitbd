@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\DatePrecision;
+use App\Enums\Gender;
+use Database\Factories\PersonFactory;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+/**
+ * Someone in a family tree, living or passed away, often only a name. The family of the page
+ * they were added from (the home page) looks after the entry.
+ *
+ * @property int $id
+ * @property string $slug
+ * @property int $home_memorial_id
+ * @property int|null $added_by
+ * @property int|null $memorial_id
+ * @property int|null $user_id
+ * @property string $name_bn
+ * @property string|null $name_en
+ * @property Gender|null $gender
+ * @property bool $is_living
+ * @property int|null $birth_year
+ * @property bool $birth_about
+ * @property int|null $death_year
+ * @property bool $death_about
+ * @property-read string $name
+ * @property-read DatePrecision $birth_precision
+ * @property-read DatePrecision $death_precision
+ */
+#[Unguarded]
+class Person extends Model
+{
+    /** @use HasFactory<PersonFactory> */
+    use HasFactory;
+
+    /** People one page may hold. */
+    public const MAX_PER_PAGE = 500;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['birth_about' => false, 'death_about' => false];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Person $person): void {
+            $person->slug ??= Str::lower((string) Str::ulid());
+        });
+    }
+
+    /** The entry of the person a page is about, made the first time the tree needs it. */
+    public static function ofPage(Memorial $memorial): self
+    {
+        return self::query()->firstOrCreate(['memorial_id' => $memorial->id], [
+            'home_memorial_id' => $memorial->id,
+            'user_id' => $memorial->subject_user_id,
+            'name_bn' => $memorial->name_bn,
+            'name_en' => $memorial->name_en,
+            'is_living' => $memorial->is_living,
+            'birth_year' => $memorial->birth_date?->year,
+            'birth_about' => $memorial->birth_precision === DatePrecision::About,
+            'death_year' => $memorial->death_date?->year,
+            'death_about' => $memorial->death_precision === DatePrecision::About,
+        ]);
+    }
+
+    /** Are they the person their home page is about? */
+    public function isRoot(): bool
+    {
+        return $this->memorial_id !== null && $this->memorial_id === $this->home_memorial_id;
+    }
+
+    /**
+     * The pages this person belongs to: where they were added, and their own.
+     *
+     * @return list<int>
+     */
+    public function pageIds(): array
+    {
+        return array_values(array_unique(array_filter([$this->home_memorial_id, $this->memorial_id])));
+    }
+
+    /**
+     * The name in the visitor's language; Bangla when there is no English name.
+     *
+     * @return Attribute<string, never>
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::get(fn (): string => app()->getLocale() === 'en' && filled($this->name_en) ? $this->name_en : $this->name_bn);
+    }
+
+    /**
+     * So <x-life-years> can show an entry as it shows a page.
+     *
+     * @return Attribute<DatePrecision, never>
+     */
+    protected function birthPrecision(): Attribute
+    {
+        return Attribute::get(fn (): DatePrecision => self::precision($this->birth_about));
+    }
+
+    /** @return Attribute<DatePrecision, never> */
+    protected function deathPrecision(): Attribute
+    {
+        return Attribute::get(fn (): DatePrecision => self::precision($this->death_about));
+    }
+
+    private static function precision(bool $about): DatePrecision
+    {
+        return $about ? DatePrecision::About : DatePrecision::Year;
+    }
+
+    /** @return BelongsTo<Memorial, $this> */
+    public function home(): BelongsTo
+    {
+        return $this->belongsTo(Memorial::class, 'home_memorial_id');
+    }
+
+    /** @return BelongsTo<Memorial, $this> */
+    public function memorial(): BelongsTo
+    {
+        return $this->belongsTo(Memorial::class);
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'gender' => Gender::class,
+            'is_living' => 'boolean',
+            'birth_about' => 'boolean',
+            'death_about' => 'boolean',
+        ];
+    }
+}

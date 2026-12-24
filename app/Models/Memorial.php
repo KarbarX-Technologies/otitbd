@@ -6,6 +6,7 @@ use App\Enums\Audience;
 use App\Enums\DatePrecision;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
+use App\Enums\MemberStatus;
 use App\Enums\NotableField;
 use App\Enums\Visibility;
 use App\Jobs\RenameMemorialMedia;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -85,11 +87,18 @@ class Memorial extends Model
             if ($memorial->wasPubliclyListed() && ! $memorial->isPubliclyListed()) {
                 RenameMemorialMedia::dispatch($memorial->id);
             }
+            // The tree must agree on who is living, also once the page is gone.
+            if ($memorial->wasChanged('is_living')) {
+                Person::query()->where('memorial_id', $memorial->id)->update(['is_living' => $memorial->is_living]);
+            }
         });
 
         // The database removes the rows with the page; their files must go too.
         static::deleting(function (Memorial $memorial): void {
             $memorial->media()->each(fn (Media $media) => $media->delete());
+            // The names added from it go too (foreign key), except people with a page of their own.
+            $memorial->people()->whereNotNull('memorial_id')->where('memorial_id', '!=', $memorial->id)
+                ->update(['home_memorial_id' => DB::raw('memorial_id')]);
         });
     }
 
@@ -261,6 +270,30 @@ class Memorial extends Model
     public function members(): HasMany
     {
         return $this->hasMany(MemorialMember::class)->orderBy('id');
+    }
+
+    /**
+     * Everyone added to the family tree from this page.
+     *
+     * @return HasMany<Person, $this>
+     */
+    public function people(): HasMany
+    {
+        return $this->hasMany(Person::class, 'home_memorial_id');
+    }
+
+    /**
+     * Pages whose family this person is in. The same rule as isFamily().
+     *
+     * @param  Builder<Memorial>  $query
+     * @return Builder<Memorial>
+     */
+    public function scopeFamilyOf(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $either) => $either->where('owner_id', $user->id)
+            ->orWhere(fn (Builder $joined) => $joined->whereNull('notable_field')
+                ->where(fn (Builder $page) => $page->whereNull('subject_user_id')->orWhere('is_living', false))
+                ->whereHas('members', fn (Builder $member) => $member->where('status', MemberStatus::Active)->where('user_id', $user->id))));
     }
 
     /** Has this person joined, on a page that can have members? */

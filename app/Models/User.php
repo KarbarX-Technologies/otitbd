@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\KinWords;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Notifications\ResetPasswordLink;
 use Database\Factories\UserFactory;
@@ -30,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $password
  * @property string|null $name
  * @property bool $is_admin
+ * @property KinWords|null $kin_words
  * @property Carbon|null $created_at
  */
 class User extends Authenticatable
@@ -49,6 +51,7 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'kin_words' => KinWords::class,
         ];
     }
 
