@@ -44,6 +44,7 @@ Route::post('/m/{memorial}/messages', [MemorialMessageController::class, 'store'
 // The family tree. While features.family_tree is off, none of these exist.
 Route::middleware(FamilyTreeOn::class)->controller(FamilyTreeController::class)->group(function () {
     Route::get('/m/{memorial}/family', 'show')->name('memorials.family');
+    Route::get('/m/{memorial}/family/tree', 'whole')->name('memorials.family.tree');
     Route::middleware('auth')->group(function () {
         Route::get('/m/{memorial}/family/add', 'add')->name('memorials.family.add');
         Route::post('/m/{memorial}/family/add', 'store')->middleware('throttle:30,1')->name('memorials.family.store');

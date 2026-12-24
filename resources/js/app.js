@@ -3,6 +3,11 @@ import myArea from './my-area.js';
 import mediaUpload from './media-upload.js';
 import claimUpload from './claim-upload.js';
 
+/* The whole tree is often wider than the screen: start with the person in the middle in view. */
+document.querySelectorAll('[data-tree-middle]').forEach((box) => {
+    box.scrollLeft = Number(box.dataset.treeMiddle) - box.clientWidth / 2;
+});
+
 /* Alpine ships inside Livewire; register before it starts. */
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('areaCombobox', areaCombobox);

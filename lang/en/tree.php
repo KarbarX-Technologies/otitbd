@@ -75,6 +75,13 @@ return [
     'unlink' => 'Separate',
     'unlink_confirm' => 'The two trees will be separate again. Nobody is deleted. Separate them?',
     'unlinked' => 'The two trees are separate.',
+    'whole' => 'See the whole tree',
+    'whole_title' => ':of family tree',
+    'whole_count' => ':count people in :generations generations. Tap a name to see more.',
+    'close_only' => 'Close family only',
+    'elsewhere' => 'Shown elsewhere in the tree',
+    'their_family' => 'Their family',
+    'as_list' => 'See as a list',
     'errors' => [
         'self' => 'Nobody can be their own relative.',
         'mismatch' => 'These relations do not fit together. Please check again.',

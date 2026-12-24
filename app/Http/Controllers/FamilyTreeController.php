@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\FamilyTree;
 use App\Support\PersonFacts;
+use App\Support\TreeLayout;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,21 @@ class FamilyTreeController extends Controller
             'canAdd' => $this->homeFor($tree, $middle) !== null,
             'asksWords' => $tree->isFamily() && $tree->viewer !== null && $tree->viewer->kin_words === null,
             'asksSide' => $this->asksSide($tree),
+        ]);
+    }
+
+    /** Everyone from the oldest known ancestor down. */
+    public function whole(Request $request, Memorial $memorial): View
+    {
+        $tree = $this->tree($request, $memorial);
+        $middle = $this->person($request, $tree, 'person');
+
+        return view('tree.whole', [
+            'tree' => $tree,
+            'middle' => $middle,
+            'layout' => new TreeLayout($tree, $middle),
+            'labels' => $tree->labels($middle),
+            'canAdd' => $this->homeFor($tree, $middle) !== null,
         ]);
     }
 
