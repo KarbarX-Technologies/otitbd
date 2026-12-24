@@ -8,6 +8,7 @@ use App\Models\Memorial;
 use App\Models\MemorialInvite;
 use App\Models\MemorialMember;
 use App\Models\User;
+use App\Support\FamilyInbox;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -110,7 +111,14 @@ class JoinController extends Controller
             '*.max' => __('family.join_long'),
         ]);
 
-        return match ($join->handle($memorial, $user, trim($fields['name']), trim($fields['relation']), $invite)) {
+        // Someone already waiting who asks again is not news.
+        $isNew = $memorial->members()->pending()->where('user_id', $user->id)->doesntExist();
+        $result = $join->handle($memorial, $user, trim($fields['name']), trim($fields['relation']), $invite);
+        if ($isNew && $result === JoinFamily::WAITING) {
+            FamilyInbox::tellOwner($memorial);
+        }
+
+        return match ($result) {
             JoinFamily::ALREADY => redirect()->route('memorials.show', $memorial),
             JoinFamily::CLOSED => $this->closed(),
             JoinFamily::TOO_MANY => back()->withInput()->withErrors(['name' => __('family.join_too_many')]),

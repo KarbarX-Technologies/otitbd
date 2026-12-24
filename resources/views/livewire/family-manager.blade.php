@@ -35,8 +35,13 @@
                 <ul class="flex flex-col gap-5">
                     @foreach ($pending as $person)
                         <li wire:key="pending-{{ $person->id }}" class="flex flex-col gap-2">
-                            <span class="font-serif text-lg font-medium text-ink">{{ $person->label() }}</span>
-                            <span class="text-meta text-muted">{{ $person->relation }}@if ($person->user->phone) · @digits(__('family.phone_ends', ['digits' => substr($person->user->phone, -3)]))@endif</span>
+                            <span class="flex items-center gap-3">
+                                <x-initial :name="$person->label()" />
+                                <span class="flex min-w-0 flex-col">
+                                    <span class="font-serif text-lg font-medium text-ink">{{ $person->label() }}</span>
+                                    <span class="text-meta text-muted">{{ $person->relation }}@if ($person->user->phone) · @digits(__('family.phone_ends', ['digits' => substr($person->user->phone, -3)]))@endif</span>
+                                </span>
+                            </span>
                             <p class="leading-[1.7]">{{ $person->inviter ? __('family.invited_by', ['name' => $names[$person->invited_by] ?? ($person->inviter->name ?: __('family.someone'))]) : __('family.asked') }}</p>
                             <div class="grid grid-cols-2 gap-2.5">
                                 <button type="button" wire:click="confirm({{ $person->id }})" class="{{ $main }}">{{ __('family.yes_them') }}</button>
@@ -53,18 +58,24 @@
             <ul class="flex flex-col divide-y divide-line">
                 @if ($owner)
                     <li class="flex min-h-16 items-center justify-between gap-4 py-2">
-                        <span class="flex flex-col">
-                            <span class="font-serif text-lg font-medium text-ink">{{ $owner->name ?: __('family.someone') }}</span>
-                            <span class="text-meta text-muted">{{ __('family.looks_after') }}</span>
+                        <span class="flex min-w-0 items-center gap-3">
+                            <x-initial :name="$owner->name ?: __('family.someone')" />
+                            <span class="flex min-w-0 flex-col">
+                                <span class="font-serif text-lg font-medium text-ink">{{ $owner->name ?: __('family.someone') }}</span>
+                                <span class="text-meta text-muted">{{ __('family.looks_after') }}</span>
+                            </span>
                         </span>
                         @if ($isOwner)<span class="rounded-full bg-sage-tint px-3 py-0.5 text-label font-medium text-ink">{{ __('family.you') }}</span>@endif
                     </li>
                 @endif
                 @foreach ($active as $member)
                     <li wire:key="member-{{ $member->id }}" class="flex min-h-16 items-center justify-between gap-4 py-2">
-                        <span class="flex flex-col">
-                            <span class="font-serif text-lg font-medium text-ink">{{ $member->label() }}</span>
-                            <span class="text-meta text-muted">{{ $member->relation }}</span>
+                        <span class="flex min-w-0 items-center gap-3">
+                            <x-initial :name="$member->label()" />
+                            <span class="flex min-w-0 flex-col">
+                                <span class="font-serif text-lg font-medium text-ink">{{ $member->label() }}</span>
+                                <span class="text-meta text-muted">{{ $member->relation }}</span>
+                            </span>
                         </span>
                         @if ($member->user_id === $user->id)
                             <span class="rounded-full bg-sage-tint px-3 py-0.5 text-label font-medium text-ink">{{ __('family.you') }}</span>

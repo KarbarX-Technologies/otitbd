@@ -143,6 +143,7 @@ return [
     'ask_answered' => 'We have your answer.',
     'ask_you_agreed' => 'You told us you agree. You can change your mind until we decide.',
     'ask_you_objected' => 'You told us you do not agree. You can change your mind until we decide.',
+    'ask_declined' => 'You asked to look after the page of :name. We have checked, and it will not change hands for now.',
 
     'waiting_people' => '{1} :count person would like to join|[2,*] :count people would like to join',
     'waiting_items' => '{1} :count photo or memory to look at|[2,*] :count photos or memories to look at',

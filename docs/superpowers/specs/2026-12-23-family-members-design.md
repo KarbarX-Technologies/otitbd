@@ -2,7 +2,7 @@
 
 Date: 2026-12-23. Status: the owner agreed to D, E and F, and approved the
 screens, on 2026-12-23. Build plan:
-`docs/superpowers/plans/2026-12-24-family-members.md`, waiting for approval.
+`docs/superpowers/plans/2026-12-24-family-members.md`, built 2026-12-24.
 
 Look: `design/family-members/` (pictures), and the second row of the canvas at
 https://claude.ai/artifact/172JGjLzdQt8jCPSFxwyHQ. All people in it are invented.

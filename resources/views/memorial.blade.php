@@ -35,9 +35,6 @@
                         <a href="{{ route('memorials.approve', $memorial) }}"
                             class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.approve_title') }}</a>
                     @endcan
-                @elseif (! $isFamily && $memorial->takesMembers())
-                    <a href="{{ route('memorials.join', $memorial->visibility === Visibility::Link ? [$memorial, 'key' => $memorial->link_token] : $memorial) }}" rel="nofollow"
-                        class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.join_ask') }}</a>
                 @endif
                 <figure class="flex flex-col gap-1.5 self-center md:self-stretch">
                     <x-scene.frame :person="['photo' => $portrait?->url(), 'name' => $memorial->name]" eager class="mb-9! self-center" />
@@ -91,6 +88,10 @@
                     @if ($memorial->visibility !== Visibility::Family)
                         <a href="{{ route('memorials.card', $memorial->visibility === Visibility::Link ? [$memorial, 'key' => $memorial->link_token] : $memorial) }}"
                             class="inline-flex min-h-11 items-center justify-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('card.open_card') }}</a>
+                    @endif
+                    @if (! $isFamily && $memorial->takesMembers())
+                        <a href="{{ route('memorials.join', $memorial->visibility === Visibility::Link ? [$memorial, 'key' => $memorial->link_token] : $memorial) }}" rel="nofollow"
+                            class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('family.join_ask') }}</a>
                     @endif
                 </div>
             </div>

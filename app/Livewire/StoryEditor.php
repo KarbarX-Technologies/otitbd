@@ -6,6 +6,7 @@ use App\Enums\Audience;
 use App\Models\Memorial;
 use App\Models\MemorialStory;
 use App\Models\User;
+use App\Support\FamilyInbox;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -53,9 +54,12 @@ class StoryEditor extends Component
         $isOwner = $memorial->owner_id === $user->id;
         $member = $isOwner ? null : $memorial->members()->active()->where('user_id', $user->id)->first();
 
+        $isNew = false;
+
         // Locked: an approval at this moment must not stay on words the owner has not read.
-        $story = DB::transaction(function () use ($memorial, $user, $isOwner, $member): MemorialStory {
+        $story = DB::transaction(function () use ($memorial, $user, $isOwner, $member, &$isNew): MemorialStory {
             $story = $memorial->stories()->where('user_id', $user->id)->lockForUpdate()->first() ?? $memorial->stories()->make(['user_id' => $user->id]);
+            $wasWaiting = $story->exists && $story->audience === Audience::Waiting;
             $story->fill([
                 'body' => $this->body,
                 'show_name' => $this->showName,
@@ -66,10 +70,14 @@ class StoryEditor extends Component
                 $story->audience = $isOwner ? Audience::Everyone : Audience::Waiting;
             }
             $story->save();
+            $isNew = ! $wasWaiting && $story->audience === Audience::Waiting;
 
             return $story;
         });
 
+        if ($isNew) {
+            FamilyInbox::tellOwner($memorial);
+        }
         $this->saved = __($story->audience === Audience::Waiting ? 'family.story_waits' : 'family.story_saved');
     }
 

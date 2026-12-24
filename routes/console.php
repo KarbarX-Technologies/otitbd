@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Media;
+use App\Models\MemorialTransfer;
 use App\Models\OtpCode;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
@@ -13,8 +14,8 @@ Artisan::command('inspire', function () {
 
 // Sign-in codes are forgotten a day after they were sent. Uploads the browser never finished
 // go after a day, failed ones after a week (their files with them). Email accounts whose
-// link was never clicked go after a day.
-Schedule::command('model:prune', ['--model' => [OtpCode::class, Media::class, User::class]])->daily();
+// link was never clicked go after a day. Offers of a page nobody answered go after 30 days.
+Schedule::command('model:prune', ['--model' => [OtpCode::class, Media::class, User::class, MemorialTransfer::class]])->daily();
 
 // Forgot-password links that expired are deleted.
 Schedule::command('auth:clear-resets')->daily();

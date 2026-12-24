@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
 class MemorialTransfer extends Model
 {
     /** @use HasFactory<MemorialTransferFactory> */
-    use HasFactory;
+    use HasFactory, Prunable;
 
     /** An owner's offer ends by itself after this many days. */
     public const OFFER_DAYS = 30;
@@ -74,6 +75,17 @@ class MemorialTransfer extends Model
         return $query->where('kind', TransferKind::Owner)
             ->where(fn (Builder $q) => $q->where('to_user_id', $user->id)
                 ->when($phone !== null, fn (Builder $or) => $or->orWhere('to_phone', $phone)));
+    }
+
+    /**
+     * An offer nobody answered goes with the number typed for it.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('kind', TransferKind::Owner)->where('status', TransferStatus::Pending)
+            ->where('created_at', '<=', now()->subDays(self::OFFER_DAYS));
     }
 
     public function isFor(User $user): bool

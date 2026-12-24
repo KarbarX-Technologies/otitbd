@@ -9,6 +9,7 @@ use App\Jobs\ProcessPhoto;
 use App\Jobs\ProcessVideo;
 use App\Models\Media;
 use App\Models\Memorial;
+use App\Support\FamilyInbox;
 use App\Support\MediaLimits;
 use App\Support\MediaStore;
 use App\Support\Video;
@@ -124,6 +125,9 @@ class MediaManager extends Component
         }
 
         $media->update(['status' => MediaStatus::Processing]);
+        if ($media->audience === Audience::Waiting) {
+            FamilyInbox::tellOwner($media->memorial);
+        }
         $media->kind === MediaKind::Video ? ProcessVideo::queueFor($media->id) : ProcessPhoto::dispatch($media->id);
     }
 
@@ -140,16 +144,22 @@ class MediaManager extends Component
         $manages = Gate::allows('manageMedia', $this->memorial());
 
         // Locked: an approval at this moment must not stay on words the owner has not read.
-        DB::transaction(function () use ($id, $caption, $manages): void {
+        $waits = DB::transaction(function () use ($id, $caption, $manages): bool {
             $media = $this->ownMedia($id, lock: true);
             if ($media === null || $caption === $media->caption) {
-                return;
+                return false;
             }
 
             // New words from a member have not been seen by the owner yet.
             $waits = $media->audience === Audience::Everyone && ! $manages;
             $media->update(['caption' => $caption] + ($waits ? ['audience' => Audience::Waiting] : []));
+
+            return $waits;
         });
+
+        if ($waits) {
+            FamilyInbox::tellOwner($this->memorial());
+        }
     }
 
     /** Everyone or only the family: for whoever manages the page's photos. */

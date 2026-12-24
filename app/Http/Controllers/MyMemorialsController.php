@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Audience;
+use App\Enums\MediaStatus;
+use App\Enums\MemberStatus;
 use App\Enums\TransferKind;
+use App\Enums\TransferStatus;
 use App\Models\Memorial;
 use App\Models\MemorialMember;
 use App\Models\MemorialTransfer;
@@ -19,9 +23,16 @@ class MyMemorialsController extends Controller
 
         $memorials = Memorial::query()
             ->whereBelongsTo($user, 'owner')
-            ->withCount(['messages as pending_messages_count' => fn ($query) => $query->whereNull('approved_at')])
+            ->withCount([
+                'messages as pending_messages_count' => fn ($query) => $query->whereNull('approved_at'),
+                'members as pending_members_count' => fn ($query) => $query->where('status', MemberStatus::Pending),
+                'media as waiting_media_count' => fn ($query) => $query->where('audience', Audience::Waiting)->where('status', MediaStatus::Ready),
+                'stories as waiting_stories_count' => fn ($query) => $query->where('audience', Audience::Waiting),
+            ])
             ->latest('id')
             ->simplePaginate(50);
+
+        $stillInFamily = fn ($query) => $query->whereHas('members', fn ($member) => $member->active()->whereBelongsTo($user));
 
         return view('my-memorials', [
             'memorials' => $memorials,
@@ -33,6 +44,16 @@ class MyMemorialsController extends Controller
             // Members who have asked an admin for one of their pages.
             'requests' => MemorialTransfer::query()->live()->where('kind', TransferKind::Request)
                 ->whereHas('memorial', fn ($query) => $query->whereBelongsTo($user, 'owner'))->with('memorial.members')->get(),
+            // An admin moved a page of theirs in the last 30 days: said here too, for those without an email.
+            'moved' => MemorialTransfer::query()->whereIn('kind', [TransferKind::Admin, TransferKind::Request])
+                ->where('status', TransferStatus::Accepted)->where('from_user_id', $user->id)->whereNotNull('to_user_id')
+                ->where('decided_at', '>', now()->subDays(30))->whereHas('memorial', $stillInFamily)->with('memorial')->get(),
+            // Their request for a page was not approved, and they have not asked again.
+            'declined' => MemorialTransfer::query()->where('kind', TransferKind::Request)
+                ->where('status', TransferStatus::Declined)->where('to_user_id', $user->id)
+                ->where('decided_at', '>', now()->subDays(30))->whereHas('memorial', $stillInFamily)
+                ->whereDoesntHave('memorial.transfers', fn ($query) => $query->live()->where('kind', TransferKind::Request)->where('to_user_id', $user->id))
+                ->with('memorial')->latest('id')->get()->unique('memorial_id'),
             // The pages Memorial::hasActiveMember() lets them into.
             'joined' => MemorialMember::query()->active()->whereBelongsTo($user)
                 ->whereHas('memorial', fn ($query) => $query->whereNull('notable_field')

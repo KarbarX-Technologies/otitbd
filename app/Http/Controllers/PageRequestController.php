@@ -7,6 +7,7 @@ use App\Enums\TransferKind;
 use App\Enums\TransferStatus;
 use App\Models\Memorial;
 use App\Models\MemorialTransfer;
+use App\Support\FamilyInbox;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +54,10 @@ class PageRequestController extends Controller
 
             return true;
         });
+
+        if ($sent) {
+            FamilyInbox::tellOwner($memorial, always: true);
+        }
 
         return redirect()->route('memorials.members', $memorial)->with('status', __($sent ? 'family.ask_sent' : 'family.ask_waiting'));
     }

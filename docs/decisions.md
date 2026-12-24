@@ -317,6 +317,9 @@ the owner answers it; then move it to Decided with the date.
 - Families choose their relation words by example (দাদা/চাচা/ফুফু or
   ঠাকুরদা/কাকা/পিসি); religion is never named. A tree holds at most 500 people
   per page.
+- Family members are built (2026-12-24): joining, shared photos and stories,
+  handing over a page. The owner always gets an email when a member asks an
+  admin for the page.
 - Handing over a page: the new owner must accept, and the old owner stays as a
   family member. A family member may ask an admin for the page when its owner
   has died or cannot be reached.

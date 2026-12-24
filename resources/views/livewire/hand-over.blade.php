@@ -50,9 +50,12 @@
                 <legend class="sr-only">{{ __('family.hand_who') }}</legend>
                 @foreach ($members as $member)
                     <label class="flex min-h-16 cursor-pointer items-center justify-between gap-4 border-b border-line">
-                        <span class="flex flex-col">
-                            <span class="font-serif text-lg font-medium text-ink">{{ $member->label() }}</span>
-                            <span class="text-meta text-muted">{{ $member->relation }}</span>
+                        <span class="flex min-w-0 items-center gap-3">
+                            <x-initial :name="$member->label()" />
+                            <span class="flex min-w-0 flex-col">
+                                <span class="font-serif text-lg font-medium text-ink">{{ $member->label() }}</span>
+                                <span class="text-meta text-muted">{{ $member->relation }}</span>
+                            </span>
                         </span>
                         <input type="radio" wire:model="choice" value="{{ $member->user_id }}" class="size-6 shrink-0 accent-sage">
                     </label>

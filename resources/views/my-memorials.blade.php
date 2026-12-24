@@ -1,23 +1,21 @@
 <x-layouts.app :title="__('editor.mine')" :noindex="true" mood="still">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
         <div class="flex w-full max-w-190 min-w-0 flex-col gap-6">
-            <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                <div class="flex flex-col gap-2">
-                    <h1 class="font-serif text-[28px] leading-normal font-medium text-ink md:text-4xl">{{ __('editor.mine') }}</h1>
-                    <p class="max-w-[60ch] leading-[1.7]">{{ __('editor.mine_intro') }}</p>
-                </div>
-                <div class="flex shrink-0 flex-col gap-3 md:items-end">
-                    <a href="{{ route('memorials.create') }}"
-                        class="inline-flex min-h-12 items-center justify-center rounded-button bg-sage px-6 text-ui font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('editor.new') }}</a>
-                    @unless ($hasOwnPage)
-                        <a href="{{ route('memorials.create-own') }}" class="inline-flex min-h-11 items-center justify-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.own_new') }}</a>
-                    @endunless
-                </div>
+            <div class="flex flex-col gap-2">
+                <h1 class="font-serif text-[28px] leading-normal font-medium text-ink md:text-4xl">{{ __('editor.mine') }}</h1>
+                <p class="max-w-[60ch] leading-[1.7]">{{ __('editor.mine_intro') }}</p>
             </div>
 
             @if (session('status'))
                 <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
             @endif
+
+            @foreach ($moved as $change)
+                <p class="rounded-card bg-sage-tint p-4 leading-[1.7]">{{ __('family.moved', ['name' => $change->memorial->name]) }}</p>
+            @endforeach
+            @foreach ($declined as $change)
+                <p class="rounded-card bg-sage-tint p-4 leading-[1.7]">{{ __('family.ask_declined', ['name' => $change->memorial->name]) }}</p>
+            @endforeach
 
             @foreach ($offers as $offer)
                 <section class="glass sheet flex flex-col gap-3" aria-labelledby="offer-{{ $offer->id }}">
@@ -52,6 +50,14 @@
                 </section>
             @endforeach
 
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+                <a href="{{ route('memorials.create') }}"
+                    class="inline-flex min-h-12 items-center justify-center rounded-button bg-sage px-6 text-ui font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('editor.new') }}</a>
+                @unless ($hasOwnPage)
+                    <a href="{{ route('memorials.create-own') }}" class="inline-flex min-h-11 items-center justify-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.own_new') }}</a>
+                @endunless
+            </div>
+
             @if ($heirOf->isNotEmpty())
                 <div class="flex flex-col gap-2 rounded-card border border-sage-mid bg-sage-tint p-5">
                     <p class="font-medium text-ink">{{ __('heirs.report.named_box') }}</p>
@@ -77,6 +83,12 @@
                                     @endif
                                     @if ($memorial->pending_messages_count > 0)
                                         <a href="{{ route('memorials.edit', $memorial) }}#moderation-heading" class="font-medium text-gold underline underline-offset-4">@digits(trans_choice('messages.waiting', $memorial->pending_messages_count, ['count' => $memorial->pending_messages_count]))</a>
+                                    @endif
+                                    @if ($memorial->pending_members_count > 0)
+                                        <a href="{{ route('memorials.members', $memorial) }}" class="font-medium text-gold underline underline-offset-4">@digits(trans_choice('family.waiting_people', $memorial->pending_members_count, ['count' => $memorial->pending_members_count]))</a>
+                                    @endif
+                                    @if (($items = $memorial->waiting_media_count + $memorial->waiting_stories_count) > 0)
+                                        <a href="{{ route('memorials.approve', $memorial) }}" class="font-medium text-gold underline underline-offset-4">@digits(trans_choice('family.waiting_items', $items, ['count' => $items]))</a>
                                     @endif
                                 </span>
                             </div>

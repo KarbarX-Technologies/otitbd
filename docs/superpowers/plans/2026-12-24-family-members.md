@@ -5215,7 +5215,7 @@ git add -A && git commit -m "feat: a family member can ask an admin for a page"
 - Test: `tests/Feature/FamilyInboxTest.php`
 
 **Interfaces:**
-- Produces: `FamilyInbox::waiting(Memorial $memorial): int`, `FamilyInbox::tellOwner(Memorial $memorial): void`.
+- Produces: `FamilyInbox::waiting(Memorial $memorial): int`, `FamilyInbox::tellOwner(Memorial $memorial, bool $always = false): void`; `<x-initial :name>`.
 
 - [ ] **Step 1: Write the failing test** `tests/Feature/FamilyInboxTest.php`
 
@@ -5225,6 +5225,7 @@ git add -A && git commit -m "feat: a family member can ask an admin for a page"
 use App\Enums\Audience;
 use App\Enums\TransferKind;
 use App\Enums\TransferStatus;
+use App\Livewire\MediaManager;
 use App\Livewire\StoryEditor;
 use App\Models\Media;
 use App\Models\Memorial;
@@ -5233,10 +5234,15 @@ use App\Models\MemorialTransfer;
 use App\Models\User;
 use App\Notifications\FamilyWaiting;
 use App\Support\FamilyInbox;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\artisan;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
@@ -5293,21 +5299,101 @@ it('counts what waits on my pages, for the owner alone', function () {
     Media::factory()->for($page)->create(['audience' => Audience::Family]);
 
     actingAs($page->owner);
-    get(route('my.memorials'))->assertSee('১ জন যোগ দিতে চান')->assertSee('২ টি ছবি বা স্মৃতি দেখার অপেক্ষায়');
+    get(route('my.memorials'))->assertSee('১ জন যোগ দিতে চান')->assertSee('২টি ছবি বা স্মৃতি দেখার অপেক্ষায়');
     actingAs(memberOf($page));
     get(route('my.memorials'))->assertDontSee('দেখার অপেক্ষায়');
 });
 
 it('tells an old owner on my pages that an admin moved the page', function () {
     $page = pageWithEmailOwner();
-    $old = User::factory()->create();
+    $old = memberOf($page);
     MemorialTransfer::factory()->for($page)->create([
-        'kind' => TransferKind::Admin, 'status' => TransferStatus::Accepted, 'from_user_id' => $old->id, 'decided_at' => now(),
+        'kind' => TransferKind::Admin, 'status' => TransferStatus::Accepted, 'from_user_id' => $old->id, 'to_user_id' => $page->owner_id, 'decided_at' => now(),
     ]);
     actingAs($old);
 
     get(route('my.memorials'))->assertSee(__('family.moved', ['name' => 'আব্দুল মালেক']));
+
+    $page->members()->delete();
+    get(route('my.memorials'))->assertDontSee(__('family.moved', ['name' => 'আব্দুল মালেক']));
 });
+
+it('always emails the owner when a member asks for the page, whatever else waits', function () {
+    $page = pageWithEmailOwner();
+    MemorialMember::factory()->for($page)->pending()->create();
+    actingAs(memberOf($page));
+
+    post(route('memorials.ask.store', $page), ['cause' => 'unreachable', 'reason' => 'ফোনে পাচ্ছি না।']);
+    post(route('memorials.ask.store', $page), ['cause' => 'unreachable', 'reason' => 'ফোনে পাচ্ছি না।']);
+
+    Notification::assertSentToTimes($page->owner, FamilyWaiting::class, 1);
+});
+
+it('emails the owner for a member\'s photo, and not twice for one person asking twice', function () {
+    $page = pageWithEmailOwner();
+    actingAs(User::factory()->create());
+    post(route('memorials.join.store', $page), ['name' => 'রিনা', 'relation' => 'বোন']);
+    post(route('memorials.join.store', $page), ['name' => 'রিনা', 'relation' => 'বোন']);
+    Notification::assertSentToTimes($page->owner, FamilyWaiting::class, 1);
+
+    $page->members()->delete();
+    $member = memberOf($page);
+    $photo = Media::factory()->for($page)->create(['uploaded_by' => $member->id, 'audience' => Audience::Everyone]);
+    actingAs($member);
+    Livewire::test(MediaManager::class, ['memorial' => $page])->set("captions.{$photo->id}", 'নতুন কথা')->call('saveCaption', $photo->id);
+    Notification::assertSentToTimes($page->owner, FamilyWaiting::class, 2);
+});
+
+it('emails the owner when a member\'s photo has arrived, and not for the owner\'s own', function () {
+    Storage::fake('local');
+    Queue::fake();
+    $page = pageWithEmailOwner();
+    foreach ([[$page->owner, Audience::Everyone, 0], [memberOf($page), Audience::Waiting, 1]] as [$user, $audience, $emails]) {
+        $photo = Media::factory()->uploading()->for($page)->create(['uploaded_by' => $user->id, 'audience' => $audience]);
+        Storage::disk('local')->put((string) $photo->upload_path, 'photo');
+        actingAs($user);
+        Livewire::test(MediaManager::class, ['memorial' => $page])->call('finish', $photo->id);
+
+        Notification::assertSentToTimes($page->owner, FamilyWaiting::class, $emails);
+    }
+});
+
+it('tells a member that their request was not approved, until they ask again', function () {
+    $page = pageWithEmailOwner();
+    $member = memberOf($page);
+    $request = MemorialTransfer::factory()->request()->for($page)->create(['to_user_id' => $member->id, 'status' => TransferStatus::Declined, 'decided_at' => now()]);
+    $note = __('family.ask_declined', ['name' => 'আব্দুল মালেক']);
+
+    foreach ([$page->owner, memberOf($page)] as $other) {
+        actingAs($other);
+        get(route('my.memorials'))->assertDontSee($note);
+    }
+    actingAs($member);
+    get(route('my.memorials'))->assertSee($note);
+
+    $request->update(['decided_at' => now()->subDays(31)]);
+    get(route('my.memorials'))->assertDontSee($note);
+
+    $request->update(['decided_at' => now()]);
+    MemorialTransfer::factory()->request()->for($page)->create(['to_user_id' => $member->id]);
+    get(route('my.memorials'))->assertDontSee($note);
+});
+
+it('forgets an offer nobody answered, with its phone number', function () {
+    $page = pageWithEmailOwner();
+    $old = MemorialTransfer::factory()->for($page)->create(['to_phone' => '+8801711111111', 'created_at' => now()->subDays(31)]);
+    $new = MemorialTransfer::factory()->for(familyPage())->create(['to_phone' => '+8801711111112', 'created_at' => now()->subDays(29)]);
+    $request = MemorialTransfer::factory()->request()->for($page)->create(['to_user_id' => memberOf($page)->id, 'created_at' => now()->subDays(90)]);
+
+    artisan('model:prune', ['--model' => [MemorialTransfer::class]]);
+
+    expect(MemorialTransfer::query()->pluck('id')->sort()->values()->all())->toBe([$new->id, $request->id])
+        ->and(collect(Schedule::events())->contains(fn ($event) => str_contains((string) $event->command, 'MemorialTransfer')))->toBeTrue();
+});
+
+it('shows the first letter of a name, with its signs', function (string $name, string $initial) {
+    expect(trim(strip_tags(Blade::render('<x-initial :name="$name" />', ['name' => $name]))))->toBe($initial);
+})->with([['নাসরিন', 'না'], ['শ্রাবণী', 'শ্রা'], ['ইমরান', 'ই'], ['Rafi', 'R'], ['', '']]);
 ```
 
 - [ ] **Step 2: Run it**
@@ -5380,11 +5466,14 @@ class FamilyInbox
             + $memorial->transfers()->live()->where('kind', TransferKind::Request)->whereNull('owner_answer')->count();
     }
 
-    /** Call after something new starts to wait. Only the first of a batch sends an email. */
-    public static function tellOwner(Memorial $memorial): void
+    /**
+     * Call after something new starts to wait. Only the first of a batch sends an email, except
+     * when a member asks for the page itself: its owner must always hear of that ($always).
+     */
+    public static function tellOwner(Memorial $memorial, bool $always = false): void
     {
         $owner = $memorial->owner;
-        if ($owner === null || $owner->email === null || $owner->email_verified_at === null || self::waiting($memorial) !== 1) {
+        if ($owner === null || $owner->email === null || $owner->email_verified_at === null || (! $always && self::waiting($memorial) !== 1)) {
             return;
         }
 
@@ -5398,7 +5487,7 @@ class FamilyInbox
 - `JoinController::join()`: keep the result in `$result = $join->handle(...)`, then `if ($result === JoinFamily::WAITING) { FamilyInbox::tellOwner($memorial); }`, then `return match ($result) {…}`.
 - `MediaManager::finish()`: after `$media->update(['status' => MediaStatus::Processing]);` add `if ($media->audience === Audience::Waiting) { FamilyInbox::tellOwner($this->memorial()); }`. In `saveCaption()`, after the update: `if ($waits) { FamilyInbox::tellOwner($this->memorial()); }`.
 - `StoryEditor::save()`: before `fill()`, `$wasWaiting = $story->exists && $story->audience === Audience::Waiting;`; after `save()`, `if (! $wasWaiting && $story->audience === Audience::Waiting) { FamilyInbox::tellOwner($memorial); }`.
-- `PageRequestController::store()`: `if ($sent) { FamilyInbox::tellOwner($memorial); }` before the redirect.
+- `PageRequestController::store()`: `if ($sent) { FamilyInbox::tellOwner($memorial, always: true); }` before the redirect.
 
 A person who asks twice while waiting returns `WAITING` again. If theirs is the only thing waiting, that would send a second email, so in `JoinController::join()` first check `$isNew = ! $memorial->members()->pending()->where('user_id', $user->id)->exists();` and send only when `$isNew` too.
 
@@ -5418,8 +5507,14 @@ and add to the view data:
 ```php
             // An admin moved a page of theirs in the last 30 days: said here too, for those without an email.
             'moved' => MemorialTransfer::query()->whereIn('kind', [TransferKind::Admin, TransferKind::Request])
-                ->where('status', TransferStatus::Accepted)->where('from_user_id', $user->id)
-                ->where('decided_at', '>', now()->subDays(30))->with('memorial')->get(),
+                ->where('status', TransferStatus::Accepted)->where('from_user_id', $user->id)->whereNotNull('to_user_id')
+                ->where('decided_at', '>', now()->subDays(30))->whereHas('memorial', $stillInFamily)->with('memorial')->get(),
+            // Their request for a page was not approved, and they have not asked again.
+            'declined' => MemorialTransfer::query()->where('kind', TransferKind::Request)
+                ->where('status', TransferStatus::Declined)->where('to_user_id', $user->id)
+                ->where('decided_at', '>', now()->subDays(30))->whereHas('memorial', $stillInFamily)
+                ->whereDoesntHave('memorial.transfers', fn ($query) => $query->live()->where('kind', TransferKind::Request)->where('to_user_id', $user->id))
+                ->with('memorial')->latest('id')->get()->unique('memorial_id'),
 ```
 
 `my-memorials.blade.php`, after the status line:
@@ -5428,6 +5523,12 @@ and add to the view data:
             @foreach ($moved as $change)
                 <p class="rounded-card bg-sage-tint p-4 leading-[1.7]">{{ __('family.moved', ['name' => $change->memorial->name]) }}</p>
             @endforeach
+```
+
+then the same loop over `$declined` with `family.ask_declined`: bn `আপনি :name-এর পাতার দায়িত্ব চেয়েছিলেন। আমরা যাচাই করেছি, এখন দায়িত্ব বদলানো হচ্ছে না।`, en `You asked to look after the page of :name. We have checked, and it will not change hands for now.` Before `return view`:
+
+```php
+        $stillInFamily = fn ($query) => $query->whereHas('members', fn ($member) => $member->active()->whereBelongsTo($user));
 ```
 
 and after the waiting-messages link:
@@ -5441,16 +5542,40 @@ and after the waiting-messages link:
                                     @endif
 ```
 
+- [ ] **Step 5b: An unanswered offer is forgotten.** `MemorialTransfer` uses `Prunable`; add it to the daily `model:prune` in `routes/console.php`.
+
+```php
+    /**
+     * An offer nobody answered goes with the number typed for it.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('kind', TransferKind::Owner)->where('status', TransferStatus::Pending)
+            ->where('created_at', '<=', now()->subDays(self::OFFER_DAYS));
+    }
+```
+
+- [ ] **Step 5c: The look held back from earlier tasks.** `resources/views/components/initial.blade.php`, used in the member lists and the hand-over choices; on "আমার পাতা", what waits for an answer comes above the new-page button; on a memorial, "আমি এই পরিবারের একজন" goes below the share buttons.
+
+```blade
+@props(['name'])
+{{-- The first letter with its signs and joined letters: না, শ্রা. --}}
+@php(preg_match('/^\p{L}(?:\x{09CD}\p{L})*\p{M}*/u', $name, $letter))
+<span aria-hidden="true" class="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-sage-mid bg-sage-tint font-serif text-lg text-ink">{{ $letter[0] ?? '' }}</span>
+```
+
 - [ ] **Step 6: Privacy page.** Set `$updated = Carbon::parse('<the day this is built>');` in `privacy.blade.php` and the same date in both assertions of `PrivacyPageTest`. Add to "আমরা কী রাখি" / "What we keep":
 
 ```php
                 '**পরিবারে যোগ দিলে:** আপনার দেওয়া নাম আর সম্পর্ক। যোগ দেওয়ার অনুরোধের সময় পরিবার আপনার ফোনের শেষ তিনটি সংখ্যাও দেখে।',
-                '**পাতার দায়িত্ব বদলালে:** কে কাকে, কবে, কেন দিলেন, তার হিসাব।',
+                '**পাতার দায়িত্ব বদলালে:** কে কাকে, কবে, কেন দিলেন, তার হিসাব। কাউকে দিতে তাঁর মোবাইল নম্বর লিখলে, তিনি উত্তর দিলে বা ৩০ দিন পেরোলে নম্বরটি মুছে যায়।',
 ```
 
 ```php
                 '**When you join a family page:** the name and relation you give. While you are asking to join, the family also sees the last three digits of your phone.',
-                '**When a page changes hands:** who gave it to whom, when and why.',
+                '**When a page changes hands:** who gave it to whom, when and why. If you type someone\'s phone number to offer them a page, it is deleted once they answer or after 30 days.',
 ```
 
 and to "কে কী দেখে" / "Who sees what":
@@ -5463,9 +5588,19 @@ and to "কে কী দেখে" / "Who sees what":
                 'Family members who have joined see each other\'s names and relations, and who added each photo. Others see only what the person who looks after the page has opened to everyone. Your name is shown under your memory only if you tick it.',
 ```
 
+To "ঠিক করা ও মুছে ফেলা" / "Correcting and deleting":
+
+```php
+                'পরিবার থেকে যেকোনো সময় বেরিয়ে যেতে পারেন; আপনার দেওয়া ছবি ও স্মৃতি রেখে যাবেন না সরিয়ে নেবেন, তা আপনি ঠিক করবেন।',
+```
+
+```php
+                'You can leave a family page at any time, and choose whether your photos and memory stay or go.',
+```
+
 - [ ] **Step 7: Update the notes.** Set the spec's status to built, with the date. In `docs/decisions.md`, add to the 2026-12-23 family section: `- Family members are built: joining, shared photos and stories, handing over a page.` In `.scratch/roadmap.md`, set item 9 to `done` with the date, and add `Owner puts photos in order` with `Status: needs-triage`.
 
-- [ ] **Step 8: Look at it.** With `npm run build` done, open each new page at `http://otitbd.test` at 390px and 1440px, in dawn, day, dusk and night, signed in as an owner, a member and a stranger. Compare with `design/family-members/`. Check: nothing touches the hills, focus is visible, no text is cut, Bengali numerals everywhere. Create the test family with factories in the local database only after asking.
+- [ ] **Step 8: Look at it.** With `npm run build` done, open each new page at `http://otitbd.test` at 390px and 1440px, in dawn, day, dusk and night, signed in as an owner, a member and a stranger. Compare with `design/family-members/`. Check: nothing touches the hills, focus is visible, no text is cut, Bengali numerals everywhere. Use the throwaway test database, never the local one.
 
 - [ ] **Step 9: Run everything and commit**
 
