@@ -14,10 +14,14 @@
     @endif
 
     @if ($memorial)
+        @php($names = $memorial->people()->where(fn ($query) => $query->whereNull('memorial_id')->orWhere('memorial_id', $memorial->id))->count())
         <form method="POST" action="{{ route('admin.memorials.destroy', $memorial) }}" onsubmit="return confirm({{ Js::from(__('admin.memorial.delete_confirm')) }})"
             class="mt-6 border-t border-line pt-6">
             @csrf
             @method('DELETE')
+            @if ($names > 1)
+                <p class="mb-3 text-meta">@digits(__('admin.memorial.delete_names', ['count' => $names - 1]))</p>
+            @endif
             <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-button border border-line px-4 text-meta text-gold hover:border-gold">{{ __('admin.memorial.delete') }}</button>
         </form>
     @endif

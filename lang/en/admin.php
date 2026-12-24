@@ -171,6 +171,7 @@ return [
         'saved' => '“:name” was saved.',
         'delete' => 'Delete this memorial',
         'delete_confirm' => 'Delete this memorial? This cannot be undone.',
+        'delete_names' => 'Deleting the page also deletes :count more names in its family tree.',
         'deleted' => '“:name” was deleted.',
         'view' => 'View page',
         'edit' => 'Edit',

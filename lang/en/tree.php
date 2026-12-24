@@ -82,6 +82,11 @@ return [
     'elsewhere' => 'Shown elsewhere in the tree',
     'their_family' => 'Their family',
     'as_list' => 'See as a list',
+    'section' => 'Family',
+    'section_text' => 'See their parents, children and relatives.',
+    'section_empty' => 'Add the names of their parents, children and relatives.',
+    'section_open' => 'See the family tree',
+    'section_start' => 'Start the family tree',
     'errors' => [
         'self' => 'Nobody can be their own relative.',
         'mismatch' => 'These relations do not fit together. Please check again.',

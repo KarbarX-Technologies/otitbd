@@ -9,6 +9,7 @@ use App\Enums\Visibility;
 use App\Models\Media;
 use App\Models\Memorial;
 use App\Models\Person;
+use App\Support\FamilyTree;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -35,6 +36,7 @@ class MemorialController extends Controller
 
         return view('memorial', [
             'memorial' => $memorial,
+            'tree' => $this->treeLink($request, $memorial, $isFamily),
             'media' => $media,
             'portrait' => $media->first(fn (Media $item): bool => $item->kind === MediaKind::Photo && $item->audience === Audience::Everyone),
             'stories' => $memorial->stories()->visibleTo($request->user(), $memorial)->get(),
@@ -44,6 +46,17 @@ class MemorialController extends Controller
             'pageUrl' => $this->pageUrl($memorial),
             'isFamily' => $isFamily,
         ]);
+    }
+
+    /** The family tree, when there is something in it this visitor may see or start. */
+    private function treeLink(Request $request, Memorial $memorial, bool $isFamily): ?FamilyTree
+    {
+        if (! config('features.family_tree')) {
+            return null;
+        }
+        $tree = FamilyTree::open($memorial, $request->user());
+
+        return $tree->hasRelatives() || ($isFamily && $request->user()?->can('growTree', $memorial)) ? $tree : null;
     }
 
     /**

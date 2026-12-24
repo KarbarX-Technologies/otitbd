@@ -181,6 +181,19 @@
                             class="inline-flex min-h-13 items-center justify-center self-stretch rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised md:self-start">{{ __('family.add_link') }}</a>
                     @endif
 
+                    @if ($tree)
+                        <section aria-labelledby="family-heading" class="flex flex-col items-start gap-3.5">
+                            <h2 id="family-heading" class="text-2xl md:text-3xl">{{ __('tree.section') }}</h2>
+                            <p class="max-w-[60ch] leading-[1.7]">{{ __($tree->hasRelatives() ? 'tree.section_text' : 'tree.section_empty') }}</p>
+                            @php($button = 'min-h-12 items-center justify-center rounded-[14px] border border-sage-mid px-6 text-ui font-medium text-sage hover:bg-sage-tint')
+                            {{-- Close family on a phone; the whole tree where there is room for it. --}}
+                            <a href="{{ $tree->url('memorials.family') }}" class="{{ $button }} {{ $tree->hasRelatives() ? 'inline-flex lg:hidden' : 'inline-flex' }}">{{ __($tree->hasRelatives() ? 'tree.section_open' : 'tree.section_start') }}</a>
+                            @if ($tree->hasRelatives())
+                                <a href="{{ $tree->url('memorials.family.tree') }}" class="{{ $button }} hidden lg:inline-flex">{{ __('tree.section_open') }}</a>
+                            @endif
+                        </section>
+                    @endif
+
                     @if ($circle['links'])
                         <section aria-labelledby="relations-heading" class="flex flex-col gap-3.5">
                             <h2 id="relations-heading" class="text-2xl md:text-3xl">{{ __('notable.relations_heading') }}</h2>
