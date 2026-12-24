@@ -86,6 +86,18 @@ class Person extends Model
     }
 
     /**
+     * The year they were born and whether it is only "about"; their page knows best.
+     *
+     * @return array{0: int|null, 1: bool}
+     */
+    public function bornIn(): array
+    {
+        return $this->memorial !== null
+            ? [$this->memorial->birth_year, $this->memorial->birth_precision === DatePrecision::About]
+            : [$this->birth_year, $this->birth_about];
+    }
+
+    /**
      * The name in the visitor's language; Bangla when there is no English name.
      *
      * @return Attribute<string, never>
