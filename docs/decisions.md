@@ -377,6 +377,16 @@ the owner answers it; then move it to Decided with the date.
 - A family member's name is public beside their story only if they tick it;
   otherwise it says "পরিবারের একজন".
 
+## Decided (2026-12-25, occasions and guest lists)
+
+- A family member can make private guest lists (a wedding) by picking living
+  people from the tree, print them with phone numbers, and later see who was
+  invited to what. Built before "finding and merging repeats".
+- Lists and notes are seen only by the person who made them. Phone numbers are
+  never copied into a list; the rule for numbers in the tree applies.
+- Only people in the tree, for now; the printout has blank rows for others.
+  Spec: `docs/superpowers/specs/2026-12-25-occasions-design.md`.
+
 ## OPEN (owner to answer)
 
 2. **Famous people.** Partly decided (see বরেণ্য above). Still open:
