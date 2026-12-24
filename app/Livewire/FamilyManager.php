@@ -125,6 +125,12 @@ class FamilyManager extends Component
 
         $memorial->members()->pending()->whereKey($id)
             ->update(['status' => $status, 'decided_by' => Auth::id(), 'decided_at' => now()]);
+
+        if ($status === MemberStatus::Active) {
+            // Invited as someone in the tree: from now on that entry is theirs.
+            MemorialInvite::query()->where('memorial_id', $memorial->id)->where('used_by', $member->user_id)->whereNotNull('person_id')
+                ->latest('used_at')->first()?->person?->claimFor($member->user);
+        }
     }
 
     /** The page, checked again on every call. */

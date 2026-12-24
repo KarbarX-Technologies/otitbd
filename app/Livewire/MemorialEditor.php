@@ -5,7 +5,9 @@ namespace App\Livewire;
 use App\Enums\Visibility;
 use App\Livewire\Concerns\MemorialFields;
 use App\Models\Memorial;
+use App\Models\Person;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -33,11 +35,19 @@ class MemorialEditor extends Component
     #[Locked]
     public bool $isOwnPage = false;
 
-    public function mount(?Memorial $memorial = null, bool $own = false): void
+    /** Someone in the family tree this new page is for. */
+    #[Locked]
+    public ?int $personId = null;
+
+    public function mount(?Memorial $memorial = null, bool $own = false, ?Person $person = null): void
     {
         if ($memorial === null || ! $memorial->exists) {
             Gate::authorize('create', Memorial::class);
             $this->isOwnPage = $this->isLiving = $own;
+            if ($person !== null && $person->exists) {
+                Gate::authorize('makePage', $person);
+                $this->fillFromPerson($person);
+            }
 
             return;
         }
@@ -78,10 +88,30 @@ class MemorialEditor extends Component
 
         $memorial->fill($fields);
         $memorial->owner_id ??= Auth::id();
-        $memorial->save();
+        DB::transaction(function () use ($memorial): void {
+            $person = $this->personId === null ? null : Person::query()->lockForUpdate()->findOrFail($this->personId);
+            if ($person !== null) {
+                Gate::authorize('makePage', $person);
+            }
+            $memorial->save();
+            $person?->update(['memorial_id' => $memorial->id]);
+        });
 
         session()->flash('status', __('editor.saved'));
         $this->redirectRoute('memorials.show', $memorial);
+    }
+
+    private function fillFromPerson(Person $person): void
+    {
+        $this->personId = $person->id;
+        $this->nameBn = $person->name_bn;
+        $this->nameEn = (string) $person->name_en;
+        foreach (['birth', 'death'] as $which) {
+            if ($person->{$which.'_year'} !== null) {
+                $this->{$which.'Precision'} = $person->{$which.'_precision'}->value;
+                $this->{$which.'Value'} = (string) $person->{$which.'_year'};
+            }
+        }
     }
 
     public function render(): View

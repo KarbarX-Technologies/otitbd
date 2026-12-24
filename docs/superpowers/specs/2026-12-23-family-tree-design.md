@@ -255,8 +255,10 @@ The memorial page gets a "পরিবার" section with a link to the tree. T
 always sees it; a visitor only when at least one relative is visible.
 
 Removing a person asks first and says what is lost: "তাঁর সাথে ৩ জনের সম্পর্ক
-মুছে যাবে।" Those people stay. Removing a person with a page takes them out
-of the tree and leaves the page alone, with whatever that page's family added.
+মুছে যাবে।" Those people stay. When others are joined to the tree only through
+them, the name and details go and a place without a name ("নাম নেই") stays, so
+nobody is lost. Removing a person with a page takes them out of the tree and
+leaves the page alone, with whatever that page's family added.
 
 ### Whole-tree layout
 

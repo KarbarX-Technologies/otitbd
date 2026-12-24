@@ -20,6 +20,7 @@ use App\Http\Controllers\MyMemorialsController;
 use App\Http\Controllers\NotableController;
 use App\Http\Controllers\PageOfferController;
 use App\Http\Controllers\PageRequestController;
+use App\Http\Controllers\PersonController;
 use App\Http\Controllers\SearchController;
 use App\Http\Middleware\FamilyTreeOn;
 use App\Http\Middleware\SetLocale;
@@ -49,6 +50,17 @@ Route::middleware(FamilyTreeOn::class)->controller(FamilyTreeController::class)-
         Route::post('/m/{memorial}/family/side', 'side')->name('memorials.family.side');
         Route::post('/my/kin-words', 'words')->name('kin-words');
     });
+});
+Route::middleware([FamilyTreeOn::class, 'auth'])->controller(PersonController::class)->prefix('/my/family/{person}')->name('people.')->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::get('/edit', 'edit')->name('edit');
+    Route::put('/', 'update')->name('update');
+    Route::delete('/', 'destroy')->name('destroy');
+    Route::post('/me', 'claim')->name('claim');
+    Route::delete('/me', 'unclaim')->name('unclaim');
+    Route::post('/invite', 'invite')->middleware('throttle:10,1')->name('invite');
+    Route::post('/page', 'connect')->name('connect');
+    Route::delete('/links/{link}', 'unlink')->name('unlink');
 });
 // An invitation to join a page's family, opened from WhatsApp.
 Route::get('/join/{token}', [JoinController::class, 'invited'])->middleware('throttle:30,1')->name('family.join');

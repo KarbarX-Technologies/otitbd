@@ -10,7 +10,7 @@
             </div>
 
             <div class="glass sheet flex flex-col gap-6">
-                <livewire:memorial-editor :memorial="$memorial" :own="$own" />
+                <livewire:memorial-editor :memorial="$memorial" :own="$own" :person="$person ?? null" />
 
                 @if ($memorial)
                     <livewire:media-manager :memorial="$memorial" />

@@ -57,6 +57,12 @@ class MemorialInvite extends Model
         return $this->belongsTo(Memorial::class);
     }
 
+    /** @return BelongsTo<Person, $this> */
+    public function person(): BelongsTo
+    {
+        return $this->belongsTo(Person::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {

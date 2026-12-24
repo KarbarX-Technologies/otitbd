@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\FamilyLink;
 use App\Models\Memorial;
 use App\Models\Person;
 use App\Models\User;
@@ -46,6 +47,21 @@ class PersonPolicy
     {
         return $this->isUnclaimed($person) && $person->home->isFamily($user)
             && $person->home->people()->where('user_id', $user->id)->doesntExist();
+    }
+
+    /** Take "এটি আমি" back: the person, or the owner who sees it is someone else. Not on an own page. */
+    public function unclaim(User $user, Person $person): bool
+    {
+        return $person->user_id !== null && $person->memorial_id === null
+            && ($person->user_id === $user->id || $person->home->owner_id === $user->id);
+    }
+
+    /** Undo the joining of two pages: the owner of either. */
+    public function unlink(User $user, Person $person, FamilyLink $link): bool
+    {
+        return in_array($person->id, [$link->from_person_id, $link->to_person_id], true)
+            && $link->from->home_memorial_id !== $link->to->home_memorial_id
+            && in_array($user->id, [$link->from->home->owner_id, $link->to->home->owner_id], true);
     }
 
     /** Send a link to join as this person. */

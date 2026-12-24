@@ -69,6 +69,16 @@ class Person extends Model
         ]);
     }
 
+    /** Mark this entry as someone's own, unless it is taken or they are in this page's tree already. */
+    public function claimFor(User $user): void
+    {
+        self::query()->whereKey($this->id)->whereNull('user_id')->where('is_living', true)->whereNull('memorial_id')
+            ->whereNotExists(fn ($taken) => $taken->from('people as other')
+                ->where('other.home_memorial_id', $this->home_memorial_id)->where('other.user_id', $user->id))
+            ->update(['user_id' => $user->id]);
+        $this->refresh();
+    }
+
     /** Are they the person their home page is about? */
     public function isRoot(): bool
     {

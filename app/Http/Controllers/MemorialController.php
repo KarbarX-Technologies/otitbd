@@ -8,6 +8,7 @@ use App\Enums\MediaStatus;
 use App\Enums\Visibility;
 use App\Models\Media;
 use App\Models\Memorial;
+use App\Models\Person;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -90,9 +91,14 @@ class MemorialController extends Controller
             : route('memorials.show', $memorial);
     }
 
-    public function create(): View
+    /** An empty form, or one with the name and years of someone in the family tree. */
+    public function create(Request $request): View
     {
-        return view('memorial-editor', ['memorial' => null, 'own' => false]);
+        $slug = $request->query('person');
+        $person = is_string($slug) && config('features.family_tree') ? Person::query()->where('slug', $slug)->first() : null;
+        abort_if($person !== null && Gate::denies('makePage', $person), 404);
+
+        return view('memorial-editor', ['memorial' => null, 'own' => false, 'person' => $person]);
     }
 
     /** Prepare your own page while alive; one each, so a second visit opens the one you have. */
