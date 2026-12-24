@@ -246,6 +246,31 @@
 .is-empty .kin-name { color: var(--link); }
 .kin-face > .kin-badge { width: 72px; height: 72px; font-size: 27px; }
 
+/* Two families: the couple in the middle. family-bracket.js makes the board one that can be dragged and zoomed. */
+.kin-board { position: relative; height: 590px; border: 1px solid var(--rule); border-radius: 22px; background: var(--glass); overflow: auto; }
+.kin-world { position: relative; }
+.kin-label { position: absolute; max-width: none; overflow: hidden; color: var(--mute); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.kin-label.is-title { color: var(--ink); font-size: 15px; font-weight: 600; }
+:is(.kin-card, .kin-couple).is-middle { border: 2px solid var(--gold-line); box-shadow: 0 12px 28px -14px rgb(20 40 30 / 0.55); }
+.kin-couple.is-stack { grid-template-columns: minmax(0, 1fr); }
+.kin-couple.is-stack > .kin-row { min-height: 62px; }
+.kin-trail:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.kin-trail a { display: inline-flex; align-items: center; min-height: 44px; color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+.kin-strip { position: sticky; z-index: 6; bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 18px; border: 1px solid var(--rule); border-radius: 22px; background: var(--solid); color: var(--ink); box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.4); }
+.kin-strip .kin-badge { width: 54px; height: 54px; font-size: 21px; }
+.kin-board.is-live { overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
+.kin-board.is-live.is-dragged { cursor: grabbing; }
+.is-live > .kin-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.is-live > .kin-world.is-gliding { transition: transform 0.28s ease; }
+.kin-tool { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 99px; background: var(--solid); color: var(--link); font-size: 21px; font-weight: 600; cursor: pointer; }
+.kin-tool:hover { background: var(--tint); }
+.kin-tool:is(.is-left, .is-right) { position: absolute; z-index: 2; top: calc(50% - 22px); }
+.kin-tool.is-left { left: 10px; }
+.kin-tool.is-right { right: 10px; }
+.kin-tool.text-ui { font-size: 15px; }
+.kin-zoom { position: absolute; z-index: 2; right: 12px; top: 12px; display: flex; gap: 6px; }
+@media (min-width: 1024px) { .kin-strip { position: static; box-shadow: none; } }
+
 .wreath { position: absolute; left: -26%; top: -16%; width: 152%; height: 134%; pointer-events: none; }
 .wreath > span { position: absolute; aspect-ratio: 1; }
 .wreath canvas { width: 100%; height: 100%; }

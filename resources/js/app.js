@@ -3,6 +3,7 @@ import myArea from './my-area.js';
 import mediaUpload from './media-upload.js';
 import claimUpload from './claim-upload.js';
 import './family-tree.js';
+import './family-bracket.js';
 
 /* Alpine ships inside Livewire; register before it starts. */
 document.addEventListener('alpine:init', () => {

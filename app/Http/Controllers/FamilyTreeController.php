@@ -7,6 +7,7 @@ use App\Enums\KinWords;
 use App\Enums\Relation;
 use App\Models\Memorial;
 use App\Models\Person;
+use App\Support\FamilyBracket;
 use App\Support\FamilyTree;
 use App\Support\PersonFacts;
 use App\Support\PersonWords;
@@ -68,8 +69,7 @@ class FamilyTreeController extends Controller
             $layout = new TreeLayout($tree, $root);
         }
 
-        $typed = $request->query('q');
-        $typed = is_string($typed) ? mb_substr(trim($typed), 0, 120) : '';
+        $typed = $this->typed($request);
 
         return view('tree.whole', [
             'tree' => $tree,
@@ -80,6 +80,25 @@ class FamilyTreeController extends Controller
             'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
             'canAdd' => $tree->homeFor($chosen) !== null,
             'isPanelOpen' => $isChosen && $request->query('view') !== 'branch',
+        ]);
+    }
+
+    /** Two families at once: a couple in the middle, the family of each on their own side. "with" is which partner. */
+    public function both(Request $request, Memorial $memorial): View
+    {
+        $tree = $this->tree($request, $memorial);
+        $chosen = $this->person($request, $tree, 'person');
+        $with = $request->query('with');
+        $typed = $this->typed($request);
+
+        return view('tree.both', [
+            'tree' => $tree,
+            'typed' => $typed,
+            'found' => $tree->named($typed),
+            'chosen' => $chosen,
+            'bracket' => new FamilyBracket($tree, $chosen, is_string($with) ? $tree->find($with) : null),
+            'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
+            'canAdd' => $tree->homeFor($chosen) !== null,
         ]);
     }
 
@@ -183,6 +202,14 @@ class FamilyTreeController extends Controller
         abort_if($person === null, 404);
 
         return $person;
+    }
+
+    /** The name being looked for. */
+    private function typed(Request $request): string
+    {
+        $typed = $request->query('q');
+
+        return is_string($typed) ? mb_substr(trim($typed), 0, 120) : '';
     }
 
     /** @return list<Relation> */

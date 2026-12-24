@@ -54,6 +54,12 @@ class PersonWords
         ]));
     }
 
+    /** শ্বশুর · ১৯৩৮ – ২০১৬, for a narrow card */
+    public function brief(Person $person): string
+    {
+        return implode(' · ', array_filter([$this->label($person), $this->life($person)]));
+    }
+
     /** The age of someone living, the years of someone who has passed away; empty when not known. */
     public function life(Person $person): string
     {

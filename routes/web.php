@@ -45,6 +45,7 @@ Route::post('/m/{memorial}/messages', [MemorialMessageController::class, 'store'
 Route::middleware(FamilyTreeOn::class)->controller(FamilyTreeController::class)->group(function () {
     Route::get('/m/{memorial}/family', 'show')->name('memorials.family');
     Route::get('/m/{memorial}/family/tree', 'whole')->middleware('cache.headers:private;no_store')->name('memorials.family.tree');
+    Route::get('/m/{memorial}/family/both', 'both')->middleware('cache.headers:private;no_store')->name('memorials.family.both');
     Route::middleware('auth')->group(function () {
         Route::get('/m/{memorial}/family/children', 'children')->name('memorials.family.children');
         Route::get('/m/{memorial}/family/add', 'add')->name('memorials.family.add');

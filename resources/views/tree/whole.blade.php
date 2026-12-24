@@ -40,6 +40,7 @@
             @endif
         </div>
 
+        <a href="{{ $tree->url('memorials.family.both', ['person' => $chosen->slug]) }}" class="{{ $outline }} self-center">{{ __('tree.both') }}</a>
         @unless ($layout->isOwnSide())
             <a href="{{ $tree->url('memorials.family.tree') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ __('tree.own_side') }}</a>
         @endunless
