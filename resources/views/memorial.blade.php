@@ -197,7 +197,7 @@
                                 <a href="{{ $tree->url('memorials.family.tree') }}" class="{{ $button }} hidden lg:inline-flex">{{ __('tree.section_open') }}</a>
                             @else
                                 <ul class="grid w-full max-w-130 grid-cols-2 gap-2.5">
-                                    @foreach ([Relation::Father, Relation::Mother, Relation::Spouse] as $relation)
+                                    @foreach ([Relation::Father, Relation::Mother, ...Relation::partnersFor($tree->root?->gender)] as $relation)
                                         <li><a href="{{ $tree->url('memorials.family.add', ['as' => $relation->value]) }}" rel="nofollow" class="{{ $button }} inline-flex w-full text-center">{{ $relation->label($tree->root?->gender) }}</a></li>
                                     @endforeach
                                     <li><a href="{{ $tree->url('memorials.family.children') }}" rel="nofollow" class="{{ $button }} inline-flex w-full text-center">{{ __('tree.children') }}</a></li>

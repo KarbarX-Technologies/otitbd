@@ -108,11 +108,16 @@ class FamilyTreeController extends Controller
         $to = $this->person($request, $tree, 'to');
         abort_if($tree->homeFor($to) === null, 404);
 
+        $chosen = Relation::tryFrom((string) $request->query('as'));
+        if ($chosen === Relation::Spouse) {
+            $chosen = $to->gender === null ? null : Relation::partnersFor($to->gender)[0];
+        }
+
         return view('tree.add', [
             'tree' => $tree,
             'to' => $to,
             'relations' => $this->possible($tree, $to),
-            'chosen' => Relation::tryFrom((string) $request->query('as')),
+            'chosen' => $chosen,
             'partners' => $tree->partnersOf($to),
             'parents' => $tree->parentsOf($to),
             'pages' => $this->ownPages($tree),
@@ -219,6 +224,7 @@ class FamilyTreeController extends Controller
 
         return array_values(array_filter(Relation::cases(), fn (Relation $relation): bool => match (true) {
             $relation->isParent() => $parents->count() < 2 && ! $parents->contains(fn (Person $parent): bool => $parent->gender === $relation->gender(null)),
+            $relation->isPartner() => in_array($relation, Relation::partnersFor($to->gender), true),
             $relation === Relation::Brother, $relation === Relation::Sister => $parents->isNotEmpty(),
             default => true,
         }));

@@ -7,4 +7,10 @@ enum Gender: string
 {
     case Male = 'male';
     case Female = 'female';
+
+    /** Of the husband or wife. */
+    public function other(): self
+    {
+        return $this === self::Male ? self::Female : self::Male;
+    }
 }

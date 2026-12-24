@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DatePrecision;
 use App\Enums\Gender;
+use App\Enums\LinkType;
 use App\Support\Age;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -88,6 +89,21 @@ class Person extends Model
                 ->where('other.home_memorial_id', $this->home_memorial_id)->where('other.user_id', $user->id))
             ->update(['user_id' => $user->id]);
         $this->refresh();
+    }
+
+    /** Once it is known of one that they are a man or a woman, it is known of their husband or wife. Fills only what is empty. */
+    public function tellSpouses(): void
+    {
+        if ($this->gender === null) {
+            return;
+        }
+        $links = FamilyLink::query()->where('type', LinkType::SpouseOf)->touching([$this->id])->get();
+        $spouses = self::query()->whereNull('gender')->whereKeyNot($this->id)
+            ->whereKey([...$links->pluck('from_person_id'), ...$links->pluck('to_person_id')])->get();
+        foreach ($spouses as $spouse) {
+            $spouse->update(['gender' => $this->gender->other()]);
+            $spouse->tellSpouses();
+        }
     }
 
     /** Are they the person their home page is about? */

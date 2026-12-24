@@ -1,4 +1,5 @@
 @php
+    use App\Enums\Relation;
     use App\Support\Kinship;
 
     $main = 'inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-6 text-center text-md font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised disabled:opacity-60';
@@ -17,8 +18,9 @@
     </div>
 
     @if ($partners->isEmpty())
-        <p class="rounded-card bg-sage-tint p-4 text-meta leading-[1.7]">{{ __('tree.children_spouse_first') }}
-            <a href="{{ $tree->url('memorials.family.add', ['to' => $parent->slug, 'as' => 'spouse']) }}" class="{{ $quiet }}">{{ __('tree.children_add_spouse') }}</a>
+        @php($who = Str::lower(Relation::Spouse->label($parent->gender)))
+        <p class="rounded-card bg-sage-tint p-4 text-meta leading-[1.7]">{{ __('tree.children_spouse_first', ['who' => $who]) }}
+            <a href="{{ $tree->url('memorials.family.add', ['to' => $parent->slug, 'as' => 'spouse']) }}" class="{{ $quiet }}">{{ __('tree.children_add_spouse', ['who' => $who]) }}</a>
         </p>
     @else
         <div class="glass sheet flex flex-col gap-2">

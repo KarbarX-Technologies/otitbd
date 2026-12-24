@@ -31,7 +31,10 @@ class AddRelative
         return DB::transaction(function () use ($tree, $home, $to, $relation, $who, $by, $otherParent, $married): Person {
             Memorial::query()->lockForUpdate()->findOrFail($home->id);
             $this->checkParents($to, $relation);
-            if ($relation->isParent() === false && ! $relation->isChild() && $relation !== Relation::Spouse && $tree->parentsOf($to)->isEmpty()) {
+            if ($relation->isPartner() && $to->gender !== null && $relation->gender($to->gender) === $to->gender) {
+                $this->refuse('other_word');
+            }
+            if ($relation->isParent() === false && ! $relation->isChild() && ! $relation->isPartner() && $tree->parentsOf($to)->isEmpty()) {
                 $this->refuse('parent_first');
             }
 
@@ -40,7 +43,7 @@ class AddRelative
             match (true) {
                 $relation->isParent() => $this->link->handle(LinkType::ParentOf, $person, $to, $by),
                 $relation->isChild() => $this->link->handle(LinkType::ParentOf, $to, $person, $by),
-                $relation === Relation::Spouse => $this->link->handle(LinkType::SpouseOf, $to, $person, $by),
+                $relation->isPartner() => $this->link->handle(LinkType::SpouseOf, $to, $person, $by),
                 default => $tree->parentsOf($to)->each(fn (Person $parent) => $this->link->handle(LinkType::ParentOf, $parent, $person, $by)),
             };
             if ($relation->isChild() && $otherParent !== null) {
@@ -49,6 +52,8 @@ class AddRelative
             if ($relation->isParent() && $married) {
                 $tree->parentsOf($to)->each(fn (Person $parent) => $this->link->handle(LinkType::SpouseOf, $parent, $person, $by));
             }
+
+            $person->tellSpouses();
 
             return $person;
         });

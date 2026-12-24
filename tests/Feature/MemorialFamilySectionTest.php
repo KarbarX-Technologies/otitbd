@@ -60,7 +60,7 @@ it('lets the family start with a parent, a spouse or a child straight from the p
     $page = familyPage();
 
     $shown = actingAs($page->owner ?? throw new RuntimeException)->get(route('memorials.show', $page));
-    foreach (['father', 'mother', 'spouse'] as $relation) {
+    foreach (['father', 'mother', 'wife', 'husband'] as $relation) {
         $shown->assertSee(route('memorials.family.add', [$page, 'as' => $relation]));
     }
 });

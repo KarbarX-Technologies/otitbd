@@ -67,6 +67,7 @@ class PersonController extends Controller
         }
         $request->validate(['gender' => ['nullable', Rule::enum(Gender::class)]]);
         $person->update([...$changes, 'gender' => $request->input('gender')]);
+        $person->tellSpouses();
 
         return redirect()->route('people.show', $person)->with('status', __('tree.saved'));
     }
