@@ -2,7 +2,6 @@
 
 use App\Enums\Gender;
 use App\Enums\LinkType;
-use App\Livewire\FamilyManager;
 use App\Livewire\MemorialEditor;
 use App\Models\FamilyLink;
 use App\Models\Memorial;
@@ -10,7 +9,6 @@ use App\Models\MemorialInvite;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\FamilyTree;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -157,18 +155,14 @@ it('marks an entry as yours once, and lets you take it back', function () {
     expect($son->refresh()->user_id)->toBeNull();
 });
 
-it('makes the entry theirs only after the family says yes to the person invited as it', function () {
+it('makes the entry theirs as soon as the person invited as it says it is them', function () {
     [$page, $owner, $son] = withSon();
     actingAs($owner)->post(route('people.invite', $son))->assertRedirect(route('people.show', $son));
     $url = (string) session('invite_url');
     $kamal = User::factory()->create();
 
     actingAs($kamal)->get($url)->assertOk()->assertSee('কামাল');
-    actingAs($kamal)->post($url, ['me' => '1'])->assertRedirect();
-    expect($son->refresh()->user_id)->toBeNull();
-
-    Auth::login($owner);
-    Livewire::test(FamilyManager::class, ['memorial' => $page])->call('confirm', $page->members()->sole()->id);
+    actingAs($kamal)->post($url, ['me' => '1'])->assertRedirect(route('memorials.show', $page));
     expect($son->refresh()->user_id)->toBe($kamal->id);
 });
 

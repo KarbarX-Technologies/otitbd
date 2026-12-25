@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\JoinFamily;
 use App\Enums\LinkType;
 use App\Enums\MemberStatus;
 use App\Livewire\FamilyManager;
@@ -49,15 +50,14 @@ it('takes the name and relation from the tree, not from the form', function () {
     actingAs($user)->post($url, ['me' => '1', 'name' => 'ভুয়া নাম', 'relation' => 'রাজা'])->assertSessionHasNoErrors();
 
     $member = $page->members()->sole();
-    expect($member->only('name', 'relation', 'status'))->toBe(['name' => 'কামাল', 'relation' => 'ছেলে', 'status' => MemberStatus::Pending])
+    expect($member->only('name', 'relation', 'status'))->toBe(['name' => 'কামাল', 'relation' => 'ছেলে', 'status' => MemberStatus::Active])
         ->and($user->refresh()->name)->toBe('কামাল')
-        ->and($son->refresh()->user_id)->toBeNull();
-    get(route('memorials.show', $page))->assertNotFound();
+        ->and($son->refresh()->user_id)->toBe($user->id);
 });
 
-it('lets in at once someone whose confirmed phone is the one in the tree', function () {
-    [$page, $son, $url] = invitedSon();
-    $user = User::factory()->create(['phone' => '+8801712345678']);
+it('lets in at once whoever was invited as an entry and says it is them, once', function (array $account, array $entry) {
+    [$page, $son, $url] = invitedSon($entry);
+    $user = User::factory()->create($account);
 
     actingAs($user)->post($url, ['me' => '1'])->assertRedirect(route('memorials.show', $page));
 
@@ -65,27 +65,56 @@ it('lets in at once someone whose confirmed phone is the one in the tree', funct
         ->and($son->refresh()->user_id)->toBe($user->id);
     get(route('memorials.show', $page))->assertOk();
     actingAs(User::factory()->create())->get($url)->assertNotFound();
-});
+    post($url, ['me' => '1'])->assertNotFound();
+})->with([
+    'the phone in the tree' => [['phone' => '+8801712345678'], []],
+    'another phone' => [['phone' => '+8801812345678'], []],
+    'no phone or birth year in the tree' => [[], ['phone' => null, 'birth_year' => null]],
+]);
 
-it('makes everyone else wait', function (array $account, array $entry, array $form) {
-    [$page, $son, $url] = invitedSon($entry);
+it('makes someone wait who says it is not them', function () {
+    [$page, $son, $url] = invitedSon();
 
-    actingAs(User::factory()->create($account + ['phone' => '+8801712345678']))->post($url, $form)->assertSessionHasNoErrors();
+    actingAs(User::factory()->create())->post($url, ['name' => 'জামাল', 'relation' => 'ভাই'])->assertSessionHasNoErrors();
 
     expect($page->members()->sole()->status)->toBe(MemberStatus::Pending)
         ->and($son->refresh()->user_id)->toBeNull();
-})->with([
-    'another phone' => [['phone' => '+8801812345678'], [], ['me' => '1']],
-    'a phone not confirmed' => [['phone_verified_at' => null], [], ['me' => '1']],
-    'no phone on either side' => [['phone' => null], ['phone' => null], ['me' => '1']],
-    'not surely 18' => [[], ['birth_year' => null], ['me' => '1']],
-    'says it is not them' => [[], [], ['name' => 'জামাল', 'relation' => 'ভাই']],
-]);
+    get(route('memorials.show', $page))->assertNotFound();
+});
 
-it('makes someone who was removed wait for the owner, even with the right phone', function () {
+it('makes the second one wait when two links for one entry are opened together', function () {
+    [$page, $son] = invitedSon();
+    $links = [MemorialInvite::issue($page, $page->owner, $son), MemorialInvite::issue($page, $page->owner, $son)];
+    // Both requests read the entry while it was still free.
+    $invites = array_map(fn (string $token): ?MemorialInvite => MemorialInvite::usable($token), $links);
+    $entries = array_map(fn (?MemorialInvite $invite): ?Person => $invite?->invitedAs(), $invites);
+    $join = fn (int $i): string => app(JoinFamily::class)->handle($page, User::factory()->create(), 'কামাল', 'ছেলে', $invites[$i], $entries[$i]);
+
+    expect($join(0))->toBe(JoinFamily::JOINED)->and($join(1))->toBe(JoinFamily::WAITING);
+});
+
+it('makes someone wait who came by the general link, whatever they send', function () {
+    $page = familyPage();
+    actingAs(User::factory()->create())->post(route('family.join.store', MemorialInvite::issue($page, $page->owner)), ['me' => '1', 'relation' => 'ভাই'])
+        ->assertSessionHasNoErrors();
+
+    expect($page->members()->sole()->status)->toBe(MemberStatus::Pending);
+});
+
+it('opens only the tree of a living person\'s own page, never the page', function () {
+    $owner = User::factory()->create();
+    $page = Memorial::factory()->familyOnly()->create(['owner_id' => $owner->id, 'subject_user_id' => $owner->id, 'is_living' => true]);
+    $brother = relativeOn($page, ['is_living' => true]);
+    actingAs(User::factory()->create())->post(route('family.join.store', MemorialInvite::issue($page, $owner, $brother)), ['me' => '1', 'relation' => 'ভাই'])
+        ->assertRedirect(route('memorials.family', $page));
+
+    get(route('memorials.family', $page))->assertOk();
+    get(route('memorials.show', $page))->assertNotFound();
+});
+
+it('makes someone who was removed wait for the owner, even when invited as an entry', function () {
     [$page, , $url] = invitedSon();
     $user = memberOf($page, ['status' => MemberStatus::Declined, 'decided_by' => $page->owner_id, 'decided_at' => now()]);
-    $user->update(['phone' => '+8801712345678']);
 
     actingAs($user)->post($url, ['me' => '1']);
 
@@ -94,8 +123,8 @@ it('makes someone who was removed wait for the owner, even with the right phone'
 
 it('does not give the entry to someone who said it is not them', function () {
     [$page, $son, $url] = invitedSon();
-    $jamal = User::factory()->create(['name' => null]);
-    // They first said yes to an earlier link for the same entry.
+    // Removed before, so their yes to an earlier link for the same entry still waits.
+    $jamal = memberOf($page, ['status' => MemberStatus::Declined, 'decided_by' => $page->owner_id, 'decided_at' => now()]);
     actingAs($jamal)->post(route('family.join.store', MemorialInvite::issue($page, $page->owner, $son)), ['me' => '1']);
 
     get($url.'?other=1')->assertOk()->assertDontSee('কামাল?')->assertSee('name="relation"', false);

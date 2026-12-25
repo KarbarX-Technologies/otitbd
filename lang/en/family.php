@@ -29,7 +29,12 @@ return [
         'The link stops working after 14 days.',
         'When they ask to join, you check and say yes. Until then they see nothing on the page.',
     ],
-    'invite_phone_fact' => 'If they come with the number saved for them in the tree, they join at once, without your yes.',
+    // A link sent from someone's own entry in the tree
+    'invite_person_facts' => [
+        'Send this only to them. Whoever opens it first can join.',
+        'They join as soon as they say “Yes, that is me”. You do not need to say yes again.',
+        'Only one person can use the link. It stops working after 14 days.',
+    ],
     'invite_too_many' => 'Many links were made in a short time. Try again in an hour.',
     'leave' => 'Leave the family',
     'leave_question' => 'What should happen to your photos and story?',

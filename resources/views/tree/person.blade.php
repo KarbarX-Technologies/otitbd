@@ -25,12 +25,9 @@
                     <p class="rounded-card bg-sage-tint p-4 leading-[1.7] break-words">{{ $text }}<br><span class="text-sage">{{ session('invite_url') }}</span></p>
                     <a href="https://wa.me/?text={{ rawurlencode($text.' '.session('invite_url')) }}" target="_blank" rel="noopener noreferrer" class="{{ $main }}">{{ __('family.invite_send') }}</a>
                     <ul class="flex list-disc flex-col gap-2 pl-5 text-meta leading-[1.7]">
-                        @foreach (__($treeOnly ? 'family.tree_invite_facts' : 'family.invite_facts') as $fact)
+                        @foreach (__('family.invite_person_facts') as $fact)
                             <li>{{ $fact }}</li>
                         @endforeach
-                        @if ($person->mayHavePhone() && $person->phone !== null)
-                            <li>{{ __('family.invite_phone_fact') }}</li>
-                        @endif
                     </ul>
                 </div>
             @endif

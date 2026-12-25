@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Someone asks to join a page's family, with an invitation or by themselves. They only wait:
  * nothing opens until the inviter or the owner says yes. Only someone invited as an entry in the
- * tree, whose confirmed phone is the number the family saved there, is let in at once.
+ * tree, who says it is them, is let in at once: sending that link was the yes.
  */
 class JoinFamily
 {
@@ -69,23 +69,25 @@ class JoinFamily
                 }
             }
 
-            // Someone who was refused or removed before always waits.
-            $isKnown = $invite !== null && $as !== null && $row?->decided_by === null && $this->hasPhoneOf($user, $as);
+            // Someone who was refused or removed before always waits, and so does whoever comes
+            // second to an entry two links were sent for (read again, now that the page is locked).
+            $isInvited = $invite !== null && $as !== null && $row?->decided_by === null
+                && Person::query()->whereKey($as->id)->whereNull('user_id')->exists();
 
             $memorial->members()->updateOrCreate(['user_id' => $user->id], [
                 'name' => $name,
                 'relation' => $relation,
-                'status' => $isKnown ? MemberStatus::Active : MemberStatus::Pending,
+                'status' => $isInvited ? MemberStatus::Active : MemberStatus::Pending,
                 'invited_by' => $invite?->created_by,
                 // Who said no before, if anyone: another member cannot undo that (waitsForOwner).
-                'decided_by' => $isKnown ? $invite->created_by : $row?->decided_by,
-                'decided_at' => $isKnown ? now() : null,
+                'decided_by' => $isInvited ? $invite->created_by : $row?->decided_by,
+                'decided_at' => $isInvited ? now() : null,
             ]);
             if (blank($user->name)) {
                 $user->update(['name' => $name]);
             }
 
-            if ($isKnown) {
+            if ($isInvited) {
                 $as->claimFor($user);
 
                 return self::JOINED;
@@ -93,12 +95,5 @@ class JoinFamily
 
             return self::WAITING;
         });
-    }
-
-    /** The account's number is confirmed by SMS, and is the one the family gave for this entry. */
-    private function hasPhoneOf(User $user, Person $person): bool
-    {
-        return $user->phone !== null && $user->phone_verified_at !== null
-            && $person->mayHavePhone() && $person->phone === $user->phone;
     }
 }
