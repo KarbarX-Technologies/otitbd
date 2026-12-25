@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Actions\RemovePerson;
 use App\Enums\Gender;
+use App\Enums\JoinStatus;
 use App\Livewire\FamilyManager;
 use App\Models\FamilyLink;
 use App\Models\Memorial;
 use App\Models\MemorialInvite;
 use App\Models\Person;
+use App\Models\PersonMergeRequest;
 use App\Models\User;
 use App\Support\FamilyTree;
 use App\Support\PersonFacts;
@@ -39,6 +41,10 @@ class PersonController extends Controller
             'words' => new PersonWords($tree, []),
             'label' => $tree->people->has($person->id) ? $tree->labels($person)[$person->id] : '',
             'pages' => Gate::allows('connectPage', $person) ? $this->freePages($this->user($request)) : new Collection,
+            'joins' => PersonMergeRequest::query()->touching([$person->id])->whereIn('status', [JoinStatus::Sent, JoinStatus::Chosen, JoinStatus::Joined])
+                ->with(['person.home.owner', 'duplicate.home.owner'])->orderBy('id')->get()
+                ->filter(fn (PersonMergeRequest $join): bool => Gate::allows('part', $join)
+                    && ($join->status !== JoinStatus::Sent || $join->expires_at?->isFuture() === true)),
             'linkCount' => $links->count(),
             'keepsPlace' => Gate::allows('remove', $person) && $remove->keepsPlace($person),
             'otherPages' => $links->filter(fn (FamilyLink $link): bool => $link->from->home_memorial_id !== $link->to->home_memorial_id && Gate::allows('unlink', [$person, $link])),

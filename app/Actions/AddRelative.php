@@ -35,7 +35,9 @@ class AddRelative
             if ($relation->isPartner() && $to->gender !== null && $relation->gender($to->gender) === $to->gender) {
                 $this->refuse('other_word');
             }
-            if ($relation->isSibling() && $tree->parentsOf($to)->isEmpty()) {
+            // Links are made within one family: a parent known only from a joined tree is not theirs to link to.
+            $known = $tree->parentsOf($to)->reject($tree->isFromJoinedFamily(...));
+            if ($relation->isSibling() && $known->isEmpty()) {
                 $this->refuse('parent_first');
             }
 
@@ -45,13 +47,13 @@ class AddRelative
                 $relation->isParent() => $this->link->handle(LinkType::ParentOf, $person, $to, $by),
                 $relation->isChild() => $this->link->handle(LinkType::ParentOf, $to, $person, $by),
                 $relation->isPartner() => $this->link->handle(LinkType::SpouseOf, $to, $person, $by),
-                default => collect($parents ?? $tree->parentsOf($to))->each(fn (Person $parent) => $this->link->handle(LinkType::ParentOf, $parent, $person, $by)),
+                default => collect($parents ?? $known)->each(fn (Person $parent) => $this->link->handle(LinkType::ParentOf, $parent, $person, $by)),
             };
             if ($relation->isChild() && $otherParent !== null) {
                 $this->link->handle(LinkType::ParentOf, $otherParent, $person, $by);
             }
             if ($relation->isParent() && $married) {
-                $tree->parentsOf($to)->each(fn (Person $parent) => $this->link->handle(LinkType::SpouseOf, $parent, $person, $by));
+                $known->each(fn (Person $parent) => $this->link->handle(LinkType::SpouseOf, $parent, $person, $by));
             }
 
             $person->tellSpouses();

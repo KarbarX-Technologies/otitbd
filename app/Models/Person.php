@@ -64,6 +64,13 @@ class Person extends Model
                 $person->phone = null;
             }
         });
+
+        // Taken out of a page's tree: what that page's owner agreed to about them ends.
+        static::updated(function (Person $person): void {
+            if ($person->wasChanged('home_memorial_id')) {
+                PersonMergeRequest::query()->touching([$person->id])->delete();
+            }
+        });
     }
 
     /** The entry of the person a page is about, made the first time the tree needs it. */
@@ -142,6 +149,12 @@ class Person extends Model
     public function mayHavePhone(): bool
     {
         return $this->isAlive() && Age::isAdult($this->memorial ?? $this);
+    }
+
+    /** Name and years to show another family: their page knows best, when its owner looks after the entry too. */
+    public function facts(): self|Memorial
+    {
+        return $this->memorial !== null && $this->memorial->owner_id === $this->home->owner_id ? $this->memorial : $this;
     }
 
     public function isAlive(): bool

@@ -56,6 +56,14 @@
                 </section>
             @endforeach
 
+            @foreach ($joinings as $joining)
+                <section class="glass sheet flex flex-col gap-3" aria-labelledby="joining-{{ $joining->id }}">
+                    <h2 id="joining-{{ $joining->id }}" class="font-serif text-xl font-medium text-ink">{{ __('join.title') }}</h2>
+                    <p class="leading-[1.7]">{{ __('join.waits', ['name' => $joining->person->name]) }}</p>
+                    <a href="{{ route('joinings.show', $joining) }}" class="inline-flex min-h-13 w-full items-center justify-center rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark hover:text-surface-raised">{{ __('join.see') }}</a>
+                </section>
+            @endforeach
+
             {{-- What someone can do here; each row is one link. --}}
             @php
                 $actions = [

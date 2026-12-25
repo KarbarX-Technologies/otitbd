@@ -8,6 +8,7 @@ use App\Enums\Visibility;
 use App\Models\FamilyLink;
 use App\Models\Memorial;
 use App\Models\Person;
+use App\Models\PersonMergeRequest;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -19,6 +20,11 @@ use Illuminate\Support\Collection;
  * page; when their own page is publicly listed; or when they have passed away, have only a name,
  * and were added from a page this viewer may open. The walk goes only from one visible person to
  * the next, so nothing shows that somebody is missing.
+ *
+ * When two families have joined their trees (PersonMergeRequest), the family of one also sees the
+ * other's people who have passed away and have only a name. That passes on from family to family.
+ * It never shows anyone living, and visitors see no more than before. Entries of one person are
+ * drawn as one: the viewer's own family's entry.
  *
  * The caller has already checked that the viewer may open the page itself.
  */
@@ -53,6 +59,12 @@ class FamilyTree
     /** @var list<int> own pages of the living whose tree the viewer has joined, and which stay closed */
     private array $closedPages = [];
 
+    /** @var list<int> pages of families who joined their tree with one of the viewer's, directly or through another */
+    private array $joinedPages = [];
+
+    /** @var array<int, int> for each entry of someone who has several, the one that is drawn */
+    private array $drawnAs = [];
+
     /** @var list<int> pages anyone may open */
     private array $listedPages = [];
 
@@ -61,10 +73,11 @@ class FamilyTree
         $this->people = new Collection;
     }
 
-    public static function open(Memorial $page, ?User $viewer): self
+    /** @param Person|null $root the entry of the page's person, when the caller has just read it */
+    public static function open(Memorial $page, ?User $viewer, ?Person $root = null): self
     {
         $tree = new self($page, $viewer);
-        $root = Person::query()->where('memorial_id', $page->id)->first();
+        $root ??= Person::query()->where('memorial_id', $page->id)->first();
         if ($root !== null) {
             $tree->load($root);
         }
@@ -87,6 +100,12 @@ class FamilyTree
     public function find(string $slug): ?Person
     {
         return $this->people->firstWhere('slug', $slug);
+    }
+
+    /** Someone the viewer sees only because two trees are joined: nothing of theirs can be changed or linked to. */
+    public function isFromJoinedFamily(Person $person): bool
+    {
+        return in_array($person->home_memorial_id, $this->joinedPages, true) && ! $this->isInFamilyOf($person);
     }
 
     /**
@@ -330,22 +349,27 @@ class FamilyTree
     private function load(Person $root): void
     {
         $people = [$root->id => $root];
-        $links = [];
-        $seen = [];
+        $links = $joins = $seen = $asked = [];
         $pages = $root->pageIds();
+        // Joined trees are for the family alone.
+        $isFamily = $this->page->isTreeFamily($this->viewer);
 
         for ($round = 0; $pages !== [] && $round < self::ROUNDS; $round++) {
-            $new = Person::query()->whereNotIn('id', array_keys($people))
+            $people += Person::query()->whereNotIn('id', array_keys($people))
                 ->where(fn ($query) => $query->whereIn('home_memorial_id', $pages)->orWhereIn('memorial_id', $pages))->get()->keyBy('id')->all();
-            if ($round === 0) {
-                $new[$root->id] = $root;
-            }
-            $people += $new;
+            $new = array_values(array_diff(array_keys($people), $asked));
+            $asked = [...$asked, ...$new];
 
             $far = [];
-            foreach (FamilyLink::query()->touching(array_keys($new))->get() as $link) {
+            foreach (FamilyLink::query()->touching($new)->get() as $link) {
                 $links[$link->id] = $link;
                 $far = [...$far, $link->from_person_id, $link->to_person_id];
+            }
+            if ($isFamily) {
+                foreach (PersonMergeRequest::query()->joined()->touching($new)->get(['id', 'person_id', 'duplicate_id']) as $join) {
+                    $joins[$join->id] = [$join->person_id, (int) $join->duplicate_id];
+                    $far = [...$far, ...$joins[$join->id]];
+                }
             }
             $far = array_values(array_diff(array_unique($far), array_keys($people)));
             if ($far !== []) {
@@ -356,14 +380,15 @@ class FamilyTree
             $pages = array_values(array_diff($this->pagesOf($people), $seen));
         }
 
-        $this->keepVisible($root, $people, $links);
+        $this->keepVisible($root, $people, $links, array_values($joins));
     }
 
     /**
      * @param  array<int, Person>  $people
      * @param  array<int, FamilyLink>  $links
+     * @param  list<array{int, int}>  $joins  two entries of one person each
      */
-    private function keepVisible(Person $root, array $people, array $links): void
+    private function keepVisible(Person $root, array $people, array $links, array $joins): void
     {
         $pages = $this->pagesOf($people);
         $this->listedPages = array_values(Memorial::query()->publiclyListed()->whereKey($pages)->pluck('id')->all());
@@ -371,14 +396,20 @@ class FamilyTree
         $this->familyPages = array_values($family->pluck('id')->all());
         $this->closedPages = array_values($family->filter(fn (Memorial $page): bool => $page->isOwnPageWhileAlive() && $page->owner_id !== $this->viewer?->id)->pluck('id')->all());
 
-        $visible = array_filter($people, $this->sees(...));
-        $next = [];
-        foreach ($links as $link) {
-            [$from, $to] = [$link->from_person_id, $link->to_person_id];
-            if (isset($visible[$from], $visible[$to])) {
-                $next[$from][] = $to;
-                $next[$to][] = $from;
+        $entries = $this->entriesOf($people, $joins);
+        $visible = array_filter($people, fn (Person $person): bool => $this->sees($person, $entries[$person->id] ?? [$person]));
+        foreach ($entries as $id => $same) {
+            $drawn = $this->entryToDraw($root, array_values(array_filter($same, fn (Person $entry): bool => isset($visible[$entry->id]))));
+            if ($drawn !== null) {
+                $this->drawnAs[$id] = $drawn->id;
             }
+        }
+
+        $edges = $this->edges($visible, $links);
+        $next = [];
+        foreach ($edges as [, $from, $to]) {
+            $next[$from][] = $to;
+            $next[$to][] = $from;
         }
 
         $reached = [$root->id => $visible[$root->id]];
@@ -392,38 +423,172 @@ class FamilyTree
             }
         }
 
-        foreach ($links as $link) {
-            [$from, $to] = [$link->from_person_id, $link->to_person_id];
-            if (! isset($reached[$from], $reached[$to])) {
+        foreach ($edges as [$type, $from, $to]) {
+            if (! isset($reached[$from])) {
                 continue;
             }
-            if ($link->type === LinkType::ParentOf) {
+            if ($type === LinkType::ParentOf) {
                 $this->children[$from][] = $to;
                 $this->parents[$to][] = $from;
-                if ($link->position !== null) {
-                    $this->places[$from][$to] = $link->position;
-                }
             } else {
                 $this->spouses[$from][] = $to;
                 $this->spouses[$to][] = $from;
             }
         }
+        $this->places = $this->placesIn($links);
 
         $this->root = $root;
         $this->people = (new \Illuminate\Database\Eloquent\Collection($reached))->load('memorial.portrait')->keyBy('id')->toBase();
-        // Someone in two joined trees may have an entry in each: the one of this page comes first.
-        $this->you = $this->viewer === null ? null : $this->people->where('user_id', $this->viewer->id)
+        // Someone in two linked trees may have an entry in each: the one of this page comes first.
+        $yours = $this->viewer === null ? [] : array_filter($people, fn (Person $person): bool => $person->user_id === $this->viewer->id);
+        $this->you = $this->people->only(array_map(fn (Person $person): int => $this->drawn($person->id), $yours))
             ->sortBy(fn (Person $person): int => $person->home_memorial_id === $this->page->id ? 0 : 1)->first();
     }
 
-    private function sees(Person $person): bool
+    /**
+     * The entries of everyone who has more than one, by the id of each entry. Only joins between
+     * families that reach the viewer's own count; those families' pages are remembered.
+     *
+     * @param  array<int, Person>  $people
+     * @param  list<array{int, int}>  $joins
+     * @return array<int, list<Person>>
+     */
+    private function entriesOf(array $people, array $joins): array
     {
-        if (array_intersect($person->pageIds(), $this->familyPages) !== []) {
-            return true;
+        $joins = array_filter($joins, fn (array $pair): bool => isset($people[$pair[0]], $people[$pair[1]]));
+        $reached = $this->familyPages;
+        do {
+            $before = count($reached);
+            foreach ($joins as [$one, $two]) {
+                $homes = [$people[$one]->home_memorial_id, $people[$two]->home_memorial_id];
+                if (array_intersect($homes, $reached) !== []) {
+                    $reached = array_values(array_unique([...$reached, ...$homes]));
+                }
+            }
+        } while (count($reached) > $before);
+        $this->joinedPages = array_values(array_diff($reached, $this->familyPages));
+
+        $entries = [];
+        foreach ($joins as [$one, $two]) {
+            if (! in_array($people[$one]->home_memorial_id, $reached, true)) {
+                continue;
+            }
+            $all = [];
+            foreach ([...($entries[$one] ?? [$people[$one]]), ...($entries[$two] ?? [$people[$two]])] as $entry) {
+                $all[$entry->id] = $entry;
+            }
+            foreach ($all as $id => $entry) {
+                $entries[$id] = array_values($all);
+            }
         }
 
-        return $person->memorial_id !== null ? $this->mayOpen($person->memorial_id)
-            : ! $person->is_living && $this->mayOpen($person->home_memorial_id);
+        return $entries;
+    }
+
+    /**
+     * The page's own person, then the entry of the open page, then of another family of the viewer.
+     *
+     * @param  list<Person>  $entries  those the viewer may see
+     */
+    private function entryToDraw(Person $root, array $entries): ?Person
+    {
+        usort($entries, fn (Person $a, Person $b): int => [$this->nearness($root, $a), $a->id] <=> [$this->nearness($root, $b), $b->id]);
+
+        return $entries[0] ?? null;
+    }
+
+    private function nearness(Person $root, Person $entry): int
+    {
+        return match (true) {
+            $entry->id === $root->id => 0,
+            in_array($this->page->id, $entry->pageIds(), true) => 1,
+            $this->isInFamilyOf($entry) => 2,
+            default => 3,
+        };
+    }
+
+    private function drawn(int $id): int
+    {
+        return $this->drawnAs[$id] ?? $id;
+    }
+
+    /**
+     * The links between those who are drawn, each once. Two families may each have written down a
+     * father later: what the drawn entry's own family says stands, and nobody gets a second one.
+     *
+     * @param  array<int, Person>  $visible
+     * @param  array<int, FamilyLink>  $links
+     * @return list<array{LinkType, int, int}>
+     */
+    private function edges(array $visible, array $links): array
+    {
+        $isOwn = fn (FamilyLink $link): bool => $this->drawn($link->to_person_id) === $link->to_person_id;
+        [$own, $others] = (new Collection($links))->sortKeys()->partition($isOwn);
+
+        $edges = $parents = [];
+        foreach ($own->concat($others) as $link) {
+            [$from, $to] = [$this->drawn($link->from_person_id), $this->drawn($link->to_person_id)];
+            if (! isset($visible[$from], $visible[$to]) || $from === $to) {
+                continue;
+            }
+            if ($link->type === LinkType::ParentOf) {
+                $known = $parents[$to] ?? [];
+                $gender = $visible[$from]->gender;
+                if (! $isOwn($link) && ! isset($known[$from]) && (count($known) >= 2 || ($gender !== null && in_array($gender, $known, true)))) {
+                    continue;
+                }
+                $parents[$to][$from] = $gender;
+            } elseif ($from > $to) {
+                [$from, $to] = [$to, $from];
+            }
+            $edges[$link->type->value.'-'.$from.'-'.$to] = [$link->type, $from, $to];
+        }
+
+        return array_values($edges);
+    }
+
+    /**
+     * The places of each parent's children. Two families' orders are not mixed: the drawn entry's
+     * own comes first, else the one that places more of them.
+     *
+     * @param  array<int, FamilyLink>  $links
+     * @return array<int, array<int, int>>
+     */
+    private function placesIn(array $links): array
+    {
+        $said = [];
+        foreach ($links as $link) {
+            [$from, $to] = [$this->drawn($link->from_person_id), $this->drawn($link->to_person_id)];
+            if ($link->type === LinkType::ParentOf && $link->position !== null && in_array($to, $this->children[$from] ?? [], true)) {
+                $said[$from][$link->from_person_id][$to] = $link->position;
+            }
+        }
+
+        $places = [];
+        foreach ($said as $parent => $orders) {
+            uasort($orders, fn (array $a, array $b): int => count($b) <=> count($a));
+            $places[$parent] = $orders[$parent] ?? reset($orders);
+        }
+
+        return $places;
+    }
+
+    /** @param list<Person> $entries every entry of this person in joined trees, this one included */
+    private function sees(Person $person, array $entries): bool
+    {
+        if ($this->isInFamilyOf($person)) {
+            return true;
+        }
+        if ($person->memorial_id !== null) {
+            return $this->mayOpen($person->memorial_id);
+        }
+        if ($person->is_living) {
+            return false;
+        }
+
+        // Another family is shown nobody whom any of the families still calls living.
+        return $this->mayOpen($person->home_memorial_id) || (in_array($person->home_memorial_id, $this->joinedPages, true)
+            && array_filter($entries, fn (Person $entry): bool => $entry->is_living) === []);
     }
 
     private function mayOpen(int $pageId): bool

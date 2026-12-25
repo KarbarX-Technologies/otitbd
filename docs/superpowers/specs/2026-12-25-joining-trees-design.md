@@ -1,6 +1,7 @@
 # Joining two families' trees
 
-Status: part A is built (2026-12-25). Part B waits for the owner's approval.
+Status: both parts are built (2026-12-25). The owner said yes to both questions
+at the end.
 
 ## Why
 
@@ -93,6 +94,15 @@ A link must not tell a stranger the name of someone living. So:
   their own ancestor, or be both parent and spouse of someone. When the fathers
   are said not to be the same person, the join is refused with that reason.
 - One entry is the same as at most one entry on each other page.
+
+As built:
+
+- A living parent or spouse is left out of the questions and the refusals. The
+  other family never sees them, and must not learn of them from an answer.
+- When two families each write down a father later, each keeps seeing its own.
+- If any joined family still calls someone living, the others do not see them.
+- Children are not asked about. A son in both trees is shown twice until the
+  owners join his two entries as well.
 
 ### Data
 

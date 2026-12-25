@@ -12,6 +12,7 @@ use App\Http\Controllers\DistrictController;
 use App\Http\Controllers\FamilyTreeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JoinController;
+use App\Http\Controllers\JoinTreesController;
 use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MemorialController;
@@ -69,6 +70,17 @@ Route::middleware([FamilyTreeOn::class, 'auth'])->controller(PersonController::c
     Route::post('/invite', 'invite')->middleware('throttle:10,1')->name('invite');
     Route::post('/page', 'connect')->name('connect');
     Route::delete('/links/{link}', 'unlink')->name('unlink');
+});
+// Joining two families' trees in a person who is in both.
+Route::middleware([FamilyTreeOn::class, 'cache.headers:private;no_store'])->controller(JoinTreesController::class)->group(function () {
+    Route::get('/join-trees/{token}', 'open')->middleware('throttle:30,1')->name('trees.join');
+    Route::middleware('auth')->group(function () {
+        Route::post('/join-trees/{token}', 'choose')->middleware('throttle:30,1')->name('trees.choose');
+        Route::post('/my/family/{person}/join', 'ask')->middleware('throttle:10,1')->name('people.join');
+        Route::get('/my/joined-trees/{joining}', 'show')->name('joinings.show');
+        Route::post('/my/joined-trees/{joining}', 'decide')->name('joinings.decide');
+        Route::delete('/my/joined-trees/{joining}', 'part')->name('joinings.part');
+    });
 });
 // Private guest lists, picked from the family tree.
 Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'])->controller(OccasionController::class)->prefix('/my/occasions')->name('occasions.')->group(function () {

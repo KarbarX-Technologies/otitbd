@@ -97,8 +97,9 @@ class Memorial extends Model
         static::deleting(function (Memorial $memorial): void {
             $memorial->media()->each(fn (Media $media) => $media->delete());
             // The names added from it go too (foreign key), except people with a page of their own.
-            $memorial->people()->whereNotNull('memorial_id')->where('memorial_id', '!=', $memorial->id)
-                ->update(['home_memorial_id' => DB::raw('memorial_id'), 'phone' => null]);
+            $kept = fn () => $memorial->people()->whereNotNull('memorial_id')->where('memorial_id', '!=', $memorial->id);
+            PersonMergeRequest::query()->touching($kept()->pluck('id')->all())->delete();
+            $kept()->update(['home_memorial_id' => DB::raw('memorial_id'), 'phone' => null]);
         });
     }
 

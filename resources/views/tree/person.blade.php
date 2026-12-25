@@ -32,6 +32,19 @@
                 </div>
             @endif
 
+            @if (session('join_url'))
+                @php($text = __($person->isAlive() ? 'join.message_living' : 'join.message', ['name' => $shown->name]))
+                <div class="glass sheet flex flex-col gap-4">
+                    <p class="rounded-card bg-sage-tint p-4 leading-[1.7] break-words">{{ $text }}<br><span class="text-sage">{{ session('join_url') }}</span></p>
+                    <a href="https://wa.me/?text={{ rawurlencode($text.' '.session('join_url')) }}" target="_blank" rel="noopener noreferrer" class="{{ $main }}">{{ __('family.invite_send') }}</a>
+                    <ul class="flex list-disc flex-col gap-2 pl-5 text-meta leading-[1.7]">
+                        @foreach (__($person->isAlive() ? 'join.link_facts_living' : 'join.link_facts') as $fact)
+                            <li>@digits($fact)</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="glass sheet flex flex-col gap-4">
                 @if ($pageUrl = $tree->pageUrl($person))
                     <a href="{{ $pageUrl }}" class="{{ $main }}">{{ __('tree.open_page') }}</a>
@@ -97,6 +110,35 @@
                         @endforeach
                     </div>
                 @endif
+                @if ($joins->isNotEmpty())
+                    <div class="flex flex-col gap-1 border-t border-line pt-4">
+                        <p class="font-medium text-ink">{{ __('join.title') }}</p>
+                        @foreach ($joins as $join)
+                            @php($other = $join->other($person))
+                            @php($isJoined = $join->status === App\Enums\JoinStatus::Joined)
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="leading-[1.6]">{{ __('join.state_'.($join->status === App\Enums\JoinStatus::Chosen && $join->person_id !== $person->id ? 'answered' : $join->status->value), ['name' => $other?->home->owner?->name ?: __('family.someone')]) }}</span>
+                                @can('decide', $join)
+                                    <a href="{{ route('joinings.show', $join) }}" class="{{ $quiet }} shrink-0 whitespace-nowrap">{{ __('join.see') }}</a>
+                                @else
+                                    <form method="POST" action="{{ route('joinings.part', $join) }}" @if ($isJoined) onsubmit="return confirm({{ Js::from(__('join.part_confirm')) }})" @endif>
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="{{ $quiet }} shrink-0 whitespace-nowrap">{{ __($isJoined ? 'tree.unlink' : 'join.take_back') }}</button>
+                                    </form>
+                                @endcan
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+                @can('joinTrees', $person)
+                    <form method="POST" action="{{ route('people.join', $person) }}" class="flex flex-col gap-2 border-t border-line pt-4">
+                        @csrf
+                        <button type="submit" class="{{ $outline }}">{{ __('join.ask') }}</button>
+                        <p class="text-meta leading-[1.6] text-muted">{{ __('join.ask_note') }}</p>
+                        @error('join') <p role="alert" class="text-meta text-gold">{{ $message }}</p> @enderror
+                    </form>
+                @endcan
             </div>
 
             @can('remove', $person)

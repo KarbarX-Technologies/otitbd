@@ -64,9 +64,9 @@ class ChildrenEditor extends Component
         $this->linkKey = $linkKey;
 
         [$tree, $parent] = $this->open();
-        $children = $tree->childrenOf($parent);
+        $children = $this->children($tree, $parent);
         $this->order = array_values($children->pluck('slug')->all());
-        $this->otherParent = (string) $tree->partnersOf($parent)->first()?->slug;
+        $this->otherParent = (string) $this->partners($tree, $parent)->first()?->slug;
         // Children already listed in no particular order must not become "older" and "younger" by a save.
         $this->unknownOrder = ! $tree->hasOrder($parent)
             && $children->sliding(2)->contains(fn (Collection $pair): bool => $tree->isElder($pair->firstOrFail(), $pair->last() ?? $pair->firstOrFail()) !== true);
@@ -105,8 +105,8 @@ class ChildrenEditor extends Component
     {
         [$tree, $parent, $home, $user] = $this->open();
         $new = $this->newChildren();
-        $otherParent = $tree->partnersOf($parent)->firstWhere('slug', $this->otherParent);
-        $ids = $tree->childrenOf($parent)->pluck('id', 'slug')->all();
+        $otherParent = $this->partners($tree, $parent)->firstWhere('slug', $this->otherParent);
+        $ids = $this->children($tree, $parent)->pluck('id', 'slug')->all();
 
         DB::transaction(function () use ($add, $sort, $tree, $parent, $home, $user, $new, $otherParent, $ids): void {
             foreach ($new as $row => [$relation, $facts]) {
@@ -131,8 +131,8 @@ class ChildrenEditor extends Component
         return view('livewire.children-editor', [
             'tree' => $tree,
             'parent' => $parent,
-            'children' => $tree->childrenOf($parent)->keyBy('slug'),
-            'partners' => $tree->partnersOf($parent),
+            'children' => $this->children($tree, $parent)->keyBy('slug'),
+            'partners' => $this->partners($tree, $parent),
         ]);
     }
 
@@ -169,6 +169,18 @@ class ChildrenEditor extends Component
         }
 
         return $new;
+    }
+
+    /** @return Collection<int, Person> without those a joined family wrote down: theirs to change */
+    private function children(FamilyTree $tree, Person $parent): Collection
+    {
+        return $tree->childrenOf($parent)->reject($tree->isFromJoinedFamily(...))->values();
+    }
+
+    /** @return Collection<int, Person> */
+    private function partners(FamilyTree $tree, Person $parent): Collection
+    {
+        return $tree->partnersOf($parent)->reject($tree->isFromJoinedFamily(...))->values();
     }
 
     /**

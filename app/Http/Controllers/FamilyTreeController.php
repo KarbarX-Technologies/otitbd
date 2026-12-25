@@ -129,7 +129,7 @@ class FamilyTreeController extends Controller
             'to' => $to,
             'relations' => $this->possible($tree, $to),
             'chosen' => $chosen,
-            'partners' => $tree->partnersOf($to),
+            'partners' => $tree->partnersOf($to)->reject($tree->isFromJoinedFamily(...))->values(),
             'parents' => $tree->parentsOf($to),
             'parentChoices' => $this->parentChoices($tree, $to),
             'pages' => $this->ownPages($tree),
@@ -160,7 +160,7 @@ class FamilyTreeController extends Controller
                 ?? throw ValidationException::withMessages(['in_tree' => __('tree.errors.in_tree')]);
         }
         $page = $this->ownPages($tree)->firstWhere('slug', $request->input('page'));
-        $otherParent = $tree->partnersOf($to)->firstWhere('slug', $request->input('other_parent'));
+        $otherParent = $tree->partnersOf($to)->reject($tree->isFromJoinedFamily(...))->firstWhere('slug', $request->input('other_parent'));
 
         $add->handle($tree, $home, $to, $relation,
             $known ?? ($page !== null ? Person::ofPage($page) : PersonFacts::from($request)), $user, $otherParent, $request->boolean('married'), $parents);
@@ -216,10 +216,8 @@ class FamilyTreeController extends Controller
         abort_if(Gate::denies('viewTree', [$memorial, is_string($key) ? $key : null]), 404);
 
         $user = $request->user();
-        if ($user !== null && $user->can('growTree', $memorial)) {
-            Person::ofPage($memorial);
-        }
-        $tree = FamilyTree::open($memorial, $user);
+        $root = $user !== null && $user->can('growTree', $memorial) ? Person::ofPage($memorial) : null;
+        $tree = FamilyTree::open($memorial, $user, $root?->wasRecentlyCreated ? null : $root);
         abort_if($tree->root === null || (! $tree->isFamily() && ! $tree->hasRelatives()), 404);
 
         return $tree;
@@ -264,7 +262,7 @@ class FamilyTreeController extends Controller
         return array_values(array_filter(Relation::cases(), fn (Relation $relation): bool => match (true) {
             $relation->isParent() => $parents->count() < 2 && ! $parents->contains(fn (Person $parent): bool => $parent->gender === $relation->gender(null)),
             $relation->isPartner() => in_array($relation, Relation::partnersFor($to->gender), true),
-            $relation === Relation::Brother, $relation === Relation::Sister => $parents->isNotEmpty(),
+            $relation->isSibling() => $parents->contains(fn (Person $parent): bool => ! $tree->isFromJoinedFamily($parent)),
             default => true,
         }));
     }
@@ -319,14 +317,14 @@ class FamilyTreeController extends Controller
      */
     private function parentChoices(FamilyTree $tree, Person $to): array
     {
-        $parents = $tree->parentsOf($to);
+        $parents = $tree->parentsOf($to)->reject($tree->isFromJoinedFamily(...))->values();
         if ($parents->isEmpty()) {
             return [];
         }
 
         $sets = [$parents->all()];
         foreach ($parents as $parent) {
-            foreach ($tree->partnersOf($parent)->whereNotIn('id', [$to->id, ...$parents->pluck('id')]) as $partner) {
+            foreach ($tree->partnersOf($parent)->reject($tree->isFromJoinedFamily(...))->whereNotIn('id', [$to->id, ...$parents->pluck('id')]) as $partner) {
                 $sets[] = [$parent, $partner];
             }
         }

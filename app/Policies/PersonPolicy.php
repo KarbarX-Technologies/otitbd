@@ -95,6 +95,18 @@ class PersonPolicy
             && ($memorial === null || ($memorial->owner_id === $user->id && $memorial->notable_field === null && ! $memorial->isOwnPageWhileAlive()));
     }
 
+    /** Send another family a link that says this person is in both trees. Not about oneself: that is for the other family to ask. */
+    public function joinTrees(User $user, Person $person): bool
+    {
+        return $this->answerJoin($user, $person) && $person->user_id !== $user->id;
+    }
+
+    /** Answer such a link with this entry: the owner of its page, since it concerns the whole tree. */
+    public function answerJoin(User $user, Person $person): bool
+    {
+        return $person->home->owner_id === $user->id && $person->home->notable_field === null;
+    }
+
     private function isUnclaimed(Person $person): bool
     {
         return $person->is_living && $person->user_id === null && $person->memorial_id === null;

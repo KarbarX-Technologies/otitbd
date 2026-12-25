@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Enums\Audience;
+use App\Enums\JoinStatus;
 use App\Enums\MediaStatus;
 use App\Enums\TransferKind;
 use App\Models\Memorial;
+use App\Models\PersonMergeRequest;
 use App\Notifications\FamilyWaiting;
 
 /** What a page's family has waiting for its owner, and the one email about it. */
@@ -16,7 +18,9 @@ class FamilyInbox
         return $memorial->members()->pending()->count()
             + $memorial->media()->where('audience', Audience::Waiting)->whereIn('status', [MediaStatus::Processing, MediaStatus::Ready])->count()
             + $memorial->stories()->where('audience', Audience::Waiting)->count()
-            + $memorial->transfers()->live()->where('kind', TransferKind::Request)->whereNull('owner_answer')->count();
+            + $memorial->transfers()->live()->where('kind', TransferKind::Request)->whereNull('owner_answer')->count()
+            + PersonMergeRequest::query()->where('status', JoinStatus::Chosen)->whereNull('part_of_id')
+                ->whereHas('person', fn ($person) => $person->where('home_memorial_id', $memorial->id))->count();
     }
 
     /**

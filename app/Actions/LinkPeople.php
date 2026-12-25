@@ -6,6 +6,7 @@ use App\Enums\LinkType;
 use App\Models\FamilyLink;
 use App\Models\Memorial;
 use App\Models\Person;
+use App\Models\PersonMergeRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -84,16 +85,18 @@ class LinkPeople
         return FamilyLink::query()->where('type', $type)->where('from_person_id', $from->id)->where('to_person_id', $to->id)->exists();
     }
 
-    /** Climb from someone, one generation at a time, looking for the other. */
+    /** Climb from someone, one generation at a time, looking for the other; also through trees joined to this one. */
     private function isAncestor(Person $ancestor, Person $of): bool
     {
+        $ancestors = PersonMergeRequest::withSame([$ancestor->id]);
         $seen = [];
-        $ids = [$of->id];
+        $ids = PersonMergeRequest::withSame([$of->id]);
         while ($ids !== []) {
             $seen = [...$seen, ...$ids];
             $ids = FamilyLink::query()->where('type', LinkType::ParentOf)->whereIn('to_person_id', $ids)
                 ->whereNotIn('from_person_id', $seen)->distinct()->pluck('from_person_id')->all();
-            if (in_array($ancestor->id, $ids, true)) {
+            $ids = array_values(array_diff(PersonMergeRequest::withSame($ids), $seen));
+            if (array_intersect($ancestors, $ids) !== []) {
                 return true;
             }
         }

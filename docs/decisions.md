@@ -332,6 +332,14 @@ the owner answers it; then move it to Decided with the date.
   both see the relation only when both agree. The answer to the one searching is
   the same whether or not the number is here. A living person on the way who has
   not agreed is "একজন আত্মীয়". Order: joining trees, then by name, then by phone.
+- Joining two families' trees (2026-12-25): the owner of one sends a link, the
+  other owner chooses the same person in their tree, and the first says yes. Both
+  entries stay; the tree draws them as one; either owner can part them at any
+  time. The two families, and any family joined to either, see the names and years
+  of those who passed away and have only a name; never the living or a number. The
+  tree of a living person's own page can be joined; the page stays closed. A living
+  person in both trees must answer themselves.
+  Spec: `docs/superpowers/specs/2026-12-25-joining-trees-design.md`.
 - One person has one page, and the family shares it. A relative who has joined
   adds photos, stories and relatives straight away; the page's owner approves
   what the public sees and can remove anything.
