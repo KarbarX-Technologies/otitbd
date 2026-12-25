@@ -34,6 +34,8 @@ class FamilyTree extends PeopleGraph
     /** The viewer's own entry, if they are in this tree. */
     public ?Person $you = null;
 
+    private bool $hasPhotos = false;
+
     private function __construct(public readonly Memorial $page, ?User $viewer)
     {
         parent::__construct($viewer);
@@ -170,10 +172,26 @@ class FamilyTree extends PeopleGraph
         return $page === null ? null : route('memorials.show', [$page, ...($page->id === $this->page->id ? $this->key() : [])]);
     }
 
-    /** The small copy of the portrait on their page, if this viewer may open that page. */
+    /**
+     * The portrait of their page, if this viewer may open that page; else the photo kept in the
+     * tree, only for the family of the page this person was added from (as with phoneOf()).
+     */
     public function photoOf(Person $person): ?string
     {
-        return $this->pageOf($person)?->portrait?->thumbUrl();
+        $this->loadPhotos();
+
+        return $this->pageOf($person)?->portrait?->thumbUrl()
+            ?? (in_array($person->home_memorial_id, $this->familyPages, true) ? $person->photo?->url() : null);
+    }
+
+    /** For everyone at once, the first time a screen draws a face; many trees are opened only to ask who is in them. */
+    private function loadPhotos(): void
+    {
+        if (! $this->hasPhotos) {
+            $this->hasPhotos = true;
+            (new \Illuminate\Database\Eloquent\Collection($this->people->all()))
+                ->loadMissing(['memorial.portrait', ...($this->familyPages === [] ? [] : ['photo'])]);
+        }
     }
 
     /** @return array<string, string> */
@@ -280,7 +298,7 @@ class FamilyTree extends PeopleGraph
 
         $this->connect(array_values(array_filter($edges, fn (array $edge): bool => isset($reached[$edge[1]]))), $links);
 
-        $this->people = (new \Illuminate\Database\Eloquent\Collection($reached))->load('memorial.portrait')->keyBy('id')->toBase();
+        $this->people = (new \Illuminate\Database\Eloquent\Collection($reached))->load('memorial')->keyBy('id')->toBase();
         // Someone in two linked trees may have an entry in each: the one of this page comes first.
         $yours = $this->viewer === null ? [] : array_filter($people, fn (Person $person): bool => $person->user_id === $this->viewer->id);
         $this->you = $this->people->only(array_map(fn (Person $person): int => $this->drawn($person->id), $yours))

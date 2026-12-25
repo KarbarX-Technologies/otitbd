@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\MediaStatus;
 use App\Models\Media;
+use App\Models\PersonPhoto;
 use Throwable;
 
 /**
@@ -31,7 +32,12 @@ class StorageCost
 
     public static function mediaBytes(): int
     {
-        return (int) Media::query()->where('disk', MediaStore::R2)->where('status', MediaStatus::Ready)->sum('size_bytes');
+        $bytes = 0;
+        foreach ([Media::query(), PersonPhoto::query()] as $files) {
+            $bytes += (int) $files->where('disk', MediaStore::R2)->where('status', MediaStatus::Ready)->sum('size_bytes');
+        }
+
+        return $bytes;
     }
 
     /** The backups kept in R2; null when they cannot be listed right now. */

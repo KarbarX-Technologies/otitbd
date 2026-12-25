@@ -96,6 +96,7 @@ class Memorial extends Model
         // The database removes the rows with the page; their files must go too.
         static::deleting(function (Memorial $memorial): void {
             $memorial->media()->each(fn (Media $media) => $media->delete());
+            PersonPhoto::query()->whereIn('person_id', $memorial->people()->select('id'))->each(fn (PersonPhoto $photo) => $photo->delete());
             // The names added from it go too (foreign key), except people with a page of their own.
             $kept = fn () => $memorial->people()->whereNotNull('memorial_id')->where('memorial_id', '!=', $memorial->id);
             PersonMergeRequest::query()->touching($kept()->pluck('id')->all())->delete();

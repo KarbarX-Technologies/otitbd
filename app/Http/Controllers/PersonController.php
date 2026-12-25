@@ -179,7 +179,7 @@ class PersonController extends Controller
         DB::transaction(function () use ($person, $page): void {
             Memorial::query()->lockForUpdate()->findOrFail($page->id);
             // The page's own lone entry gives way to the one that is already in this tree.
-            Person::query()->where('memorial_id', $page->id)->delete();
+            Person::query()->where('memorial_id', $page->id)->get()->each(fn (Person $lone) => $lone->delete());
             $person->update(['memorial_id' => $page->id, 'is_living' => $page->is_living]);
         });
 

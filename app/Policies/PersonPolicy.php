@@ -33,6 +33,12 @@ class PersonPolicy
         return $person->isAlive() && $this->update($user, $person);
     }
 
+    /** Give or change the photo of someone living. Taking it away needs only update(). Who sees it: App\Support\FamilyTree::photoOf(). */
+    public function changePhoto(User $user, Person $person): bool
+    {
+        return $person->isAlive() && $this->update($user, $person);
+    }
+
     /** Read the number on its form: the family it was given to, and the person whose it is. */
     public function seePhone(User $user, Person $person): bool
     {

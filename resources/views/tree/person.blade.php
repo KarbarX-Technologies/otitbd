@@ -82,6 +82,9 @@
                         <a href="{{ route('people.phone', $person) }}" class="{{ $row }}">{{ __('tree.phone_title') }}<x-icon name="chevron-right" class="size-5 text-sage" /></a>
                     @endcan
                 </div>
+                @if (Gate::allows('changePhoto', $person) || ($person->photo && Gate::allows('update', $person)))
+                    <livewire:person-photo-form :person="$person" />
+                @endif
                 @if ($pages->isNotEmpty())
                     <form method="POST" action="{{ route('people.connect', $person) }}" class="flex flex-col gap-2 border-t border-line pt-4">
                         @csrf

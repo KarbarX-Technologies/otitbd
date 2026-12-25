@@ -38,6 +38,7 @@ return [
                 'People in joined families can look for a relative by name. Someone living is found only if they turned this on in their own account; then their name and the relation are shown. Anyone in between who may not be seen is only “a relative”. We do not keep what was typed.',
                 'When someone looks for a relative by phone number, we do not say whether the number is here. If the trees show they are related, the person whose number it is gets asked, and sees the name and number of whoever is asking. Only if both agree do they see each other\'s name and the relation. Either can take that back later.',
                 'A phone number in a tree is seen only by the person who looks after that page and those who have joined its family. The person whose number it is can change or remove it.',
+                'A photo of someone living in a tree is seen only by the same people. The person in the photo can change or remove it. If they pass away, it stays within the family and is never made public by itself.',
                 'Only you see your guest lists and notes. Nobody else in the family does, and no admin page shows them.',
                 'Search, “Remembered today” and search engines show only pages open to everyone.',
                 'Living or passed away, no one\'s name or photo is shown to the public without consent: the family\'s for someone who has died, the person\'s own for someone living.',

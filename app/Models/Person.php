@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DatePrecision;
 use App\Enums\Gender;
 use App\Enums\LinkType;
+use App\Enums\MediaStatus;
 use App\Enums\Relation;
 use App\Support\Age;
 use Database\Factories\PersonFactory;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -35,6 +38,7 @@ use Illuminate\Support\Str;
  * @property int|null $death_year
  * @property bool $death_about
  * @property string|null $phone read it through FamilyTree::phoneOf(), which knows who may see it
+ * @property-read PersonPhoto|null $photo read it through FamilyTree::photoOf(), which knows who may see it
  * @property-read string $name
  * @property-read DatePrecision $birth_precision
  * @property-read DatePrecision $death_precision
@@ -69,7 +73,13 @@ class Person extends Model
         static::updated(function (Person $person): void {
             if ($person->wasChanged('home_memorial_id')) {
                 PersonMergeRequest::query()->touching([$person->id])->delete();
+                $person->photos->each(fn (PersonPhoto $photo) => $photo->delete());
             }
+        });
+
+        // The database removes the rows; their files must go too.
+        static::deleting(function (Person $person): void {
+            $person->photos->each(fn (PersonPhoto $photo) => $photo->delete());
         });
     }
 
@@ -213,6 +223,22 @@ class Person extends Model
     private static function precision(bool $about): DatePrecision
     {
         return $about ? DatePrecision::About : DatePrecision::Year;
+    }
+
+    /** @return HasMany<PersonPhoto, $this> */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(PersonPhoto::class);
+    }
+
+    /**
+     * The one that is shown: the newest that is ready.
+     *
+     * @return HasOne<PersonPhoto, $this>
+     */
+    public function photo(): HasOne
+    {
+        return $this->hasOne(PersonPhoto::class)->ofMany(['id' => 'max'], fn ($query) => $query->where('status', MediaStatus::Ready));
     }
 
     /** @return BelongsTo<Memorial, $this> */
