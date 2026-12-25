@@ -184,15 +184,111 @@ it('draws 500 people over many generations in under 20 queries', function () {
     expectTidy(layoutOf($page));
 });
 
-it('sums up the open branch and leaves out what is not recorded', function () {
-    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
-    $open = fn (string $key) => actingAs($page->owner)->get(route('memorials.family.tree', [$page, 'person' => $people[$key]->slug, 'view' => 'branch']))->assertOk();
+/**
+ * The phone's drawing alone.
+ *
+ * @param  array<string, string>  $query
+ */
+function phoneTree(Memorial $page, ?User $viewer, array $query = []): string
+{
+    if ($viewer !== null) {
+        actingAs($viewer);
+    }
 
-    $open('b')->assertSee('শাখা b ও বধূ b')->assertSee('২ সন্তান · ১ নাতি-নাতনি · ৫ জন জীবিত · ১ জন প্রয়াত')
-        ->assertSee('বাবা-মা দাদু এক ও দাদি এক। স্ত্রী বধূ b। সন্তান সন্তান b1 ও সন্তান b2।');
-    $open('a')->assertSee('৭ সন্তান · ৯ জন জীবিত')->assertSee('সন্তান a1, সন্তান a2, সন্তান a3 ও আরও ৪ জন');
-    $open('c')->assertSee('৪ সন্তান · ৫ জন জীবিত · ১ জন প্রয়াত');
-    $open('g')->assertSee('১ জন জীবিত')->assertDontSee('০ সন্তান')->assertSee('বাবা-মা দাদু এক ও দাদি এক।');
+    return Str::betweenFirst((string) get(route('memorials.family.tree', [$page, ...$query]))->assertOk()->getContent(), 'data-tree-phone', '<!-- /phone -->');
+}
+
+/** @return list<string> the folds that are open, by the person and the partner whose children they hold */
+function openFolds(string $html): array
+{
+    preg_match_all('/<details data-fold="([^"]*)"\s+open\s/', $html, $found);
+
+    return $found[1];
+}
+
+it('opens only the way to the viewer and their own children on a phone', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $people['b2']->update(['user_id' => $page->owner_id]);
+    linkUp(LinkType::ParentOf, $people['b2'], $child = relativeOn($page, ['name_bn' => 'আমার মেয়ে', 'is_living' => true]));
+    $fold = fn (string $one, string $two): string => $people[$one]->slug.'-'.$people[$two]->slug;
+    $mine = [$fold('grandfather', 'grandmother'), $fold('b', 'b-wife'), $people['b2']->slug.'-'];
+
+    expect(openFolds(phoneTree($page, $page->owner)))->toBe($mine)
+        // Someone in another branch is not hidden in a closed one.
+        ->and(openFolds(phoneTree($page, $page->owner, ['person' => $people['a3']->slug])))
+        ->toEqualCanonicalizing([...$mine, $fold('a', 'a-wife')]);
+
+    $layout = new TreeLayout(FamilyTree::open($page, $page->owner), $people['a3']);
+    $own = fn (Person $person): bool => $layout->isOwnLine($person);
+    expect(array_map($own, [$people['grandfather'], $people['b'], $people['b2'], $child]))->toBe([true, true, true, true])
+        ->and(array_map($own, [$people['a'], $people['a3'], $people['b1'], $people['son']]))->toBe([false, false, false, false]);
+});
+
+it('follows the person of the page for someone who is not in the tree', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage(['name_bn' => 'নমুনা মানুষ']));
+    $html = phoneTree($page, $page->owner);
+
+    // The person of the page stands beside b1, whose line it is, and their child goes on from both.
+    expect(openFolds($html))->toBe([$people['grandfather']->slug.'-'.$people['grandmother']->slug, $people['b']->slug.'-'.$people['b-wife']->slug, $people['b1']->slug.'-'.$people['me']->slug])
+        ->and(str_contains($html, 'is-you'))->toBeFalse();
+    get(route('memorials.family.tree', $page))->assertDontSee(__('tree.your_line'))->assertSee('নমুনা মানুষের বংশধারা');
+});
+
+it('puts couples first on a phone and pairs up those with no family of their own', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $html = phoneTree($page, $page->owner);
+    $at = fn (string $key): int => (int) strpos($html, 'id="p-'.$people[$key]->slug.'"');
+
+    expect($at('d'))->toBeLessThan($at('e'))->and($at('e'))->toBeLessThan($at('f'))->and($at('f'))->toBeLessThan($at('g'))
+        // The blood relative on the left, whoever they are.
+        ->and($at('b1'))->toBeLessThan($at('me'))
+        ->and($html)->toContain('৭ সন্তান · ২য় প্রজন্ম')->toContain('২ সন্তান · ৩য় প্রজন্ম')
+        ->and(str_contains($html, '০ সন্তান'))->toBeFalse();
+});
+
+it('gives each of two wives her own row and children on a phone', function () {
+    $page = familyPage();
+    $root = Person::ofPage($page);
+    [$first, $second, $a, $b, $c] = [relativeOn($page), relativeOn($page), relativeOn($page), relativeOn($page), relativeOn($page)];
+    linkUp(LinkType::SpouseOf, $root, $first);
+    foreach ([[$root, $a], [$first, $a], [$root, $b], [$second, $b], [$root, $c]] as [$parent, $child]) {
+        linkUp(LinkType::ParentOf, $parent, $child);
+    }
+    $html = phoneTree($page, $page->owner);
+    $order = array_map(fn (string $needle): int => (int) strpos($html, $needle), [
+        'data-fold="'.$root->slug.'-"', 'id="p-'.$c->slug.'"',
+        'id="p-'.$first->slug.'"', 'data-fold="'.$root->slug.'-'.$first->slug.'"', 'id="p-'.$a->slug.'"',
+        'id="p-'.$second->slug.'"', 'data-fold="'.$root->slug.'-'.$second->slug.'"', 'id="p-'.$b->slug.'"',
+    ]);
+    $sorted = $order;
+    sort($sorted);
+
+    expect($order)->toBe($sorted)->and($order[0])->toBeGreaterThan(0)
+        // Rings only for the marriage that is recorded.
+        ->and(substr_count($html, 'class="kin-rings"'))->toBe(1);
+});
+
+it('stops stepping in after six generations on a phone', function () {
+    $page = familyPage();
+    $up = Person::ofPage($page);
+    foreach (range(2, 9) as $generation) {
+        linkUp(LinkType::ParentOf, $up, $next = relativeOn($page));
+        $up = $next;
+    }
+
+    expect(substr_count(phoneTree($page, $page->owner), 'is-level'))->toBe(3);
+});
+
+it('never tells a stranger about the living on a phone', function () {
+    $page = Memorial::factory()->create();
+    $root = Person::ofPage($page);
+    linkUp(LinkType::ParentOf, $root, relativeOn($page, ['name_bn' => 'হাসান মাহমুদ']));
+    linkUp(LinkType::ParentOf, $root, $kamal = relativeOn($page, ['name_bn' => 'কামাল হোসেন', 'is_living' => true]));
+    $html = phoneTree($page, null);
+
+    expect($html)->toContain('হাসান মাহমুদ')->toContain('১ সন্তান')
+        ->and(str_contains($html, 'কামাল'))->toBeFalse()
+        ->and(str_contains($html, $kamal->slug))->toBeFalse();
 });
 
 it('finds people by name, only among those the visitor may see', function () {

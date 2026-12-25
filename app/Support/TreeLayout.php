@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
  * one open at a time. Works for any number of generations. Nobody is placed twice: a second
  * place, as when cousins marry, is a pointer to the first.
  *
- * The phone draws the open branch as nested rows, a computer as a column for each generation.
+ * The phone draws everyone as cards under each other that fold, a computer as a column for each generation.
  * Places are numbers only; the views draw them.
  *
  * @phpstan-type Block array{person: Person, pointer: bool, generation: int, partners: list<Person>, groups: list<array{partner: Person|null, children: list<array<string, mixed>>}>}
@@ -63,6 +63,15 @@ class TreeLayout
     /** @var array<int, int> the generation of each person, from 0 */
     private array $generation = [];
 
+    /** Whose line the phone draws in gold: the viewer's, or the page's own person's. */
+    public Person $self;
+
+    /** @var array<int, true> everyone born into that line: up from them, and all below */
+    private array $ownLine = [];
+
+    /** @var array<int, true> those the phone does not leave behind a closed fold */
+    private array $inSight = [];
+
     public function __construct(private FamilyTree $tree, Person $selected, ?Person $top = null)
     {
         foreach (array_filter([$top, self::startOf($tree), self::eldestOf($tree, $selected)]) as $start) {
@@ -76,6 +85,11 @@ class TreeLayout
         $this->open = $this->branchOf($selected) ?? ($tree->you !== null ? $this->branchOf($tree->you) : null) ?? $this->branches[0] ?? null;
         $this->place();
         $this->width = $this->generations * self::COLUMN - (self::COLUMN - self::CARD);
+
+        $this->self = array_find([$tree->you, $tree->root], fn (?Person $person): bool => $person !== null && $this->has($person)) ?? $selected;
+        $line = array_fill_keys(array_column($this->trail($this->self), 'id'), true);
+        $this->inSight = $line + array_fill_keys(array_column($this->trail($selected), 'id'), true);
+        $this->markOwn($this->root, $line, false);
     }
 
     /**
@@ -155,6 +169,45 @@ class TreeLayout
     public function isOpen(array $block): bool
     {
         return $this->open !== null && ! $block['pointer'] && $block['person']->id === $this->open['person']->id;
+    }
+
+    /** Was this person born into the line drawn in gold? */
+    public function isOwnLine(Person $person): bool
+    {
+        return isset($this->ownLine[$person->id]);
+    }
+
+    /**
+     * The groups of children the phone draws under a card, each with whose they are. With one
+     * partner at most, everyone is in one group, as on a computer.
+     *
+     * @param  Block  $block
+     * @return list<array{partner: Person|null, couples: list<Block>, singles: list<Block>, count: int, key: string, open: bool}>
+     */
+    public function folds(array $block): array
+    {
+        $groups = $block['groups'];
+        if (count($block['partners']) === 1) {
+            $groups = [['partner' => $block['partners'][0], 'children' => array_merge([], ...array_column($groups, 'children'))]];
+        }
+        // Children whose other parent is not known come straight below the person.
+        usort($groups, fn (array $a, array $b): int => ($a['partner'] === null ? 0 : 1) <=> ($b['partner'] === null ? 0 : 1));
+
+        return array_map(function (array $group) use ($block): array {
+            /** @var list<Block> $children */
+            $children = $group['children'];
+            $hasFamily = fn (array $child): bool => $child['partners'] !== [] || $child['groups'] !== [];
+
+            return [
+                'partner' => $group['partner'],
+                'couples' => array_values(array_filter($children, $hasFamily)),
+                'singles' => array_values(array_filter($children, fn (array $child): bool => ! $hasFamily($child))),
+                'count' => count($children),
+                'key' => $block['person']->slug.'-'.$group['partner']?->slug,
+                'open' => in_array($this->self->id, [$block['person']->id, $group['partner']?->id], true)
+                    || array_any($children, fn (array $child): bool => ! $child['pointer'] && isset($this->inSight[$child['person']->id])),
+            ];
+        }, $groups);
     }
 
     /** @return Collection<int, Person> everyone drawn in this generation, counted from 0 */
@@ -250,6 +303,28 @@ class TreeLayout
         }
 
         return ['person' => $person, 'pointer' => false, 'generation' => $generation, 'partners' => $partners, 'groups' => $groups];
+    }
+
+    /**
+     * @param  Block  $block
+     * @param  array<int, true>  $line
+     */
+    private function markOwn(array $block, array $line, bool $isBelow): void
+    {
+        if ($block['pointer']) {
+            return;
+        }
+        $id = $block['person']->id;
+        if ($isBelow || isset($line[$id])) {
+            $this->ownLine[$id] = true;
+        }
+        foreach ($block['groups'] as $group) {
+            $isTheirs = $isBelow || in_array($this->self->id, [$id, $group['partner']?->id], true);
+            foreach ($group['children'] as $child) {
+                /** @var Block $child */
+                $this->markOwn($child, $line, $isTheirs);
+            }
+        }
     }
 
     private function put(Person $person, int $generation, ?Person $through): void

@@ -9,7 +9,7 @@ let latest = 0;
 const seen = (selector) => [...find().querySelectorAll(selector)].find((one) => one.offsetParent !== null);
 
 function reveal() {
-    const row = seen('.kin-row[aria-current]');
+    const row = seen('.kin-row[aria-current], .kin-half[aria-current]');
     const box = row?.closest('[data-tree-columns]');
     if (box) {
         const card = row.closest('.kin-card');
@@ -25,7 +25,19 @@ function reveal() {
     }
 }
 
-/* Light the line from the eldest couple to this person, in the drawing they are in. */
+/* What was folded or unfolded by hand stays so; the way to the chosen person is always open. */
+function keepFolds(from, to) {
+    const were = new Map([...from.querySelectorAll('[data-fold]')].map((fold) => [fold.dataset.fold, fold.open]));
+    to.querySelectorAll('[data-fold]').forEach((fold) => {
+        fold.open = were.get(fold.dataset.fold) ?? fold.open;
+    });
+    let fold = to.querySelector('[data-tree-phone] [aria-current]')?.closest('[data-fold]');
+    for (; fold; fold = fold.parentElement.closest('[data-fold]')) {
+        fold.open = true;
+    }
+}
+
+/* Light the line from the eldest couple to this person, on a computer. */
 function light(drawing, person, isLooking) {
     const trail = person?.dataset.trail.split(' ') ?? [];
     const has = (slug) => trail.includes(slug);
@@ -36,19 +48,6 @@ function light(drawing, person, isLooking) {
     mark('[data-to]', 'is-hot', (one) => has(one.dataset.to));
     // Lit lines lie on top of the others.
     drawing.querySelectorAll('path.is-hot').forEach((path) => path.parentNode.append(path));
-
-    const row = drawing.querySelector('.kin-open .kin-row[data-p]');
-    const goesDeeper = row !== null && has(row.dataset.p) && trail.at(-1) !== row.dataset.p;
-    mark('[data-below], .kin-summary', 'is-hot', () => goesDeeper);
-    mark('.kin-item', 'is-hot', (item) => has(item.firstElementChild.dataset.p));
-    mark('.kin-item', 'is-passed-by', (item) => !item.matches('.is-hot') && [...item.parentNode.children].some((other) => other.matches('.is-hot') && item.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING));
-    // From a person down to the partner or the child the line goes on to.
-    mark('.kin-row.has-more', 'runs-on', (one) => {
-        let next = one.nextElementSibling;
-        return has(one.parentNode.firstElementChild.dataset.p) && [...(function* () { for (; next; next = next.nextElementSibling) yield next; })()]
-            .some((later) => later.matches('.is-hot') || later.querySelector(':scope > .is-hot'));
-    });
-    mark('.kin-row.is-beside', 'runs-in', (one) => one.matches('.is-hot, .runs-on'));
 
     const words = find().querySelector('[data-tree-steps]');
     if (person?.dataset.steps && words && drawing.matches('[data-tree-columns]')) {
@@ -71,7 +70,7 @@ async function load(url) {
     return next;
 }
 
-async function go(url, push) {
+async function go(url, push, isHome = false) {
     const mine = ++latest;
     try {
         const next = await load(url);
@@ -84,8 +83,10 @@ async function go(url, push) {
         if (push) {
             history.pushState({ tree: true }, '', url);
         }
-        const branch = (tree) => tree.querySelector('.kin-open [data-p]')?.dataset.p;
-        next.classList.toggle('is-new', branch(next) !== branch(find()));
+        next.classList.toggle('is-new', next.dataset.branch !== find().dataset.branch);
+        if (!isHome) {
+            keepFolds(find(), next);
+        }
         find().replaceWith(next);
         lightChosen();
         find().querySelector('[data-tree-columns]').scrollLeft = left;
@@ -93,9 +94,14 @@ async function go(url, push) {
         find().classList.toggle('is-raised', Boolean(isSheet) && !wasOpen);
         // Into the sheet when it opens; back to the person when it closes.
         if (at) {
-            (isSheet ? seen('[data-tree-name]') : seen(`.kin-row[data-p="${find().dataset.chosen}"]`))?.focus({ preventScroll: true });
+            (isSheet ? seen('[data-tree-name]') : seen(`[data-p="${find().dataset.chosen}"]`))?.focus({ preventScroll: true });
         }
-        reveal();
+        const home = isHome ? seen('.kin-half[aria-current]') : null;
+        if (home) {
+            home.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        } else {
+            reveal();
+        }
     } catch {
         location.assign(url);
     }
@@ -133,7 +139,7 @@ if (find()) {
         const link = event.target.closest('[data-tree] a[data-tree-go]');
         if (link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
             event.preventDefault();
-            go(link.href, true);
+            go(link.href, true, link.matches('[data-tree-home]'));
         }
     });
 

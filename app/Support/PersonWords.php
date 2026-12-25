@@ -9,9 +9,6 @@ use Illuminate\Support\Collection;
 /** Short lines about the people of a tree. Only what is recorded, and only people the viewer may see. */
 class PersonWords
 {
-    /** Names in a short line before "and :count more". */
-    private const FEW = 4;
-
     /** @param  array<int, string>  $labels  what each person is called, by id */
     public function __construct(private FamilyTree $tree, private array $labels) {}
 
@@ -60,6 +57,12 @@ class PersonWords
         return implode(' · ', array_filter([$this->label($person), $this->life($person)]));
     }
 
+    /** চাচা · প্রয়াত, for a phone's card */
+    public function role(Person $person): string
+    {
+        return implode(' · ', array_filter([$this->label($person), $this->isLiving($person) ? '' : (string) __('tree.passed')]));
+    }
+
     /** The age of someone living, the years of someone who has passed away; empty when not known. */
     public function life(Person $person): string
     {
@@ -84,8 +87,8 @@ class PersonWords
         return $this->count('tree.children_count', $this->tree->childrenOf($person)->count());
     }
 
-    /** Parents, husband or wife, and children, each only when recorded. Few: a long list of children is cut short. */
-    public function about(Person $person, bool $few = false): string
+    /** Parents, husband or wife, and children, each only when recorded. */
+    public function about(Person $person): string
     {
         $parents = $this->tree->parentsOf($person);
         $spouses = $this->tree->spousesOf($person);
@@ -98,21 +101,18 @@ class PersonWords
             $spouses->isEmpty() ? '' : __('tree.about_'.match ($spouses->firstOrFail()->gender?->value) {
                 'male' => 'husband', 'female' => 'wife', default => 'spouse'
             }, ['names' => $this->names($spouses)]),
-            $children->isEmpty() ? '' : __('tree.about_children', ['names' => $this->names($children, $few)]),
+            $children->isEmpty() ? '' : __('tree.about_children', ['names' => $this->names($children)]),
         ]));
     }
 
     /**
-     * করিম ও সালমা; রহিম, করিম ও আরও ৩ জন.
+     * করিম ও সালমা; রহিম, করিম ও সালমা.
      *
      * @param  Collection<int, Person>  $people
      */
-    public function names(Collection $people, bool $few = false): string
+    public function names(Collection $people): string
     {
         $names = array_values($people->map($this->name(...))->all());
-        if ($few && count($names) > self::FEW) {
-            return __('tree.and_more', ['names' => implode(', ', array_slice($names, 0, self::FEW - 1)), 'count' => $this->number(count($names) - self::FEW + 1)]);
-        }
         $last = array_pop($names);
 
         return $names === [] ? (string) $last : __('tree.and', ['first' => implode(', ', $names), 'last' => (string) $last]);
@@ -126,25 +126,6 @@ class PersonWords
     public function steps(TreeLayout $layout, Person $person): array
     {
         return array_map(fn (array $step): string => $this->names(new Collection($step)), $layout->steps($person));
-    }
-
-    /**
-     * ৩ সন্তান · ১ নাতি-নাতনি · ৭ জন জীবিত · ১ জন প্রয়াত
-     *
-     * @param  Collection<int, Person>  $people  everyone in the branch
-     */
-    public function branchCounts(Person $head, Collection $people): string
-    {
-        $children = $this->tree->childrenOf($head);
-        $grandchildren = $children->flatMap(fn (Person $child): Collection => $this->tree->childrenOf($child))->unique('id');
-        $living = $people->filter($this->isLiving(...))->count();
-
-        return implode(' · ', array_filter([
-            $this->count('tree.children_count', $children->count()),
-            $this->count('tree.grandchildren_count', $grandchildren->count()),
-            $this->count('tree.living_count', $living),
-            $this->count('tree.passed_count', $people->count() - $living),
-        ]));
     }
 
     /** ৩য় প্রজন্ম, counted from 1. */

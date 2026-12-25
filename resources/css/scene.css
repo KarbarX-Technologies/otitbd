@@ -141,9 +141,9 @@
     fill: color-mix(in srgb, var(--lf) 45%, var(--tint));
 }
 
-/* The whole tree: the eldest couple, tiles for their children and the open branch; on a computer a column for each generation. */
-.kin { --gold-line: #96691a; --dim-line: #8a968c; --silver: #c3ccd4; --silver-ink: #16232c; line-height: 1.5; }
-.scene[data-theme='night'] .kin { --gold-line: #f0cf8a; --dim-line: #6b7a70; }
+/* The whole tree: on a phone cards that fold, one under the other; on a computer a column for each generation. */
+.kin { --gold-line: #96691a; --dim-line: #8a968c; --silver: #c3ccd4; --silver-ink: #16232c; --own: #a06c14; --fork: #87958b; --couple: #e3ede0; --couple-rule: #8fae97; line-height: 1.5; }
+.scene[data-theme='night'] .kin { --gold-line: #f0cf8a; --dim-line: #6b7a70; --own: #d9b466; --fork: #6b7a70; --couple: #22403f; --couple-rule: #4d6f68; }
 /* Text lies all over this page: no sun or moon behind it. */
 .scene:has(.kin) .orb { display: none; }
 .kin-gold { color: var(--gold-line); }
@@ -161,14 +161,10 @@
 :is(.kin-row, .kin-tile)[aria-current] .kin-line { color: inherit; }
 .kin-row.is-passed[aria-current] { background: var(--silver); color: var(--silver-ink); }
 
-/* On top of the row's right end, but a link of its own. */
-.kin-row:has(+ .kin-call) { padding-right: 62px; }
-.kin-call { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; margin: -50px 7px 4px auto; border: 1px solid var(--rule); border-radius: 50%; background: var(--solid); color: var(--link); }
 
 .kin-couple { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--rule); border-radius: 16px; background: var(--solid); overflow: hidden; }
 :is(.kin-couple, .kin-couple > .kin-pick) > .kin-row { min-height: 88px; align-items: center; border-radius: 0; }
 .kin-couple > :only-child { grid-column: 1 / -1; }
-.kin-tiles { position: absolute; inset: 56px 0 auto; display: grid; gap: 10px 2.8%; }
 .kin-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; height: 114px; padding: 6px 3px; border: 2px solid var(--rule); border-radius: 14px; background: var(--solid); color: var(--ink); text-align: center; line-height: 1.3; overflow: hidden; }
 .kin-tile:hover { color: var(--ink); border-color: var(--link); }
 .kin-tile .kin-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; }
@@ -177,19 +173,6 @@
 .kin-lines path.is-open { stroke: var(--dim-line); stroke-width: 2; }
 .kin-lines path[data-to]:not(.is-open) { stroke: color-mix(in srgb, var(--dim-line) 55%, transparent); }
 
-.kin-open { padding: 6px; border: 1px solid var(--rule); border-radius: 18px; background: var(--glass); }
-.kin-summary { position: relative; padding: 8px 10px 10px 57px; }
-.kin-summary::before { content: ''; position: absolute; left: 27px; top: -6px; bottom: -9px; width: 2px; background: var(--dim-line); }
-/* The line runs down at the middle of the badge above; each child has a step off it. */
-.kin-list { --at: 27px; margin-left: var(--at); }
-.kin-list.is-first { margin-left: 0; }
-.kin-list .kin-list .kin-list .kin-list { --at: 8px; }
-.kin-item { position: relative; display: flow-root; }
-.kin-list:not(.is-first) > .kin-item { padding-left: 10px; }
-.kin-list:not(.is-first) > .kin-item::before { content: ''; position: absolute; left: 0; top: 0; width: 20px; height: 28px; border: solid var(--dim-line); border-width: 0 0 2px 2px; }
-.kin-list:not(.is-first) > .kin-item:not(:last-child)::after { content: ''; position: absolute; left: 0; top: 28px; bottom: 0; width: 2px; background: var(--dim-line); }
-.kin-row.has-more::after { content: ''; position: absolute; left: 27px; top: 45px; bottom: 0; width: 2px; background: var(--dim-line); }
-.kin-row.is-beside::before { content: ''; position: absolute; left: 27px; top: 0; height: 9px; width: 2px; background: var(--dim-line); }
 
 /* The line of descent, lit by family-tree.js: is-hot is in the line, is-passed-by only has it running past. */
 .kin-row.is-hot:not([aria-current]) .kin-name { color: var(--gold-line); }
@@ -197,18 +180,71 @@
 .kin-tile.is-hot, .kin-card:has(> .is-hot) { border-color: var(--gold-line); }
 .kin-lines path.is-hot { stroke: var(--gold-line) !important; stroke-width: 3.5; stroke-linecap: round; }
 .kin-columns .kin-lines path.is-hot { animation: kin-draw 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-.kin-item.is-hot::before { border-color: var(--gold-line) !important; border-width: 0 0 3px 3px !important; }
-.kin-item.is-passed-by::before { border-left: 3px solid var(--gold-line) !important; }
-.kin-item.is-passed-by::after { width: 3px !important; background: var(--gold-line) !important; }
-.kin-row.has-more.runs-on::after, .kin-row.is-beside.runs-in::before, .kin-summary.is-hot::before { width: 3px; background: var(--gold-line); }
 .is-looking :is(.kin-row, .kin-tile):not(.is-hot, [aria-current]) .kin-text { opacity: 0.75; }
 .kin-text { transition: opacity 0.18s; }
-.kin.is-new .kin-open .kin-item, .kin.is-new .kin-card.is-below { animation: kin-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.kin.is-new .kin-card.is-below { animation: kin-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes kin-draw { from { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 1.02; } to { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 0; } }
 @keyframes kin-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .kin, .kin * { animation: none !important; transition: none !important; } }
 
+/* The phone's tree. Each generation is 16px further in; --rail is where the line from the card above comes down. */
+.kin-tree { --step: 16px; --rail: 7px; }
+.kin-node { position: relative; }
+.kin-node .kin-node { padding: 12px 0 0 var(--step); }
+.kin-node .kin-node::before { content: ''; position: absolute; left: var(--rail); top: 0; width: 9px; height: 42px; border: solid var(--fork); border-width: 0 0 2px 2px; }
+.kin-node .kin-node:not(:last-child)::after { content: ''; position: absolute; left: var(--rail); top: 42px; bottom: 0; width: 2px; background: var(--fork); }
+.kin-node .kin-node.is-own::before { border-color: var(--own); }
+.kin-node .kin-node.is-before-own::before { border-left-color: var(--own); }
+.kin-node .kin-node.is-before-own::after { background: var(--own); }
+/* Past six generations the cards would get too narrow: a short line, and no step. */
+.kin-node .kin-node.is-level { padding-left: 0; }
+.kin-node .kin-node.is-level::before { left: 24px; width: 0; height: 12px; border-bottom: 0; }
+.kin-node .kin-node.is-level::after { display: none; }
+
+.kin-unit { position: relative; display: grid; overflow: hidden; border: 1px solid var(--rule); border-color: color-mix(in srgb, var(--fork) 60%, transparent); border-radius: 16px; background: var(--solid); }
+.kin-unit:is(.is-couple, .is-many) { border-color: var(--couple-rule); background: var(--couple); }
+.kin-unit.is-couple { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.is-own > .kin-unit, .is-own > .kin-fold > summary, .kin-unit.is-own { border: 2px solid var(--own); }
+.kin-half { position: relative; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 12px; color: var(--ink); }
+.kin-half:hover { color: var(--ink); background: var(--tint); }
+.kin-half .kin-line { color: var(--ink); opacity: 0.86; }
+.is-couple > .kin-half { flex-direction: column; gap: 4px; padding: 10px 8px; text-align: center; }
+.kin-half:focus-visible, .kin-fold > summary:focus-visible { outline-offset: -4px; }
+.kin-half[aria-current]:not(.is-you)::after { content: ''; position: absolute; inset: 3px; border: 2px solid var(--link); border-radius: 11px; pointer-events: none; }
+.kin-half.is-you { background: var(--btn); color: var(--btn-ink); }
+.kin-half.is-you .kin-line { color: inherit; }
+.kin-rings { position: absolute; top: 14px; left: 50%; display: flex; align-items: center; justify-content: center; width: 40px; height: 30px; margin-left: -20px; border-radius: 15px; background: var(--solid); color: var(--link); pointer-events: none; }
+.kin-rings > svg { width: 28px; height: 18px; }
+.is-many > .kin-rings { top: calc(50% - 15px); right: 12px; left: auto; }
+.is-many > .kin-half:not(:last-child) { padding-right: 60px; }
+/* The bar that folds the children away is the foot of the card. */
+.kin-unit:has(+ .kin-fold, + .is-next) { border-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+.kin-unit.is-next { border-radius: 0; border-top: 1px solid var(--couple-rule) !important; }
+.kin-unit.is-next:last-child { border-radius: 0 0 16px 16px; }
+.kin-fold > summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--fork) 60%, transparent); border-top: 1px solid var(--couple-rule) !important; border-radius: 0 0 16px 16px; background: var(--solid); color: var(--link); font-size: 14px; font-weight: 600; line-height: 1.4; list-style: none; cursor: pointer; }
+.is-couple + .kin-fold > summary, .kin-fold.is-many > summary { border-color: var(--couple-rule); }
+.is-own > .kin-fold > summary { border-color: var(--own); }
+.kin-fold > summary::-webkit-details-marker { display: none; }
+.kin-fold > summary:hover { background: var(--tint); }
+.kin-fold > summary > svg { flex: none; width: 18px; height: 18px; }
+.kin-fold[open] > summary > svg { transform: rotate(180deg); }
+/* With more than one partner the card goes on below: closed, in one piece; open, after the children. */
+.kin-fold.is-many:not(.is-final, [open]) > summary { border-bottom: 0; border-radius: 0; }
+.kin-fold.is-many[open]:not(.is-final) { position: relative; padding-bottom: 12px; }
+.kin-fold.is-many[open]:not(.is-final)::after { content: ''; position: absolute; left: var(--rail); top: 80px; bottom: 0; width: 2px; background: var(--fork); }
+.kin-fold.is-many[open] + .is-next { border-radius: 16px 16px 0 0; }
+.kin-fold.is-many[open] + .is-next:last-child { border-radius: 16px; }
+.kin-few { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; container-type: inline-size; }
+.kin-few > .kin-unit:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.kin-few .kin-half { gap: 8px; padding: 7px 8px; }
+.kin-few .kin-badge { width: 34px; height: 34px; font-size: 14px; }
+@container (max-width: 270px) { .kin-few > .kin-unit:not(:last-child:nth-child(odd)) > .kin-half { flex-direction: column; gap: 3px; text-align: center; } }
+.kin-own-key { width: 20px; height: 3px; border-radius: 2px; background: var(--own); }
+.kin-badge.is-large { width: 54px; height: 54px; font-size: 21px; }
+
 .kin-bar { position: sticky; z-index: 5; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0 -14px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--bg); }
+/* Both words on one line at 360px. */
+.kin-bar > a { padding-inline: 8px; }
 .kin-panel { display: flex; flex-direction: column; gap: 12px; background: var(--solid); border: 1px solid var(--rule); color: var(--ink); line-height: 1.5; }
 .kin-steps { display: flex; flex-wrap: wrap; column-gap: 8px; font-weight: 600; }
 .kin-steps > li:not(:last-child)::after { content: '›' / ''; margin-left: 8px; }

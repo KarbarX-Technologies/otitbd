@@ -19,19 +19,20 @@
 @endphp
 <section aria-labelledby="chosen-name" @class(['kin-panel', 'is-shut' => ! $isPanelOpen])>
     <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
+        <span @class(['shrink-0 lg:hidden', 'is-passed' => ! $shown->is_living])><span aria-hidden="true" class="kin-badge is-large">{{ $words->initial($chosen) }}</span></span>
+        <div class="min-w-0 grow">
             <h2 id="chosen-name" tabindex="-1" data-tree-name class="font-serif text-[22px] leading-normal wrap-anywhere text-ink outline-none lg:text-[25px]">{{ $words->name($chosen) }}</h2>
             @if ($words->label($chosen) !== '')
                 <p>{{ $words->label($chosen) }}</p>
             @endif
-            <p class="flex items-center gap-2 text-ui"><span aria-hidden="true" @class(['kin-key shrink-0', 'is-passed' => ! $shown->is_living])></span>{{ $shown->is_living ? __('tree.living') : implode(' · ', array_filter([__('tree.passed'), $words->life($chosen)])) }}</p>
+            <p class="flex items-center gap-2 text-ui"><span aria-hidden="true" @class(['kin-key shrink-0', 'is-passed' => ! $shown->is_living])></span>{{ $shown->is_living ? __('tree.living') : implode(' · ', array_filter([__('tree.passed'), $words->life($chosen)])) }}@if ($shown->is_living && $age)<span class="-ml-1 lg:hidden">· {{ $age->text() }}</span>@endif</p>
         </div>
-        <a href="{{ $layout->url($chosen, panel: false) }}" data-tree-go aria-label="{{ __('tree.close') }}" class="flex size-11 shrink-0 items-center justify-center rounded-full border border-field text-ink lg:hidden">
+        <a href="{{ $layout->url($chosen, panel: false) }}#p-{{ $chosen->slug }}" data-tree-go aria-label="{{ __('tree.close') }}" class="flex size-11 shrink-0 items-center justify-center rounded-full border border-field text-ink lg:hidden">
             <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13" /></svg>
         </a>
     </div>
     @if ($facts !== [])
-        <dl class="grid grid-cols-3 border-y border-line">
+        <dl class="grid max-lg:hidden grid-cols-3 border-y border-line">
             @foreach ($facts as [$value, $name])
                 <div class="flex flex-col-reverse justify-end py-2">
                     <dt class="text-label text-muted">{{ $name }}</dt>
@@ -41,9 +42,9 @@
         </dl>
     @endif
     @if ($about !== '')
-        <p class="text-ui leading-[1.6]">{{ $about }}</p>
+        <p class="text-ui leading-[1.6] max-lg:hidden">{{ $about }}</p>
     @endif
-    <div class="grow">
+    <div class="grow max-lg:hidden">
         <p class="kin-gold text-label">{{ __('tree.line') }}</p>
         <ol class="kin-steps">
             @foreach ($words->steps($layout, $chosen) as $step)
@@ -54,7 +55,7 @@
     @if ($phone)
         <div class="flex flex-col gap-1">
             <div class="flex gap-2.5 *:grow">
-                <a href="tel:{{ $phone }}" class="{{ $main }} gap-1.5 whitespace-nowrap lg:px-1.5"><x-tree.phone-icon />{{ __('tree.call') }}</a>
+                <a href="tel:{{ $phone }}" aria-label="{{ __('tree.call_person', ['name' => $words->name($chosen)]) }}" class="{{ $main }} gap-1.5 whitespace-nowrap lg:px-1.5"><x-tree.phone-icon />{{ __('tree.call') }}</a>
                 <a href="{{ Phone::whatsApp($phone) }}" rel="noopener noreferrer" class="{{ $outline }} gap-1.5 whitespace-nowrap lg:px-1.5"><svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 18.9z" /></svg>WhatsApp</a>
             </div>
             <p class="mt-1 text-center text-label text-balance text-muted">@digits(Phone::local($phone)) · {{ __('tree.phone_family_only') }}</p>
@@ -65,17 +66,30 @@
     @elseif ($mayAddPhone)
         <a href="{{ route('people.phone', $chosen) }}" class="flex min-h-12.5 items-center justify-center gap-2 rounded-full border border-dashed border-sage-mid px-5 text-center text-ui font-semibold text-sage hover:bg-sage-tint"><x-tree.phone-icon />{{ __('tree.phone_add') }}</a>
     @endif
+    <div class="flex flex-col gap-2.5 lg:hidden">
+        @if ($pageUrl)
+            <a href="{{ $pageUrl }}" class="{{ $main }}">{{ __('tree.open_page') }}</a>
+        @elseif ($tree->isInFamilyOf($chosen))
+            <a href="{{ route('people.show', $chosen) }}" class="{{ $main }}">{{ __('tree.open_person') }}</a>
+        @endif
+        <div class="grid auto-cols-fr grid-flow-col gap-2.5">
+            <a href="{{ $tree->url('memorials.family', ['person' => $chosen->slug]) }}" class="{{ $outline }} px-3">{{ __('tree.close_only') }}</a>
+            @if ($canAdd)
+                <a href="{{ $tree->url('memorials.family.add', ['to' => $chosen->slug]) }}" rel="nofollow" class="{{ $outline }} px-3">{{ __('tree.add') }}</a>
+            @endif
+        </div>
+    </div>
     @if ($pageUrl && ! $shown->is_living)
-        <a href="{{ $pageUrl }}" class="{{ $main }}">{{ __('tree.open_memorial') }}</a>
+        <a href="{{ $pageUrl }}" class="{{ $main }} max-lg:hidden">{{ __('tree.open_memorial') }}</a>
     @endif
     @include('tree.invitations', ['isOpen' => true])
     <div class="flex flex-wrap justify-around gap-x-4">
         @if ($pageUrl && $shown->is_living)
-            <a href="{{ $pageUrl }}" class="{{ $more }}">{{ __('tree.open_page') }}</a>
+            <a href="{{ $pageUrl }}" class="{{ $more }} max-lg:hidden">{{ __('tree.open_page') }}</a>
         @elseif ($tree->isInFamilyOf($chosen))
-            <a href="{{ route('people.show', $chosen) }}" class="{{ $more }}">{{ __('tree.open_person') }}</a>
+            <a href="{{ route('people.show', $chosen) }}" class="{{ $more }} max-lg:hidden">{{ __('tree.open_person') }}</a>
         @endif
-        <a href="{{ $tree->url('memorials.family', ['person' => $chosen->slug]) }}" class="{{ $more }}">{{ __('tree.close_only') }}</a>
+        <a href="{{ $tree->url('memorials.family', ['person' => $chosen->slug]) }}" class="{{ $more }} max-lg:hidden">{{ __('tree.close_only') }}</a>
         @if ($other = $layout->otherFamily($chosen))
             <a href="{{ $tree->url('memorials.family.tree', ['person' => $chosen->slug, 'top' => $layout::eldestOf($tree, $other)->slug]) }}" class="{{ $more }}">{{ __('tree.other_side', ['of' => App\Support\Kinship::possessive($words->name($chosen))]) }}</a>
         @endif

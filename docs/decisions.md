@@ -308,6 +308,13 @@ the owner answers it; then move it to Decided with the date.
   the scene. Since 2026-12-25 the look of the whole tree (cards, a circle for
   the living, a silver leaf for those who passed away) is the look of every
   family tree page; the arches and name plates in those pictures are replaced.
+- The whole tree on a phone (2026-12-25): one vertical tree of cards that fold
+  (`<details>`, so it works without a script). A couple shares one green card with
+  two rings, the blood relative on the left; no rings when no marriage is recorded.
+  Someone with more than one spouse has one card: the person on top, then a row for
+  each spouse with their own children's bar. The viewer's line (ancestors, self,
+  descendants) is gold and open at first, the rest closed. Children step in 16px,
+  for six generations. The computer's columns stay as they are.
 - Two families in one drawing (2026-12-25): a couple in the middle, the parents
   of each on their own side and the grandparents furthest out, like the fixtures
   of a tournament. Choosing anyone, with either mouse button, draws the same
