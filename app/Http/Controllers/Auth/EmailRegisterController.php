@@ -28,10 +28,12 @@ class EmailRegisterController extends Controller
 
     public function store(Request $request, SendEmailLink $send, IssueOtp $issue): RedirectResponse
     {
+        // The short form on an invitation has one password box, which can be shown, not two.
+        $isShort = $request->boolean('one_password');
         $request->validate([
             'login' => ['required', 'string', 'max:254'],
             'name' => ['nullable', 'string', 'max:100'],
-            'password' => ['required', 'string', 'min:8', 'max:200', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'max:200', ...($isShort ? [] : ['confirmed'])],
         ], [
             'login.*' => __('auth.login_invalid'),
             'password.required' => __('account.password_short'),

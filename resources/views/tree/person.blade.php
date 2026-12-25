@@ -28,6 +28,9 @@
                         @foreach (__($treeOnly ? 'family.tree_invite_facts' : 'family.invite_facts') as $fact)
                             <li>{{ $fact }}</li>
                         @endforeach
+                        @if ($person->mayHavePhone() && $person->phone !== null)
+                            <li>{{ __('family.invite_phone_fact') }}</li>
+                        @endif
                     </ul>
                 </div>
             @endif

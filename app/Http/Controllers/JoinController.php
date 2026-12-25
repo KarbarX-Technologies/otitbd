@@ -28,12 +28,17 @@ class JoinController extends Controller
         if ($request->user() === null) {
             $request->session()->put('url.intended', route('family.join', $token));
         }
+        // Someone living is named only to someone signed in: a link can be passed on.
+        $as = $request->user() === null || $request->boolean('other') ? null : $invite->invitedAs();
 
         return response()->view('family.join', [
             'memorial' => $invite->memorial,
             'inviter' => $this->nameIn($invite->memorial, $invite->creator),
             'action' => route('family.join.store', $token),
             'key' => null,
+            'as' => $as,
+            'relation' => $as === null ? null : $invite->relation(),
+            'notMe' => route('family.join', [$token, 'other' => 1]),
         ]);
     }
 
@@ -56,7 +61,7 @@ class JoinController extends Controller
 
         return $memorial->isFamily($request->user())
             ? $this->toPage($request, $memorial)
-            : response()->view('family.join', ['memorial' => $memorial, 'inviter' => null, 'action' => route('memorials.join.store', $memorial), 'key' => $key]);
+            : response()->view('family.join', ['memorial' => $memorial, 'inviter' => null, 'action' => route('memorials.join.store', $memorial), 'key' => $key, 'as' => null]);
     }
 
     public function storeAsk(Request $request, Memorial $memorial, JoinFamily $join): RedirectResponse|Response
@@ -96,10 +101,19 @@ class JoinController extends Controller
         $user = $request->user();
         abort_if($user === null, 403);
 
+        // "Yes, that is me": who they are is read from the tree, never from the form.
+        $as = $request->boolean('me') ? $invite?->invitedAs() : null;
+        $known = $as === null ? null : $invite->relation();
+
         // A relation written by hand wins over a chosen one.
         $written = $request->input('relation_other');
         if (is_string($written) && trim($written) !== '') {
             $request->merge(['relation' => $written]);
+        }
+        if ($as !== null) {
+            $request->merge(['name' => mb_substr($as->name, 0, 80)] + ($known === null ? [] : ['relation' => $known]));
+        } elseif (! $request->filled('name') && filled($user->name)) {
+            $request->merge(['name' => mb_substr((string) $user->name, 0, 80)]);
         }
         /** @var array{name: string, relation: string} $fields */
         $fields = $request->validate([
@@ -113,13 +127,13 @@ class JoinController extends Controller
 
         // Someone already waiting who asks again is not news.
         $isNew = $memorial->members()->pending()->where('user_id', $user->id)->doesntExist();
-        $result = $join->handle($memorial, $user, trim($fields['name']), trim($fields['relation']), $invite);
+        $result = $join->handle($memorial, $user, trim($fields['name']), trim($fields['relation']), $invite, $as);
         if ($isNew && $result === JoinFamily::WAITING) {
             FamilyInbox::tellOwner($memorial);
         }
 
         return match ($result) {
-            JoinFamily::ALREADY => $this->toPage($request, $memorial),
+            JoinFamily::ALREADY, JoinFamily::JOINED => $this->toPage($request, $memorial),
             JoinFamily::CLOSED => $this->closed(),
             JoinFamily::TOO_MANY => back()->withInput()->withErrors(['name' => __('family.join_too_many')]),
             JoinFamily::TOO_SOON => back()->withInput()->withErrors(['name' => __('family.join_too_soon')]),

@@ -43,7 +43,7 @@ it('brings a guest back to the link after they sign in', function () {
     $page = familyPage();
     $url = route('family.join', MemorialInvite::issue($page, $page->owner));
 
-    get($url)->assertSee(route('register'))->assertSee(route('login'))->assertSessionHas('url.intended', $url);
+    get($url)->assertSee(route('register.store'))->assertSee(route('login'))->assertSessionHas('url.intended', $url);
 });
 
 it('lets nobody in until the inviter or the owner says yes', function () {
@@ -93,7 +93,7 @@ it('stops after 14 days, when altered, or when the inviter is no longer family',
 it('needs a name and a relation, and takes one written by hand', function () {
     $page = familyPage();
     $token = MemorialInvite::issue($page, $page->owner);
-    actingAs(User::factory()->create());
+    actingAs(User::factory()->create(['name' => null]));
 
     post(route('family.join.store', $token), [])->assertSessionHasErrors(['name', 'relation']);
     post(route('family.join.store', $token), ['name' => 'রিনা', 'relation_other' => 'ভাইয়ের মেয়ে'])->assertSessionHasNoErrors();

@@ -406,6 +406,14 @@ the owner answers it; then move it to Decided with the date.
 - A family member's name is public beside their story only if they tick it;
   otherwise it says "পরিবারের একজন".
 
+- Joining by invitation is short (2026-12-25): the link itself opens an account
+  with a phone or email and one password (it can be shown, so it is not typed
+  twice). Someone invited as an entry in the tree is asked only "is this you?";
+  their name and relation come from the tree. The name is shown only after
+  signing in, as a link can be passed on. If their phone, confirmed by SMS, is
+  the number the family saved for that entry, they join at once; everyone else,
+  and anyone refused or removed before, still waits for a yes.
+
 ## Decided (2026-12-25, occasions and guest lists)
 
 - A family member can make private guest lists (a wedding) by picking living

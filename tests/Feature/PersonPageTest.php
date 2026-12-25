@@ -163,8 +163,8 @@ it('makes the entry theirs only after the family says yes to the person invited 
     $url = (string) session('invite_url');
     $kamal = User::factory()->create();
 
-    actingAs($kamal)->get($url)->assertOk()->assertDontSee('কামাল');
-    actingAs($kamal)->post($url, ['name' => 'কামাল', 'relation' => 'ছেলে'])->assertRedirect();
+    actingAs($kamal)->get($url)->assertOk()->assertSee('কামাল');
+    actingAs($kamal)->post($url, ['me' => '1'])->assertRedirect();
     expect($son->refresh()->user_id)->toBeNull();
 
     Auth::login($owner);

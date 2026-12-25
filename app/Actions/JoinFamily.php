@@ -6,16 +6,20 @@ use App\Enums\MemberStatus;
 use App\Models\Memorial;
 use App\Models\MemorialInvite;
 use App\Models\MemorialMember;
+use App\Models\Person;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Someone asks to join a page's family, with an invitation or by themselves. They only wait:
- * nothing opens until the inviter or the owner says yes.
+ * nothing opens until the inviter or the owner says yes. Only someone invited as an entry in the
+ * tree, whose confirmed phone is the number the family saved there, is let in at once.
  */
 class JoinFamily
 {
     public const WAITING = 'waiting';
+
+    public const JOINED = 'joined';
 
     public const ALREADY = 'already';
 
@@ -25,9 +29,10 @@ class JoinFamily
 
     public const TOO_SOON = 'too_soon';
 
-    public function handle(Memorial $memorial, User $user, string $name, string $relation, ?MemorialInvite $invite = null): string
+    /** @param Person|null $as the entry they were invited as, when they said it is them */
+    public function handle(Memorial $memorial, User $user, string $name, string $relation, ?MemorialInvite $invite = null, ?Person $as = null): string
     {
-        return DB::transaction(function () use ($memorial, $user, $name, $relation, $invite): string {
+        return DB::transaction(function () use ($memorial, $user, $name, $relation, $invite, $as): string {
             // The page, then the account: two requests at once cannot pass a limit together.
             $memorial = Memorial::query()->lockForUpdate()->findOrFail($memorial->id);
             User::query()->lockForUpdate()->findOrFail($user->id);
@@ -48,6 +53,10 @@ class JoinFamily
                 if ($used === 0) {
                     return self::CLOSED;
                 }
+                // "Not me": a later yes must not give them an entry, not even from an earlier link.
+                if ($as === null && $invite->person_id !== null) {
+                    MemorialInvite::query()->where('memorial_id', $memorial->id)->where('used_by', $user->id)->update(['person_id' => null]);
+                }
             } else {
                 if ($row?->status === MemberStatus::Pending) {
                     return self::WAITING;
@@ -60,20 +69,36 @@ class JoinFamily
                 }
             }
 
+            // Someone who was refused or removed before always waits.
+            $isKnown = $invite !== null && $as !== null && $row?->decided_by === null && $this->hasPhoneOf($user, $as);
+
             $memorial->members()->updateOrCreate(['user_id' => $user->id], [
                 'name' => $name,
                 'relation' => $relation,
-                'status' => MemberStatus::Pending,
+                'status' => $isKnown ? MemberStatus::Active : MemberStatus::Pending,
                 'invited_by' => $invite?->created_by,
                 // Who said no before, if anyone: another member cannot undo that (waitsForOwner).
-                'decided_by' => $row?->decided_by,
-                'decided_at' => null,
+                'decided_by' => $isKnown ? $invite->created_by : $row?->decided_by,
+                'decided_at' => $isKnown ? now() : null,
             ]);
             if (blank($user->name)) {
                 $user->update(['name' => $name]);
             }
 
+            if ($isKnown) {
+                $as->claimFor($user);
+
+                return self::JOINED;
+            }
+
             return self::WAITING;
         });
+    }
+
+    /** The account's number is confirmed by SMS, and is the one the family gave for this entry. */
+    private function hasPhoneOf(User $user, Person $person): bool
+    {
+        return $user->phone !== null && $user->phone_verified_at !== null
+            && $person->mayHavePhone() && $person->phone === $user->phone;
     }
 }

@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\KinWords;
+use App\Support\FamilyTree;
+use App\Support\Kinship;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +52,32 @@ class MemorialInvite extends Model
             ->whereNull('used_at')->where('expires_at', '>', now())->first();
 
         return $invite !== null && $invite->memorial->takesTreeMembers() && $invite->memorial->isTreeFamily($invite->creator) ? $invite : null;
+    }
+
+    /** Who in the tree it was sent to, while that entry is still nobody's. Their name is only for someone signed in. */
+    public function invitedAs(): ?Person
+    {
+        $person = $this->person;
+
+        return $person !== null && $person->is_living && $person->user_id === null && $person->memorial_id === null
+            && $person->home_memorial_id === $this->memorial_id ? $person : null;
+    }
+
+    /** What the person of the page calls them, by the tree as its sender sees it; null when it does not say. */
+    public function relation(): ?string
+    {
+        $person = $this->invitedAs();
+        if ($person === null) {
+            return null;
+        }
+        $tree = FamilyTree::open($this->memorial, $this->creator);
+        if ($tree->root === null) {
+            return null;
+        }
+        $kin = new Kinship($tree, $tree->root, $this->memorial->owner->kin_words ?? KinWords::Dada);
+        $word = $kin->distance($person) === null ? null : $kin->name($person);
+
+        return $word !== null && mb_strlen($word) <= 40 ? $word : null;
     }
 
     /** @return BelongsTo<Memorial, $this> */
