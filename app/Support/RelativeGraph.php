@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Memorial;
 use App\Models\Person;
+use App\Models\RelativeRequest;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -22,7 +23,10 @@ class RelativeGraph extends PeopleGraph
     /** @var list<Person> the viewer's own entries, one for each tree that is not joined to another */
     public array $you = [];
 
-    /** @var array<int, int> accounts that let relatives find them */
+    /** @var array<int, list<Person>> every entry of each person, by the id of the one that is drawn */
+    private array $entries = [];
+
+    /** @var array<int, int> accounts that let relatives find them, or that agreed with the viewer when asked by phone number */
     private array $findable = [];
 
     public static function of(User $viewer): self
@@ -53,6 +57,25 @@ class RelativeGraph extends PeopleGraph
         return self::findIn($this->shown($face), $typed);
     }
 
+    /** Someone who may be shown and whose number (E.164) this is, in a tree where the viewer may read it: the rule of FamilyTree::phoneOf(). */
+    public function withPhone(string $phone): ?Person
+    {
+        return $this->people->first(fn (Person $person): bool => $this->face($person) !== null && array_filter($this->entries[$person->id],
+            fn (Person $entry): bool => in_array($entry->home_memorial_id, $this->familyPages, true) && $entry->mayHavePhone() && $entry->phone === $phone) !== []);
+    }
+
+    /**
+     * Where this account is in the trees, shown or not, when an agreement could show them. Only
+     * for working out whether they may be asked.
+     *
+     * @return Collection<int, Person>
+     */
+    public function placesOf(User $user): Collection
+    {
+        return $this->people->filter(fn (Person $person): bool => array_filter($this->entries[$person->id],
+            fn (Person $entry): bool => $entry->user_id === $user->id && ($this->isInFamilyOf($entry) || $this->mayAgree($entry, $this->entries[$person->id]))) !== []);
+    }
+
     /** @param list<int> $pages */
     private function load(array $pages): void
     {
@@ -62,6 +85,10 @@ class RelativeGraph extends PeopleGraph
         $entries = $this->entriesOf($people, $joins);
         $this->findable = User::query()->whereNotNull('findable_at')
             ->whereKey(array_values(array_unique(array_filter(array_map(fn (Person $person): ?int => $person->user_id, $people)))))->pluck('id', 'id')->all();
+        foreach ($this->viewer === null ? [] : RelativeRequest::query()->agreedWith($this->viewer)->get(['asker_id', 'asked_id']) as $pair) {
+            $other = $pair->asker_id === $this->viewer->id ? (int) $pair->asked_id : $pair->asker_id;
+            $this->findable[$other] = $other;
+        }
 
         // Families that have joined, and whoever may be seen anyway. A page only linked to one of them has agreed to nothing.
         $trusted = [...$this->familyPages, ...$this->joinedPages];
@@ -74,6 +101,7 @@ class RelativeGraph extends PeopleGraph
             $this->drawnAs[$id] = $drawn->id;
             if ($drawn->id === $id) {
                 $this->people->put($id, $person);
+                $this->entries[$id] = $same;
                 $face = $this->entryToDraw(array_values(array_filter($same, fn (Person $entry): bool => $this->sees($entry, $same) || $this->isFindable($entry, $same))));
                 if ($face !== null) {
                     $this->faces[$id] = $face;
@@ -87,14 +115,24 @@ class RelativeGraph extends PeopleGraph
     }
 
     /**
-     * Someone living in a joined family who turned it on themselves, is surely 18, and whom no
-     * family calls passed away.
+     * Someone living in a joined family who said yes themselves: to being found, or to the viewer.
      *
      * @param  list<Person>  $entries  every entry of this person
      */
     private function isFindable(Person $entry, array $entries): bool
     {
-        return isset($this->findable[$entry->user_id ?? 0]) && in_array($entry->home_memorial_id, $this->joinedPages, true) && $entry->mayHavePhone()
+        return isset($this->findable[$entry->user_id ?? 0]) && $this->mayAgree($entry, $entries);
+    }
+
+    /**
+     * Is a yes of theirs enough to show them? Only in a joined family, when surely 18, and when no
+     * family calls them passed away.
+     *
+     * @param  list<Person>  $entries  every entry of this person
+     */
+    private function mayAgree(Person $entry, array $entries): bool
+    {
+        return in_array($entry->home_memorial_id, $this->joinedPages, true) && $entry->mayHavePhone()
             && array_filter($entries, fn (Person $other): bool => ! $other->isAlive()) === [];
     }
 

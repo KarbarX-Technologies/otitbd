@@ -1,6 +1,7 @@
 # Finding a relative by phone number
 
-Status: waits for the owner's approval. Builds on
+Status: built (2026-12-25). The owner agreed with both recommendations at the
+end. Builds on
 `2026-12-25-find-relative-by-name-design.md`.
 
 ## Why
@@ -47,8 +48,8 @@ All of these must be true; otherwise nothing is sent, and nobody is told:
 - That person has claimed an entry ("এটি আমি") and is surely 18, by the rule used
   for phone numbers.
 - A path joins the two, through their own trees and trees joined to them.
-- They have not turned this off, and have not said no to this person in the last
-  six months.
+- They have not turned this off, have not said no to this person (or taken a yes
+  back) in the last six months, and were not asked by them in the last 30 days.
 
 The one who asks must also have a confirmed number, a claimed entry, and be surely
 18. If something is missing, they are told what, about themselves only.
@@ -75,7 +76,8 @@ After "yes" the relation is worked out each time, never stored. If two trees par
 or someone gives up their entry, it is gone.
 
 `RelativeGraph::face()` stays the only place that says who may be shown. It gains
-one case: someone who has agreed with this viewer.
+one case: someone who has agreed with this viewer. The name search finds them too,
+for this viewer only.
 
 ## Files
 
@@ -99,7 +101,7 @@ No new package.
   on time
 - A number in a tree answers at once only for those who may see it there
 
-## To decide
+## Decided by the owner (2026-12-25)
 
 1. **When no path joins the two.** Recommended: do not ask. Otherwise anyone with a
    list of numbers could send a question to strangers. The cost: two real cousins

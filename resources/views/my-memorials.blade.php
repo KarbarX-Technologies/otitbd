@@ -64,6 +64,19 @@
                 </section>
             @endforeach
 
+            @foreach ($relativeAsks as $question)
+                <section class="glass sheet flex flex-col gap-3" aria-labelledby="relative-{{ $question->id }}">
+                    <h2 id="relative-{{ $question->id }}" class="font-serif text-xl font-medium text-ink">{{ __('find.asks_title') }}</h2>
+                    <p class="leading-[1.7] wrap-anywhere">{{ __('find.asks', ['name' => $question->asker->nameForRelatives(), 'phone' => \App\Support\Numerals::localize($question->asker->phone === null ? '' : \App\Support\Phone::local($question->asker->phone), app()->getLocale())]) }}</p>
+                    <p class="text-meta leading-[1.6]">{{ __('find.asks_note') }}</p>
+                    <form method="POST" action="{{ route('find.asks.answer', $question->id) }}" class="flex flex-col gap-2.5">@csrf
+                        <button type="submit" name="answer" value="yes" class="inline-flex min-h-13 w-full cursor-pointer items-center justify-center rounded-button bg-sage px-6 text-md font-medium text-surface-raised hover:bg-sage-dark">{{ __('find.yes') }}</button>
+                        <button type="submit" name="answer" value="no" class="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-button border border-sage-mid px-6 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('find.no') }}</button>
+                        <button type="submit" name="answer" value="never" class="inline-flex min-h-11 cursor-pointer items-center justify-center text-meta text-muted underline underline-offset-4 hover:text-ink">{{ __('find.never') }}</button>
+                    </form>
+                </section>
+            @endforeach
+
             @includeWhen(config('features.family_tree'), 'find.form')
 
             {{-- What someone can do here; each row is one link. --}}

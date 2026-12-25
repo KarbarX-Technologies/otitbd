@@ -121,6 +121,16 @@
                             <button type="submit" name="allow" value="{{ $user->findable_at ? '0' : '1' }}" class="{{ $button }}">{{ __($user->findable_at ? 'find.turn_off' : 'find.turn_on') }}</button>
                         </form>
                     @endif
+                    <div class="flex flex-col gap-2 border-t border-line pt-5">
+                        <h3 class="font-medium text-ink">{{ __('find.asks_switch') }}</h3>
+                        <p class="leading-[1.7] text-pretty">{{ __('find.asks_switch_note') }}</p>
+                        <p class="font-medium text-ink">{{ __($user->phone_asks_off_at ? 'find.is_off' : 'find.is_on') }}</p>
+                    </div>
+                    <form method="POST" action="{{ route('find.asks.allow') }}">
+                        @csrf
+                        @method('PUT')
+                        <button type="submit" name="allow" value="{{ $user->phone_asks_off_at ? '1' : '0' }}" class="{{ $button }}">{{ __($user->phone_asks_off_at ? 'find.turn_on' : 'find.turn_off') }}</button>
+                    </form>
                 </section>
             @endif
 

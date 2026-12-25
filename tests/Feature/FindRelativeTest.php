@@ -2,7 +2,6 @@
 
 use App\Actions\JoinTrees;
 use App\Enums\LinkType;
-use App\Models\Memorial;
 use App\Models\Person;
 use App\Models\PersonMergeRequest;
 use App\Models\User;
@@ -17,42 +16,6 @@ use function Pest\Laravel\put;
 
 beforeEach(fn () => config()->set('features.family_tree', true));
 
-/**
- * A family-only page: grandfather, his son the father, the page's own person, and that person's
- * child, who passed away and is only a name. The uncle is living and has an account.
- *
- * @return array{page: Memorial, grandfather: Person, father: Person, root: Person, child: Person, uncle: Person, user: User}
- */
-function findable(string $name, ?string $since = null): array
-{
-    $page = familyPage(['name_bn' => "পাতা $name"]);
-    $user = memberOf($page);
-    $user->forceFill(['findable_at' => $since])->save();
-    $root = Person::ofPage($page);
-    $grandfather = relativeOn($page, ['name_bn' => "দাদা $name", 'gender' => 'male']);
-    $father = relativeOn($page, ['name_bn' => "বাবা $name", 'gender' => 'male']);
-    $child = relativeOn($page, ['name_bn' => "সন্তান $name", 'gender' => 'male']);
-    $uncle = relativeOn($page, ['name_bn' => "চাচা $name", 'gender' => 'male', 'is_living' => true, 'birth_year' => 1960, 'user_id' => $user->id]);
-    linkUp(LinkType::ParentOf, $grandfather, $father);
-    linkUp(LinkType::ParentOf, $grandfather, $uncle);
-    linkUp(LinkType::ParentOf, $father, $root);
-    linkUp(LinkType::ParentOf, $root, $child);
-
-    return compact('page', 'grandfather', 'father', 'root', 'child', 'uncle', 'user');
-}
-
-/** The two owners join two entries of one person. */
-function joinAs(Person $one, Person $two): PersonMergeRequest
-{
-    $join = app(JoinTrees::class);
-    $join->ask($one, $one->home->owner);
-    $request = PersonMergeRequest::query()->latest('id')->firstOrFail();
-    $join->choose($request, $two, $two->home->owner, []);
-    $join->decide($request->refresh(), $one->home->owner, true);
-
-    return $request->refresh();
-}
-
 /** @return list<string> */
 function namesFound(User $viewer, string $typed): array
 {
@@ -65,19 +28,6 @@ function wayNames(User $viewer, Person $to): ?array
     $way = (new RelativeSearch($viewer->refresh()))->wayTo($to->slug);
 
     return $way === null ? null : array_map(fn (?array $step): ?string => $step === null ? null : $step['shown']->name, $way);
-}
-
-/**
- * Two families, joined in the grandfather.
- *
- * @return array{array{page: Memorial, grandfather: Person, father: Person, root: Person, child: Person, uncle: Person, user: User}, array{page: Memorial, grandfather: Person, father: Person, root: Person, child: Person, uncle: Person, user: User}, PersonMergeRequest}
- */
-function joinedPair(?string $since = null): array
-{
-    $one = findable('ক');
-    $two = findable('খ', $since);
-
-    return [$one, $two, joinAs($one['grandfather'], $two['grandfather'])];
 }
 
 it('finds everyone in the viewer\'s own trees, with the relation', function () {
@@ -123,11 +73,10 @@ it('never gives away who a hidden person is', function () {
 it('answers the same for nobody, hidden and not related', function () {
     [$one] = joinedPair();
     $stranger = findable('গ', now()->toDateTimeString());
-    // What was typed, the tokens and the fonts (sent once in a test run) differ; nothing else may.
     $answers = array_map(function (string $typed) use ($one): string {
         $html = (string) actingAs($one['user'])->post(route('find.search'), ['name' => $typed])->assertOk()->assertSee(__('find.nobody'))->getContent();
 
-        return (string) preg_replace(['/value="[^"]*"/', '/nonce="[^"]*"/', '/content="[^"]*"/', '/<link rel="preload"[^>]*>\s*/'], '', $html);
+        return mainOf($html);
     }, ['নেইকেউ', 'পাতা খ', 'চাচা খ', 'চাচা গ', 'সন্তান গ']);
 
     expect(array_unique($answers))->toHaveCount(1)

@@ -1,10 +1,12 @@
 <?php
 
+use App\Actions\JoinTrees;
 use App\Enums\LinkType;
 use App\Models\FamilyLink;
 use App\Models\Memorial;
 use App\Models\MemorialMember;
 use App\Models\Person;
+use App\Models\PersonMergeRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
@@ -89,4 +91,61 @@ function thirtyRelatives(Memorial $page): array
     $family($people['me'], $people['b1'], $add('son', 'male', 'ছোট খোকা', 2020));
 
     return ['page' => $page, 'people' => $people];
+}
+
+/**
+ * A family-only page: grandfather, his son the father, the page's own person, and that person's
+ * child, who passed away and is only a name. The uncle is living and has an account.
+ *
+ * @return array{page: Memorial, grandfather: Person, father: Person, root: Person, child: Person, uncle: Person, user: User}
+ */
+function findable(string $name, ?string $since = null): array
+{
+    $page = familyPage(['name_bn' => "পাতা $name"]);
+    $user = memberOf($page);
+    $user->forceFill(['findable_at' => $since])->save();
+    $root = Person::ofPage($page);
+    $grandfather = relativeOn($page, ['name_bn' => "দাদা $name", 'gender' => 'male']);
+    $father = relativeOn($page, ['name_bn' => "বাবা $name", 'gender' => 'male']);
+    $child = relativeOn($page, ['name_bn' => "সন্তান $name", 'gender' => 'male']);
+    $uncle = relativeOn($page, ['name_bn' => "চাচা $name", 'gender' => 'male', 'is_living' => true, 'birth_year' => 1960, 'user_id' => $user->id]);
+    linkUp(LinkType::ParentOf, $grandfather, $father);
+    linkUp(LinkType::ParentOf, $grandfather, $uncle);
+    linkUp(LinkType::ParentOf, $father, $root);
+    linkUp(LinkType::ParentOf, $root, $child);
+
+    return compact('page', 'grandfather', 'father', 'root', 'child', 'uncle', 'user');
+}
+
+/** The two owners join two entries of one person. */
+function joinAs(Person $one, Person $two): PersonMergeRequest
+{
+    $join = app(JoinTrees::class);
+    $join->ask($one, $one->home->owner);
+    $request = PersonMergeRequest::query()->latest('id')->firstOrFail();
+    $join->choose($request, $two, $two->home->owner, []);
+    $join->decide($request->refresh(), $one->home->owner, true);
+
+    return $request->refresh();
+}
+
+/**
+ * Two families, joined in the grandfather.
+ *
+ * @return array{array{page: Memorial, grandfather: Person, father: Person, root: Person, child: Person, uncle: Person, user: User}, array{page: Memorial, grandfather: Person, father: Person, root: Person, child: Person, uncle: Person, user: User}, PersonMergeRequest}
+ */
+function joinedPair(?string $since = null): array
+{
+    $one = findable('ক');
+    $two = findable('খ', $since);
+
+    return [$one, $two, joinAs($one['grandfather'], $two['grandfather'])];
+}
+
+/** What a page says, to compare two answers: without what was typed, tokens, and the head, where some parts come only once in a test run. */
+function mainOf(string $html): string
+{
+    expect(preg_match('#<main.*</main>#s', $html, $main))->toBe(1);
+
+    return (string) preg_replace('/value="[^"]*"/', '', $main[0]);
 }

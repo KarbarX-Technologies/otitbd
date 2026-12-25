@@ -51,21 +51,60 @@ class RelativeSearch
             if ($face === null || $at === null || in_array($person->id, array_map(fn (Person $you): int => $you->id, $this->graph->you), true)) {
                 continue;
             }
-            $kin = $this->nearest($person);
-            if ($kin === null && ! $this->graph->isInFamilyOf($face)) {
-                continue;
+            $row = $this->row($person);
+            if ($row !== null) {
+                $found[] = $row + ['order' => [$at === 0 ? 0 : 1, $row['shown']->name, $face->id]];
             }
-            $shown = $this->graph->shown($face);
-            $found[] = [
-                'order' => [$at === 0 ? 0 : 1, $shown->name, $face->id],
-                'person' => $face, 'shown' => $shown,
-                'relation' => $kin?->name($person) ?? (string) __('kinship.relative'),
-                'hasWay' => $kin !== null,
-            ];
         }
         usort($found, fn (array $a, array $b): int => $a['order'] <=> $b['order']);
 
         return array_map(fn (array $row): array => array_diff_key($row, ['order' => true]), $found);
+    }
+
+    /**
+     * Whose number (E.164) this is, when a tree already shows it to the viewer.
+     *
+     * @return array{person: Person, shown: Person|Memorial, relation: string, hasWay: bool}|null
+     */
+    public function withPhone(string $phone): ?array
+    {
+        $person = $this->knowsYou() ? $this->graph->withPhone($phone) : null;
+
+        return $person === null ? null : $this->row($person);
+    }
+
+    /** Does a path join the two, so that this account may be asked? Never tell the viewer. */
+    public function reaches(User $other): bool
+    {
+        return $this->graph->placesOf($other)->contains(fn (Person $person): bool => $this->nearest($person) !== null);
+    }
+
+    /**
+     * Someone who has agreed with the viewer; null when no path leads there any more.
+     *
+     * @return array{person: Person, shown: Person|Memorial, relation: string, hasWay: bool}|null
+     */
+    public function rowOf(User $other): ?array
+    {
+        $rows = $this->graph->placesOf($other)->map(fn (Person $person): ?array => $this->row($person))->filter();
+
+        return $rows->firstWhere('hasWay', true);
+    }
+
+    /** @return array{person: Person, shown: Person|Memorial, relation: string, hasWay: bool}|null null when they may not be shown, or are no relative */
+    private function row(Person $person): ?array
+    {
+        $face = $this->graph->face($person);
+        $kin = $this->nearest($person);
+        if ($face === null || ($kin === null && ! $this->graph->isInFamilyOf($face))) {
+            return null;
+        }
+
+        return [
+            'person' => $face, 'shown' => $this->graph->shown($face),
+            'relation' => $kin?->name($person) ?? (string) __('kinship.relative'),
+            'hasWay' => $kin !== null,
+        ];
     }
 
     /**

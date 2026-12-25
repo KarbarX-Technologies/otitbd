@@ -24,6 +24,7 @@ use App\Http\Controllers\OccasionController;
 use App\Http\Controllers\PageOfferController;
 use App\Http\Controllers\PageRequestController;
 use App\Http\Controllers\PersonController;
+use App\Http\Controllers\RelativeRequestController;
 use App\Http\Controllers\SearchController;
 use App\Http\Middleware\FamilyTreeOn;
 use App\Http\Middleware\SetLocale;
@@ -90,6 +91,12 @@ Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'
     Route::post('/', 'search')->middleware('throttle:30,1,find')->name('search');
     Route::put('/', 'allow')->middleware('throttle:30,1')->name('allow');
     Route::get('/{slug}', 'way')->middleware('throttle:60,1,find-way')->name('way');
+});
+Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'])->controller(RelativeRequestController::class)->prefix('/my/find/asks')->name('find.asks.')->group(function () {
+    Route::post('/', 'ask')->middleware('throttle:10,1,find-ask')->name('store');
+    Route::put('/', 'allow')->middleware('throttle:30,1')->name('allow');
+    Route::post('/{id}', 'answer')->whereNumber('id')->middleware('throttle:30,1')->name('answer');
+    Route::delete('/{id}', 'stop')->whereNumber('id')->middleware('throttle:30,1')->name('stop');
 });
 // Private guest lists, picked from the family tree.
 Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'])->controller(OccasionController::class)->prefix('/my/occasions')->name('occasions.')->group(function () {

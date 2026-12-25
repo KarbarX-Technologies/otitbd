@@ -347,6 +347,13 @@ the owner answers it; then move it to Decided with the date.
   account: off at first, only for an entry they claimed, only when surely 18.
   "Nobody", "hidden" and "not related" get the same answer, and what is typed is
   not kept. Spec: `docs/superpowers/specs/2026-12-25-find-relative-by-name-design.md`.
+- Finding a relative by phone (2026-12-25): a number is never looked up; its owner
+  is asked, on "আমার পাতা" and by email, never by SMS. Only when a path through
+  joined trees leads to them, both have a confirmed number and a claimed entry,
+  and both are surely 18. They see the asker's name and number. The asker sees the
+  same in every case but a yes. 5 numbers a day, 20 a month; numbers are encrypted
+  and forgotten after 30 days; a no counts for six months; anyone can turn being
+  asked off. Spec: `docs/superpowers/specs/2026-12-25-find-relative-by-phone-design.md`.
 - One person has one page, and the family shares it. A relative who has joined
   adds photos, stories and relatives straight away; the page's owner approves
   what the public sees and can remove anything.

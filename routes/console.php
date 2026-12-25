@@ -23,6 +23,9 @@ Schedule::command('auth:clear-resets')->daily();
 // The phone number on an SMS record is forgotten after 90 days; the cost stays for the ledger.
 Schedule::command('otitbd:forget-sms-phones')->daily();
 
+// Numbers typed to ask a relative are forgotten after 30 days, and the questions with them.
+Schedule::command('otitbd:forget-relative-requests')->daily();
+
 // Papers sent with a death claim are deleted 30 days after the decision.
 Schedule::command('otitbd:prune-claim-files')->daily();
 Schedule::command('otitbd:prune-receipts')->daily();

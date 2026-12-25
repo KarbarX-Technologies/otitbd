@@ -11,6 +11,7 @@ use App\Models\Memorial;
 use App\Models\MemorialMember;
 use App\Models\MemorialTransfer;
 use App\Models\PersonMergeRequest;
+use App\Models\RelativeRequest;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -48,6 +49,8 @@ class MyMemorialsController extends Controller
                 ->whereHas('memorial', fn ($query) => $query->whereBelongsTo($user, 'owner'))->with('memorial.members')->get(),
             // Another family chose who is the same person in both trees; this owner decides.
             'joinings' => config('features.family_tree') ? PersonMergeRequest::query()->waitingFor($user)->with('person')->orderBy('id')->get() : [],
+            // A relative typed this person's number and asks how the two are related.
+            'relativeAsks' => config('features.family_tree') ? RelativeRequest::query()->waitingFor($user)->with('asker')->orderBy('id')->get() : [],
             // An admin moved a page of theirs in the last 30 days: said here too, for those without an email.
             'moved' => MemorialTransfer::query()->whereIn('kind', [TransferKind::Admin, TransferKind::Request])
                 ->where('status', TransferStatus::Accepted)->where('from_user_id', $user->id)->whereNotNull('to_user_id')

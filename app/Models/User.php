@@ -34,6 +34,7 @@ use Illuminate\Support\Collection;
  * @property bool $is_admin
  * @property KinWords|null $kin_words
  * @property Carbon|null $findable_at since when relatives in joined families may find them by name; empty when they may not
+ * @property Carbon|null $phone_asks_off_at since when nobody may ask them by phone number how they are related; empty when relatives may
  * @property Carbon|null $created_at
  */
 class User extends Authenticatable
@@ -55,6 +56,7 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'kin_words' => KinWords::class,
             'findable_at' => 'datetime',
+            'phone_asks_off_at' => 'datetime',
         ];
     }
 
@@ -88,6 +90,18 @@ class User extends Authenticatable
         $entries = Person::query()->with('memorial')->where('user_id', $this->id)->get()->filter(fn (Person $person): bool => $person->isAlive());
 
         return $entries->isEmpty() ? 'unclaimed' : ($entries->contains(fn (Person $person): bool => $person->mayHavePhone()) ? null : 'age');
+    }
+
+    /** Why they can neither ask a relative by phone number nor be asked: no confirmed number of their own, or as whyNotFindable(). */
+    public function whyNotAsk(): ?string
+    {
+        return $this->phone === null || $this->phone_verified_at === null ? 'phone' : $this->whyNotFindable();
+    }
+
+    /** The name a relative they ask is shown: the account's, or else their own entry's in a tree. */
+    public function nameForRelatives(): string
+    {
+        return $this->name ?: (Person::query()->where('user_id', $this->id)->orderBy('id')->first()->name ?? (string) __('family.someone'));
     }
 
     /**
