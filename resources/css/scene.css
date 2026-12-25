@@ -151,6 +151,8 @@
 .kin-key.is-passed { border: 0; border-radius: 2px 100%; background: var(--silver); box-shadow: 0 0 0 1px var(--mute); }
 .kin-badge { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border: 2px solid var(--link); border-radius: 50%; background: var(--solid); color: var(--link); font-weight: 600; line-height: 1; }
 .is-passed > .kin-badge { border-color: var(--mute); border-radius: 3px 100%; background: var(--silver); color: var(--silver-ink); }
+.kin-badge:has(> img) { overflow: hidden; }
+.kin-badge > img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .kin-row { position: relative; display: flex; align-items: flex-start; gap: 11px; min-height: 54px; padding: 9px 10px; border-radius: 12px; color: var(--ink); }
 .kin-row:hover { color: var(--ink); background: var(--tint); }
 .kin-text { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }

@@ -395,6 +395,14 @@ the owner answers it; then move it to Decided with the date.
   page's owner, whoever added the person and the person themselves may add,
   change or remove it. It is deleted when the person is marked as passed away
   or moves to their own page.
+- Photos in the tree (2026-12-25): a page's portrait stands in place of the letter for
+  anyone who may open that page. A living person's photo, children's too, is seen by
+  those who may see a phone number given there: the owner and joined members of the page
+  they were added from. It is kept in the media bucket under a random name, like photos
+  of a family-only page. A photo of someone who has died and has only a name starts
+  their family-only page; that family sees the portrait in the tree, but the page stays
+  closed to them. Guests then no longer see that person, or relatives reached only
+  through them, and the form says so before the upload.
 - An age worked out from years alone is shown as "আনু."; with no birth year it
   is left out (2026-12-25).
 - Families choose their relation words by example (দাদা/চাচা/ফুফু or

@@ -108,7 +108,7 @@
 
         {{-- At hand at the bottom of a phone; above the drawing on a computer, so that it covers nothing. --}}
         <section aria-labelledby="chosen-name" class="kin-strip lg:-order-1">
-            <span aria-hidden="true" @class(['kin-face', 'is-passed' => ! $words->isLiving($chosen)])><span class="kin-badge">{{ $words->initial($chosen) }}</span></span>
+            <span aria-hidden="true" @class(['kin-face', 'is-passed' => ! $words->isLiving($chosen)])><x-tree.badge :words="$words" :person="$chosen" /></span>
             <div class="min-w-0 flex-1">
                 <h2 id="chosen-name" tabindex="-1" class="font-serif text-xl leading-normal wrap-anywhere text-ink outline-none">{{ $words->name($chosen) }}</h2>
                 <p class="text-ui">{{ $words->line($chosen) }}</p>

@@ -19,7 +19,7 @@
 @endphp
 <section aria-labelledby="chosen-name" @class(['kin-panel', 'is-shut' => ! $isPanelOpen])>
     <div class="flex items-start justify-between gap-3">
-        <span @class(['shrink-0 lg:hidden', 'is-passed' => ! $shown->is_living])><span aria-hidden="true" class="kin-badge is-large">{{ $words->initial($chosen) }}</span></span>
+        <span @class(['shrink-0 lg:hidden', 'is-passed' => ! $shown->is_living])><x-tree.badge :words="$words" :person="$chosen" class="is-large" /></span>
         <div class="min-w-0 grow">
             <h2 id="chosen-name" tabindex="-1" data-tree-name class="font-serif text-[22px] leading-normal wrap-anywhere text-ink outline-none lg:text-[25px]">{{ $words->name($chosen) }}</h2>
             @if ($words->label($chosen) !== '')

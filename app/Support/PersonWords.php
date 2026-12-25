@@ -32,6 +32,12 @@ class PersonWords
         return $this->tree->you?->is($person) ?? false;
     }
 
+    /** The address of their photo for the badge; null shows the letter. */
+    public function photo(Person $person): ?string
+    {
+        return $this->tree->photoOf($person);
+    }
+
     /** The first letter with its signs, for the badge. */
     public function initial(Person $person): string
     {

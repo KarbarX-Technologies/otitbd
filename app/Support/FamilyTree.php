@@ -170,6 +170,12 @@ class FamilyTree extends PeopleGraph
         return $page === null ? null : route('memorials.show', [$page, ...($page->id === $this->page->id ? $this->key() : [])]);
     }
 
+    /** The small copy of the portrait on their page, if this viewer may open that page. */
+    public function photoOf(Person $person): ?string
+    {
+        return $this->pageOf($person)?->portrait?->thumbUrl();
+    }
+
     /** @return array<string, string> */
     public function key(): array
     {

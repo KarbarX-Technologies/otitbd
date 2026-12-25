@@ -24,7 +24,7 @@
             <div @class(['kin-card', 'is-below' => $card['generation'] > 1]) style="left: {{ $card['x'] }}px; top: {{ $card['y'] + $top }}px; width: {{ $layout::CARD }}px">
                 @foreach ($card['people'] as $person)
                     @if ($card['pointer'])
-                        <a href="{{ $layout->url($person) }}" data-tree-go class="kin-row"><span aria-hidden="true" class="kin-badge">{{ $words->initial($person) }}</span><span class="kin-text"><span class="kin-name">{{ $words->name($person) }}</span><span class="kin-line">{{ __('tree.elsewhere') }}</span></span></a>
+                        <a href="{{ $layout->url($person) }}" data-tree-go class="kin-row"><x-tree.badge :words="$words" :person="$person" /><span class="kin-text"><span class="kin-name">{{ $words->name($person) }}</span><span class="kin-line">{{ __('tree.elsewhere') }}</span></span></a>
                     @else
                         <x-tree.row :words="$words" :layout="$layout" :person="$person" :href="$layout->url($person)" :chosen="$person->is($chosen)" :label="false" title="{{ $words->name($person) }}" />
                     @endif

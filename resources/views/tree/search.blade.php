@@ -24,7 +24,7 @@
                     @php($isPick = $list !== null && $tree->mayInvite($person))
                     @if ($isPick)<div class="kin-pick">@endif
                     <a href="{{ $urlOf($person) }}" data-tree-go @class(['kin-row', 'is-passed' => ! $words->isLiving($person)])>
-                        <span aria-hidden="true" class="kin-badge">{{ $words->initial($person) }}</span>
+                        <x-tree.badge :words="$words" :person="$person" />
                         <span class="kin-text"><span class="kin-name">{{ $words->name($person) }}</span><span class="kin-line">{{ $words->line($person) }}</span></span>
                     </a>
                     @if ($isPick)<x-tree.tick :list="$list" :person="$person" :name="$words->name($person)" /></div>@endif

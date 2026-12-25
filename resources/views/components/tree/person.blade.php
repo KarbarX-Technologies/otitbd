@@ -8,7 +8,7 @@
 @endphp
 @if ($isPick)<div class="kin-pick">@endif
 <{{ $href ? 'a' : 'div' }} @if ($href) href="{{ $href }}" @endif @if ($to) data-tree-go title="{{ $words->name($person) }}" @endif @if ($middle || $chosen) aria-current="true" @endif {{ $attributes->class([$tile ? 'kin-tile' : 'kin-row', 'is-passed' => ! $isLiving]) }}>
-    <span aria-hidden="true" class="kin-badge">{{ $words->initial($person) }}</span>
+    <x-tree.badge :words="$words" :person="$person" />
     <span class="kin-text">
         <span class="kin-name">{{ $words->name($person) }}</span>
         <span class="kin-line">{{ $to ? $words->brief($person) : $words->line($person) }}</span>

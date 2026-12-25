@@ -13,7 +13,7 @@
                 <p role="status" class="rounded-field border border-sage-mid bg-sage-tint px-4 py-3 text-meta text-ink">{{ session('status') }}</p>
             @endif
             <div class="flex flex-col items-center gap-2 text-center">
-                <span aria-hidden="true" @class(['kin-face', 'is-passed' => ! $words->isLiving($person)])><span class="kin-badge">{{ $words->initial($person) }}</span></span>
+                <span aria-hidden="true" @class(['kin-face', 'is-passed' => ! $words->isLiving($person)])><x-tree.badge :words="$words" :person="$person" /></span>
                 <h1 class="font-serif text-[27px] leading-normal font-medium text-ink md:text-4xl">{{ $shown->name }}</h1>
                 <p class="leading-[1.7]">{{ $label }} <x-life-years :memorial="$shown" :class="$label === '' ? '' : 'before:content-[\'·_\']'" /></p>
             </div>
