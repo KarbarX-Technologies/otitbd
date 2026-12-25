@@ -137,7 +137,7 @@
                             </div>
                             <div class="flex shrink-0 gap-5">
                                 @if (config('features.family_tree') && $memorial->notable_field === null)
-                                    <a href="{{ route('memorials.family', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('tree.short') }}</a>
+                                    <a href="{{ route('memorials.family.tree', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('tree.short') }}</a>
                                 @endif
                                 <a href="{{ route('memorials.show', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>
                                 <a href="{{ route('memorials.edit', $memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.edit_short') }}</a>
@@ -162,7 +162,7 @@
                                 </span>
                                 <div class="flex shrink-0 gap-5">
                                     @if (config('features.family_tree') && $member->memorial->owner_id !== null)
-                                        <a href="{{ route('memorials.family', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('tree.short') }}</a>
+                                        <a href="{{ route('memorials.family.tree', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('tree.short') }}</a>
                                     @endif
                                     @unless ($member->memorial->isOwnPageWhileAlive())
                                         <a href="{{ route('memorials.show', $member->memorial) }}" class="inline-flex min-h-11 items-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage">{{ __('editor.view') }}</a>

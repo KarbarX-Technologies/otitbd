@@ -319,6 +319,9 @@ the owner answers it; then move it to Decided with the date.
   of each on their own side and the grandparents furthest out, like the fixtures
   of a tournament. Choosing anyone, with either mouse button, draws the same
   around them. The whole tree stays as it is.
+- "See the family tree" opens the whole tree (2026-12-25), on a phone too. The page of
+  the close family opens instead while nobody else is in the tree, and from the menu
+  until a member has answered the questions asked there once.
 - Husband or wife (2026-12-25): nobody is asked "man or woman". The family's own
   word says it: a wife, mother, sister or daughter is a woman, a husband, father,
   brother or son a man, and a husband and wife are always one of each. Only when

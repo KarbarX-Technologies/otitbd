@@ -30,9 +30,9 @@ it('leads a visitor to the tree only when there is someone they may see', functi
     $shown = pageWithSon(living: false);
     $hidden = pageWithSon(living: true);
 
-    get(route('memorials.show', $shown))->assertSee(route('memorials.family', $shown));
+    get(route('memorials.show', $shown))->assertSee(route('memorials.family.tree', $shown));
     get(route('memorials.show', $hidden))->assertDontSee('family-heading', false)->assertDontSee('কামাল');
-    actingAs(memberOf($hidden))->get(route('memorials.show', $hidden))->assertSee(route('memorials.family', $hidden));
+    actingAs(memberOf($hidden))->get(route('memorials.show', $hidden))->assertSee(route('memorials.family.tree', $hidden));
 });
 
 it('offers the family to start a tree, and never on a page with no owner', function () {
@@ -46,7 +46,7 @@ it('keeps the secret key in the address of a page opened by its link', function 
     $page = pageWithSon(living: false);
     $page->update(['visibility' => Visibility::Link]);
 
-    get(route('memorials.show', [$page, 'key' => $page->link_token]))->assertSee(route('memorials.family', [$page, 'key' => $page->link_token]));
+    get(route('memorials.show', [$page, 'key' => $page->link_token]))->assertSee(route('memorials.family.tree', [$page, 'key' => $page->link_token]));
 });
 
 it('tells an admin how many names go with a page', function () {
@@ -76,7 +76,7 @@ it('leads from the edit page to the tree', function () {
     $page = familyPage();
     $owner = $page->owner ?? throw new RuntimeException;
 
-    actingAs($owner)->get(route('memorials.edit', $page))->assertSee(route('memorials.family', $page));
+    actingAs($owner)->get(route('memorials.edit', $page))->assertSee(route('memorials.family.tree', $page));
     config()->set('features.family_tree', false);
-    actingAs($owner)->get(route('memorials.edit', $page))->assertDontSee(route('memorials.family', $page));
+    actingAs($owner)->get(route('memorials.edit', $page))->assertDontSee(route('memorials.family.tree', $page));
 });

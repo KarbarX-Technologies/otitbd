@@ -3,7 +3,7 @@
     $rows = $isStart ? [
         [route('memorials.create', ['for' => 'tree']), __('tree.start_other'), __('tree.start_other_text')],
         [route('memorials.create-own', ['for' => 'tree']), __('tree.start_self'), __('tree.start_self_text')],
-    ] : $pages->map(fn ($page) => [route('memorials.family', $page), $page->name, null])->all();
+    ] : $pages->map(fn ($page) => [route($opens, $page), $page->name, null])->all();
 @endphp
 <x-layouts.app :title="__('tree.menu')" :noindex="true" mood="still">
     <div class="flex justify-center px-4 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">

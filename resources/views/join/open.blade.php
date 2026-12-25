@@ -42,7 +42,7 @@
                     </form>
                 @elseif ($people->isEmpty())
                     <p class="leading-[1.7]">{{ __($isLiving ? 'join.not_in_tree_living' : 'join.not_in_tree', ['page' => $page->name]) }}</p>
-                    <a href="{{ route('memorials.family', $page) }}" class="{{ $main }}">{{ __('tree.section_open') }}</a>
+                    <a href="{{ route('memorials.family.tree', $page) }}" class="{{ $main }}">{{ __('tree.section_open') }}</a>
                 @elseif ($chosen === null)
                     <form method="GET" action="{{ route('trees.join', $token) }}" class="flex flex-col gap-3">
                         <input type="hidden" name="page" value="{{ $page->slug }}">

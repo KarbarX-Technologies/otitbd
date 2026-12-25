@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\LinkType;
 use App\Livewire\MemorialEditor;
 use App\Models\Memorial;
+use App\Models\Person;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
@@ -23,9 +25,25 @@ it('is only for someone signed in, and does not exist while the switch is off', 
 
 it('opens the tree straight away for someone with one page, owned or joined', function () {
     $page = familyPage();
+    linkUp(LinkType::ParentOf, Person::ofPage($page), relativeOn($page));
+    $owner = $page->owner ?? throw new RuntimeException;
+    $member = memberOf($page);
 
-    actingAs($page->owner ?? throw new RuntimeException)->get(route('my.family'))->assertRedirect(route('memorials.family', $page));
-    actingAs(memberOf($page))->get(route('my.family'))->assertRedirect(route('memorials.family', $page));
+    foreach ([$owner, $member] as $user) {
+        // Not yet asked which words the family uses: that question is on the page of the close family.
+        actingAs($user)->get(route('my.family'))->assertRedirect(route('memorials.family', $page));
+        $user->forceFill(['kin_words' => 'dada'])->save();
+        actingAs($user)->get(route('my.family'))->assertRedirect(route('memorials.family.tree', $page));
+    }
+});
+
+it('starts a tree with nobody else in it on the page of the close family', function () {
+    $page = familyPage();
+    $owner = $page->owner ?? throw new RuntimeException;
+    $owner->forceFill(['kin_words' => 'dada'])->save();
+
+    actingAs($owner)->get(route('my.family'))->assertRedirect(route('memorials.family', $page));
+    get(route('memorials.family.tree', $page))->assertRedirect(route('memorials.family', $page));
 });
 
 it('lets someone with several pages choose, and names no page they are not in', function () {
@@ -77,5 +95,5 @@ it('shows the tree in the menu and beside each page on the dashboard', function 
 
     actingAs($user)->get(route('home'))->assertSee(route('my.family'));
     actingAs($user)->get(route('my.memorials'))->assertOk()
-        ->assertSee(route('my.family'))->assertSee(route('memorials.family', $page))->assertSee(route('memorials.family', $joined));
+        ->assertSee(route('my.family'))->assertSee(route('memorials.family.tree', $page))->assertSee(route('memorials.family.tree', $joined));
 });

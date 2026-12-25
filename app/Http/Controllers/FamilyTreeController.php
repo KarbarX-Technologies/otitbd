@@ -32,9 +32,15 @@ class FamilyTreeController extends Controller
         abort_if($user === null, 404);
         $pages = Memorial::query()->treeFamilyOf($user)->whereNotNull('owner_id')->whereNull('notable_field')->orderBy('name_bn')->get();
 
-        return $pages->count() === 1
-            ? redirect()->route('memorials.family', $pages->sole())
-            : view('tree.mine', ['pages' => $pages]);
+        if ($pages->count() !== 1) {
+            return view('tree.mine', ['pages' => $pages, 'opens' => $user->kin_words === null ? 'memorials.family' : 'memorials.family.tree']);
+        }
+
+        // The questions a member is asked once are on the page of the close family.
+        $tree = $this->tree($request, $pages->sole());
+        $isAsked = $user->kin_words === null || $this->asksSide($tree);
+
+        return redirect()->route($isAsked || ! $tree->hasRelatives() ? 'memorials.family' : 'memorials.family.tree', $pages->sole());
     }
 
     /** Parents, spouses, children, brothers and sisters of one person, who stands in the middle. */
@@ -57,11 +63,15 @@ class FamilyTreeController extends Controller
     /**
      * Everyone from the eldest known couple down, one branch open at a time. "person" is the one
      * chosen, "top" the eldest of another side of the family, "view=branch" keeps the panel shut.
+     * A tree with nobody else in it yet starts on the page of the close family.
      */
-    public function whole(Request $request, Memorial $memorial): View
+    public function whole(Request $request, Memorial $memorial): View|RedirectResponse
     {
         $tree = $this->tree($request, $memorial);
         $isChosen = filled($request->query('person'));
+        if (! $isChosen && ! $tree->hasRelatives()) {
+            return redirect()->to($tree->url('memorials.family'));
+        }
         $root = $this->person($request, $tree, 'person');
         $chosen = $isChosen ? $root : $tree->you ?? $root;
         $top = $request->query('top');

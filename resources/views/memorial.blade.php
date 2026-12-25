@@ -30,7 +30,7 @@
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __('editor.edit') }}</a>
                 @endcan
                 @if ($isFamily && $tree)
-                    <a id="tree-link" href="{{ $tree->url('memorials.family') }}"
+                    <a id="tree-link" href="{{ $tree->url('memorials.family.tree') }}"
                         class="inline-flex min-h-11 items-center gap-2 self-center text-ui font-medium text-sage underline decoration-sage-mid underline-offset-5 hover:decoration-sage md:self-start">{{ __($tree->hasRelatives() ? 'tree.section_open' : 'tree.section_start') }}</a>
                 @endif
                 @can('seeFamily', $memorial)
@@ -192,9 +192,7 @@
                             <p class="max-w-[60ch] leading-[1.7]">{{ __($tree->hasRelatives() ? 'tree.section_text' : 'tree.section_empty') }}</p>
                             @php($button = 'min-h-12 items-center justify-center rounded-[14px] border border-sage-mid px-6 text-ui font-medium text-sage hover:bg-sage-tint')
                             @if ($tree->hasRelatives())
-                                {{-- Close family on a phone; the whole tree where there is room for it. --}}
-                                <a href="{{ $tree->url('memorials.family') }}" class="{{ $button }} inline-flex lg:hidden">{{ __('tree.section_open') }}</a>
-                                <a href="{{ $tree->url('memorials.family.tree') }}" class="{{ $button }} hidden lg:inline-flex">{{ __('tree.section_open') }}</a>
+                                <a href="{{ $tree->url('memorials.family.tree') }}" class="{{ $button }} inline-flex">{{ __('tree.section_open') }}</a>
                             @else
                                 <ul class="grid w-full max-w-130 grid-cols-2 gap-2.5">
                                     @foreach ([Relation::Father, Relation::Mother, ...Relation::partnersFor($tree->root?->gender)] as $relation)
