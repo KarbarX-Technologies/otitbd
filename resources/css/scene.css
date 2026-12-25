@@ -142,17 +142,20 @@
 }
 
 /* The whole tree: on a phone cards that fold, one under the other; on a computer a column for each generation. */
-.kin { --gold-line: #96691a; --dim-line: #8a968c; --silver: #c3ccd4; --silver-ink: #16232c; --own: #a06c14; --fork: #87958b; --couple: #e3ede0; --couple-rule: #8fae97; line-height: 1.5; }
-.scene[data-theme='night'] .kin { --gold-line: #f0cf8a; --dim-line: #6b7a70; --own: #d9b466; --fork: #6b7a70; --couple: #22403f; --couple-rule: #4d6f68; }
+.kin { --gold-line: #96691a; --dim-line: #8a968c; --silver: #c3ccd4; --silver-ink: #16232c; --frame: #57534b; --own: #a06c14; --fork: #87958b; --couple: #e3ede0; --couple-rule: #8fae97; line-height: 1.5; }
+.scene[data-theme='night'] .kin { --gold-line: #f0cf8a; --dim-line: #6b7a70; --frame: #c3ccd4; --own: #d9b466; --fork: #6b7a70; --couple: #22403f; --couple-rule: #4d6f68; }
 /* Text lies all over this page: no sun or moon behind it. */
 .scene:has(.kin) .orb { display: none; }
 .kin-gold { color: var(--gold-line); }
 .kin-key { width: 14px; height: 14px; border: 2px solid var(--link); border-radius: 50%; }
-.kin-key.is-passed { border: 0; border-radius: 2px 100%; background: var(--silver); box-shadow: 0 0 0 1px var(--mute); }
+.kin-key.is-passed { width: 13px; height: 16px; border-color: var(--frame); border-radius: 2px; }
 .kin-badge { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border: 2px solid var(--link); border-radius: 50%; background: var(--solid); color: var(--link); font-weight: 600; line-height: 1; }
-.is-passed > .kin-badge { border-color: var(--mute); border-radius: 3px 100%; background: var(--silver); color: var(--silver-ink); }
+/* Someone who has died: an upright picture frame, a little taller than the circle, with a pale edge around a photo. */
+.is-passed > .kin-badge { border-color: var(--frame); border-radius: 3px; color: var(--ink); box-shadow: 0 2px 4px rgb(0 0 0 / 0.2); }
 .kin-badge:has(> img) { overflow: hidden; }
 .kin-badge > img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.is-passed > .kin-badge:has(> img) { padding: 2px; }
+.is-passed > .kin-badge.kin-badge { height: auto; aspect-ratio: 5 / 6; } /* in every size */
 .kin-row { position: relative; display: flex; align-items: flex-start; gap: 11px; min-height: 54px; padding: 9px 10px; border-radius: 12px; color: var(--ink); }
 .kin-row:hover { color: var(--ink); background: var(--tint); }
 .kin-text { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
@@ -171,6 +174,9 @@
 .kin-tile:hover { color: var(--ink); border-color: var(--link); }
 .kin-tile .kin-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; }
 .kin-tile .kin-line { font-size: 12.5px; }
+/* Names stay level beside a frame. */
+.kin-tile.is-passed > .kin-badge { width: 33px; }
+.kin-tile:not(.is-passed) > .kin-badge { margin-block: 2px; }
 .kin-lines { fill: none; stroke: var(--rule); stroke-width: 1.5; stroke-linejoin: round; }
 .kin-lines path.is-open { stroke: var(--dim-line); stroke-width: 2; }
 .kin-lines path[data-to]:not(.is-open) { stroke: color-mix(in srgb, var(--dim-line) 55%, transparent); }
@@ -211,6 +217,7 @@
 .kin-half:hover { color: var(--ink); background: var(--tint); }
 .kin-half .kin-line { color: var(--ink); opacity: 0.86; }
 .is-couple > .kin-half { flex-direction: column; gap: 4px; padding: 10px 8px; text-align: center; }
+.is-couple:has(> .is-passed) > .kin-half:not(.is-passed) > .kin-badge { margin-block: 3.5px; }
 .kin-half:focus-visible, .kin-fold > summary:focus-visible { outline-offset: -4px; }
 .kin-half[aria-current]:not(.is-you)::after { content: ''; position: absolute; inset: 3px; border: 2px solid var(--link); border-radius: 11px; pointer-events: none; }
 .kin-half.is-you { background: var(--btn); color: var(--btn-ink); }

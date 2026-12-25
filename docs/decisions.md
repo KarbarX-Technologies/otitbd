@@ -306,7 +306,7 @@ the owner answers it; then move it to Decided with the date.
   not pages; this replaces "links between pages" above.
 - The look is approved: `design/family-tree/`. Every page of the feature uses
   the scene. Since 2026-12-25 the look of the whole tree (cards, a circle for
-  the living, a silver leaf for those who passed away) is the look of every
+  the living, an upright picture frame for those who passed away) is the look of every
   family tree page; the arches and name plates in those pictures are replaced.
 - The whole tree on a phone (2026-12-25): one vertical tree of cards that fold
   (`<details>`, so it works without a script). A couple shares one green card with
