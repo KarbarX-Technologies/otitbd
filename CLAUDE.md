@@ -134,10 +134,15 @@ Laravel 13, Livewire 4, PostgreSQL 16, PHP 8.4-FPM (web) / 8.5 (CLI).
 
 - Site: `http://otitbd.test` (nginx serves it; no `artisan serve` needed)
 - Dev (queue, logs, Vite): `composer dev`
-- Tests: `php artisan test --compact` (PostgreSQL `otitbd_test`, never SQLite)
+- All tests: `composer test` (4 at once, about 1.5 minutes; a second session waits its turn).
+  Some tests: `XDEBUG_MODE=off php artisan test --compact <files>`. PostgreSQL
+  `otitbd_test`, never SQLite
 - Format: `vendor/bin/pint --dirty`
 - Static analysis: `vendor/bin/phpstan analyse` (Larastan level 6, 0 errors)
-- Before "done": tests, `pint --dirty` and `phpstan` must all pass
+- While working: only the tests of the changed area. Before "done": those tests,
+  `pint --dirty` and `phpstan` must all pass
+- Before each push (it deploys to the live site): `composer test` once, on the exact
+  commit being pushed. Only text or docs changed: just the related test, if there is one
 - Build assets: `npm run build`
 - New vhost / hosts entry (WSL2 mirrored mode): `sudo sync-vhosts` then
   `update-wsl-hosts` (the old `update-win-hosts` fails in mirrored mode)

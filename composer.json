@@ -52,8 +52,10 @@
             "@php artisan dev"
         ],
         "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv XDEBUG_MODE=off",
             "@php artisan config:clear --ansi @no_additional_args",
-            "@php artisan test"
+            "flock /tmp/otitbd-tests.lock php artisan test --compact --parallel --processes=4 --passthru-php=\"'-d' 'opcache.enable_cli=1'\""
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
