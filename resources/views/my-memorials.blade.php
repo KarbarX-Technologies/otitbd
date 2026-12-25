@@ -134,6 +134,11 @@
                                         <a href="{{ route('memorials.approve', $memorial) }}" class="font-medium text-gold underline underline-offset-4">@digits(trans_choice('family.waiting_items', $items, ['count' => $items]))</a>
                                     @endif
                                 </span>
+                                @if ($stage = $memorial->fundingStage())
+                                    <p class="text-meta leading-[1.6]">@digits(__('memorial.funding_owner.'.$stage->value, ['year' => $memorial->funded_until]))
+                                        <a href="{{ route('contribute', ['m' => $memorial]) }}" class="font-medium text-gold underline underline-offset-4">{{ __('memorial.contribute') }}</a>
+                                    </p>
+                                @endif
                             </div>
                             <div class="flex shrink-0 gap-5">
                                 @if (config('features.family_tree') && $memorial->notable_field === null)

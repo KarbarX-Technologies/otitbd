@@ -37,6 +37,9 @@ Schedule::command('otitbd:add-recurring-costs')->daily();
 // Last month's R2 storage goes into the public cost ledger once (daily, so a missed day catches up).
 Schedule::command('otitbd:add-storage-cost')->dailyAt('01:30')->timezone(config('app.display_timezone'));
 
+// Owners hear once when their page's funding runs short, and once when it has run out.
+Schedule::command('otitbd:tell-funding')->dailyAt('10:00')->timezone(config('app.display_timezone'));
+
 // Database backups: the admin page's "Backup now", or the schedule set there.
 Schedule::command('otitbd:backup-tick')->everyMinute();
 

@@ -256,7 +256,7 @@
                 @if ($memorial->funded_until !== null)
                     <p class="flex items-start gap-2.5 font-serif text-lg leading-[1.65] text-ink">
                         <x-icon name="leaf" class="mt-1 size-5.5 text-sage" />
-                        <span>@digits(__('memorial.funded_until', ['year' => $memorial->funded_until]))</span>
+                        <span>@digits(__($memorial->fundingStage() === App\Enums\FundingStage::General ? 'memorial.funded_general' : 'memorial.funded_until', ['year' => $memorial->funded_until]))</span>
                     </p>
                 @endif
                 <p class="text-meta leading-[1.7]">{{ __('memorial.contribute_text') }}</p>

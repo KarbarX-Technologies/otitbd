@@ -222,8 +222,10 @@ the owner answers it; then move it to Decided with the date.
 - **Funding runs out (was OPEN 4):** the page is never taken down. The
   family is told at every step: (1) the page's funding is running short,
   (2) the page now runs on the general fund, (3) its media is moving to
-  cheaper storage. How early step 1 comes and which channel is used are
-  planned when the task starts.
+  cheaper storage. Planned 2026-12-25: (1) on 1 October of the last funded year,
+  (2) on 1 January after it; an email to the owner, once each, and the same on
+  "আমার পাতা"; no SMS. The page then says that the general fund pays. (3) is not built:
+  there is no cheaper storage yet. A page with no year gets no notice.
 - **Prepare my own page while alive (was OPEN 6):**
   - The owner names heirs by phone number.
   - An heir proves who they are with an OTP. An heir who can still get the

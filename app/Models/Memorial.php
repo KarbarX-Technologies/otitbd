@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Audience;
 use App\Enums\DatePrecision;
+use App\Enums\FundingStage;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Enums\MemberStatus;
@@ -51,6 +52,7 @@ use Illuminate\Support\Str;
  * @property list<string>|null $notable_groups
  * @property list<array{slug: string, relation: string}>|null $notable_links
  * @property int|null $funded_until
+ * @property FundingStage|null $funding_told the last email about it
  * @property Visibility $visibility
  * @property bool $show_on_anniversary
  * @property NotableField|null $notable_field
@@ -80,6 +82,10 @@ class Memorial extends Model
         static::saving(function (Memorial $memorial): void {
             [$memorial->name_words, $memorial->name_sounds] = self::searchText($memorial->name_bn.' '.$memorial->name_en);
             [$memorial->village_words, $memorial->village_sounds] = self::searchText((string) $memorial->village);
+            // A new year was paid for: the family is told again when that one ends.
+            if ($memorial->isDirty('funded_until')) {
+                $memorial->funding_told = null;
+            }
         });
 
         // Leaving public view: rename the files so links saved while it was public stop working.
@@ -222,6 +228,12 @@ class Memorial extends Model
                 ->map(fn (array $link): array => ['relation' => $link['relation'], 'memorial' => $pages[$link['slug']]])
                 ->values()->all(),
         ];
+    }
+
+    /** Is its funding running short, or has it run out? */
+    public function fundingStage(): ?FundingStage
+    {
+        return FundingStage::of($this->funded_until);
     }
 
     /** Pages are addressed by their slug: /m/{slug}. */
@@ -490,6 +502,7 @@ class Memorial extends Model
             'is_living' => 'boolean',
             'living_consent_at' => 'datetime',
             'funded_until' => 'integer',
+            'funding_told' => FundingStage::class,
         ];
     }
 }
