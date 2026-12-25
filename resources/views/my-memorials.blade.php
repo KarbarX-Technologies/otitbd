@@ -64,6 +64,8 @@
                 </section>
             @endforeach
 
+            @includeWhen(config('features.family_tree'), 'find.form')
+
             {{-- What someone can do here; each row is one link. --}}
             @php
                 $actions = [

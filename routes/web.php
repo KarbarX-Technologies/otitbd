@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\PasswordLoginController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DistrictController;
 use App\Http\Controllers\FamilyTreeController;
+use App\Http\Controllers\FindRelativeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\JoinTreesController;
@@ -81,6 +82,14 @@ Route::middleware([FamilyTreeOn::class, 'cache.headers:private;no_store'])->cont
         Route::post('/my/joined-trees/{joining}', 'decide')->name('joinings.decide');
         Route::delete('/my/joined-trees/{joining}', 'part')->name('joinings.part');
     });
+});
+// Finding a relative by name. The name is posted, so it is in no address and no server log.
+// The limits have names of their own: without one, every page of the site counts together.
+Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'])->controller(FindRelativeController::class)->prefix('/my/find')->name('find.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'search')->middleware('throttle:30,1,find')->name('search');
+    Route::put('/', 'allow')->middleware('throttle:30,1')->name('allow');
+    Route::get('/{slug}', 'way')->middleware('throttle:60,1,find-way')->name('way');
 });
 // Private guest lists, picked from the family tree.
 Route::middleware([FamilyTreeOn::class, 'auth', 'cache.headers:private;no_store'])->controller(OccasionController::class)->prefix('/my/occasions')->name('occasions.')->group(function () {

@@ -22,7 +22,10 @@ class Kinship
     /** @var array<string, string> */
     private array $words;
 
-    public function __construct(FamilyTree $tree, Person $from, KinWords $set = KinWords::Dada)
+    /** @var array<int, int> the one just before each person on that path */
+    private array $before = [];
+
+    public function __construct(PeopleGraph $tree, Person $from, KinWords $set = KinWords::Dada)
     {
         /** @var array<string, string> $common */
         $common = __('kinship.words');
@@ -43,6 +46,28 @@ class Kinship
         return ($steps === null ? null : $this->word($steps) ?? $this->joined($steps)) ?? __('kinship.relative');
     }
 
+    /** How many steps away they are; null when no path leads there. */
+    public function distance(Person $person): ?int
+    {
+        return isset($this->steps[$person->id]) ? count($this->steps[$person->id]) : null;
+    }
+
+    /**
+     * The path the word comes from, from $from to this person; none when no path leads there.
+     *
+     * @return list<array{id: int, isSibling: bool}> isSibling when they are a brother or sister of the one before
+     */
+    public function way(Person $person): array
+    {
+        $way = [];
+        for ($id = isset($this->steps[$person->id]) ? $person->id : null; $id !== null; $id = $this->before[$id] ?? null) {
+            $steps = $this->steps[$id];
+            array_unshift($way, ['id' => $id, 'isSibling' => $steps !== [] && preg_match('/(brother|sister|sibling)$/', $steps[count($steps) - 1]) === 1]);
+        }
+
+        return $way;
+    }
+
     /**
      * Whose side of the family they are on: father, mother or parent (not known which); husband,
      * wife or spouse; own for $from, their children, brothers and sisters.
@@ -55,7 +80,7 @@ class Kinship
     }
 
     /** Breadth first, blood before marriage, so the nearest relation wins. */
-    private function walk(FamilyTree $tree, Person $from): void
+    private function walk(PeopleGraph $tree, Person $from): void
     {
         $this->steps = [$from->id => []];
         $queue = [$from];
@@ -77,6 +102,7 @@ class Kinship
                             true => 'elder-', false => 'younger-', null => '',
                         };
                         $this->steps[$next->id] = [...$steps, $age.$step];
+                        $this->before[$next->id] = $person->id;
                         $queue[] = $next;
                     }
                 }

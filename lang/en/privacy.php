@@ -34,6 +34,7 @@ return [
                 'Family members who have joined see each other\'s names and relations, and who added each photo. Others see only what the person who looks after the page has opened to everyone. Your name is shown under your memory only if you tick it.',
                 'In a family tree, a living person is seen only by the family of the page they were added from. A relative who has passed away is seen by anyone who may open that page.',
                 'Two families may choose to join their trees. Both families, and any other family joined to either, then see the names and years of those who have passed away in each other\'s trees. They never see anyone living or any phone number. Joining through someone living needs that person\'s own consent.',
+                'People in joined families can look for a relative by name. Someone living is found only if they turned this on in their own account; then their name and the relation are shown. Anyone in between who may not be seen is only “a relative”. We do not keep what was typed.',
                 'A phone number in a tree is seen only by the person who looks after that page and those who have joined its family. The person whose number it is can change or remove it.',
                 'Only you see your guest lists and notes. Nobody else in the family does, and no admin page shows them.',
                 'Search, “Remembered today” and search engines show only pages open to everyone.',

@@ -28,6 +28,7 @@ class AccountController extends Controller
             'user' => $user,
             'hasPassword' => $user->password !== null,
             'needsCurrentPassword' => $this->needsCurrentPassword($request, $user),
+            'whyNotFindable' => config('features.family_tree') ? $user->whyNotFindable() : null,
             'pendingPhone' => $request->session()->get(AccountContactController::SESSION_PHONE),
         ]);
     }

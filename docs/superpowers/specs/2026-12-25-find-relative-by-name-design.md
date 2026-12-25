@@ -1,7 +1,7 @@
 # Finding a relative by name
 
-Status: waits for the owner's approval. Finding by phone comes after this, in a
-spec of its own.
+Status: built (2026-12-25). The owner agreed with both recommendations at the
+end. Finding by phone comes after this, in a spec of its own.
 
 ## Why
 
@@ -78,6 +78,8 @@ No new package.
 
 ## Files
 
+- `app/Support/PeopleGraph.php` (what both share), `app/Support/RelativeGraph.php`
+  (also holds the hidden people; only the search uses it)
 - `app/Support/RelativeSearch.php`, `app/Http/Controllers/FindRelativeController.php`
 - `app/Support/FamilyTree.php`: loading and joining made usable by both classes
 - `app/Support/Kinship.php`: words for a path as well as for a tree
@@ -103,7 +105,7 @@ No new package.
 - Nobody new appears in any drawing
 - The number of queries with three joined families
 
-## To decide
+## Decided by the owner (2026-12-25)
 
 1. **A hidden step shows that someone is there.** "আপনার চাচাতো বোন" with "একজন
    আত্মীয়" in the middle tells the searcher that they have an uncle they cannot

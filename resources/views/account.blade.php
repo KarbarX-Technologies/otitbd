@@ -105,6 +105,25 @@
                 </form>
             </section>
 
+            @if (config('features.family_tree'))
+                <section id="findable" class="{{ $section }}">
+                    <div class="flex flex-col gap-2">
+                        <h2 class="font-serif text-xl font-medium text-ink">{{ __('find.switch') }}</h2>
+                        <p class="leading-[1.7] text-pretty">{{ __('find.switch_note') }}</p>
+                        <p class="font-medium text-ink">{{ __($user->findable_at ? 'find.is_on' : 'find.is_off') }}</p>
+                    </div>
+                    @if ($user->findable_at === null && $whyNotFindable !== null)
+                        <p class="text-meta leading-[1.6]">{{ __('find.not_yet_'.$whyNotFindable) }}</p>
+                    @else
+                        <form method="POST" action="{{ route('find.allow') }}">
+                            @csrf
+                            @method('PUT')
+                            <button type="submit" name="allow" value="{{ $user->findable_at ? '0' : '1' }}" class="{{ $button }}">{{ __($user->findable_at ? 'find.turn_off' : 'find.turn_on') }}</button>
+                        </form>
+                    @endif
+                </section>
+            @endif
+
             <a href="{{ route('my.memorials') }}" class="inline-flex min-h-11 items-center self-start text-ui text-muted underline decoration-line-dashed underline-offset-5 hover:text-sage">{{ __('editor.mine') }}</a>
         </div>
     </div>

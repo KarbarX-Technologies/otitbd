@@ -12,6 +12,7 @@
                 <h1 class="font-serif text-[27px] leading-normal font-medium text-ink md:text-4xl">{{ __($isStart ? 'tree.start_question' : 'tree.menu') }}</h1>
                 <p class="leading-[1.7]">{{ __($isStart ? 'tree.start_text' : 'tree.choose') }}</p>
             </div>
+            @includeUnless($isStart, 'find.form')
             <ul class="glass sheet flex flex-col divide-y divide-line">
                 @foreach ($rows as [$address, $label, $text])
                     <li>

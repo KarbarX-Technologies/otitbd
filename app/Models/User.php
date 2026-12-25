@@ -33,6 +33,7 @@ use Illuminate\Support\Collection;
  * @property string|null $name
  * @property bool $is_admin
  * @property KinWords|null $kin_words
+ * @property Carbon|null $findable_at since when relatives in joined families may find them by name; empty when they may not
  * @property Carbon|null $created_at
  */
 class User extends Authenticatable
@@ -53,6 +54,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'kin_words' => KinWords::class,
+            'findable_at' => 'datetime',
         ];
     }
 
@@ -78,6 +80,14 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token): void
     {
         $this->notify((new ResetPasswordLink($token))->locale(app()->getLocale()));
+    }
+
+    /** Why relatives cannot be allowed to find them by name yet: no entry in a tree is theirs, or none says they are surely 18. */
+    public function whyNotFindable(): ?string
+    {
+        $entries = Person::query()->with('memorial')->where('user_id', $this->id)->get()->filter(fn (Person $person): bool => $person->isAlive());
+
+        return $entries->isEmpty() ? 'unclaimed' : ($entries->contains(fn (Person $person): bool => $person->mayHavePhone()) ? null : 'age');
     }
 
     /**

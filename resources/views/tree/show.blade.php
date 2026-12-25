@@ -138,6 +138,9 @@
                 @endif
             </div>
 
+            @if ($tree->isFamily())
+                <a href="{{ route('find.index') }}" class="inline-flex min-h-11 items-center self-center text-ui text-sage underline underline-offset-4">{{ __('find.title') }}</a>
+            @endif
             @include('tree.share')
             @if ($tree->isFamily() && $tree->viewer?->kin_words)
                 <form method="POST" action="{{ route('kin-words') }}" class="self-center">

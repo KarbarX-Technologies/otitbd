@@ -340,6 +340,13 @@ the owner answers it; then move it to Decided with the date.
   tree of a living person's own page can be joined; the page stays closed. A living
   person in both trees must answer themselves.
   Spec: `docs/superpowers/specs/2026-12-25-joining-trees-design.md`.
+- Finding a relative by name (2026-12-25): searches all of one's own trees and
+  those joined to them, never all of OtitBD, and shows the relation and the way
+  between the two. Someone hidden on the way is only "একজন আত্মীয়". Someone
+  living in a joined family is found only after turning it on in their own
+  account: off at first, only for an entry they claimed, only when surely 18.
+  "Nobody", "hidden" and "not related" get the same answer, and what is typed is
+  not kept. Spec: `docs/superpowers/specs/2026-12-25-find-relative-by-name-design.md`.
 - One person has one page, and the family shares it. A relative who has joined
   adds photos, stories and relatives straight away; the page's owner approves
   what the public sees and can remove anything.
