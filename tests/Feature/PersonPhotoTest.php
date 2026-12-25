@@ -1,9 +1,12 @@
 <?php
 
+use App\Actions\LeaveFamily;
 use App\Actions\RemovePerson;
+use App\Enums\DatePrecision;
 use App\Enums\LinkType;
 use App\Enums\MediaStatus;
 use App\Enums\MemberStatus;
+use App\Enums\Visibility;
 use App\Jobs\ProcessPersonPhoto;
 use App\Livewire\PersonPhotoForm;
 use App\Models\Media;
@@ -15,6 +18,7 @@ use App\Support\FamilyTree;
 use App\Support\MediaLimits;
 use App\Support\MediaStore;
 use App\Support\StorageCost;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -60,9 +64,9 @@ function photoFor(Person $person): PersonPhoto
 }
 
 /** An upload the browser has sent, holding these bytes. */
-function sentPhoto(Person $person, string $bytes, MediaStatus $status = MediaStatus::Uploading): PersonPhoto
+function sentPhoto(Person $person, string $bytes, MediaStatus $status = MediaStatus::Uploading, ?User $by = null): PersonPhoto
 {
-    $photo = PersonPhoto::factory()->uploading()->for($person)->create(['status' => $status]);
+    $photo = PersonPhoto::factory()->uploading()->for($person)->create(['status' => $status, 'uploaded_by' => $by?->id]);
     Storage::disk('local')->put((string) $photo->upload_path, $bytes);
 
     return $photo;
@@ -82,6 +86,25 @@ function ownersForm(): array
     $form->mount($person);
 
     return [$person, $form];
+}
+
+/**
+ * A public page, its person's father who has died and is only a name, and a joined member.
+ *
+ * @return array{Memorial, Person, User}
+ */
+function nameOnly(): array
+{
+    $page = openPage();
+    $person = relativeOn($page, ['name_bn' => 'নমুনা দাদা', 'name_en' => 'Sample Grandfather', 'birth_year' => 1920, 'birth_about' => true, 'death_year' => 1990]);
+    linkUp(LinkType::ParentOf, $person, Person::ofPage($page));
+
+    return [$page, $person, memberOf($page)];
+}
+
+function startPageFor(Person $person, User $sender): void
+{
+    (new ProcessPersonPhoto(sentPhoto($person, plainJpeg(), MediaStatus::Processing, $sender)->id, startsPage: true))->handle();
 }
 
 function plainJpeg(): string
@@ -186,11 +209,11 @@ describe('who may change it', function () {
         expect($photo->fresh())->not->toBeNull();
     });
 
-    it('takes no new photo of someone who has passed away, but an old one can still be removed', function () {
+    it('takes no new photo of someone who has passed away and has a page, but an old one can still be removed', function () {
         $page = openPage();
         $person = livingOn($page);
         $photo = photoFor($person);
-        $person->update(['is_living' => false]);
+        $person->update(['is_living' => false, 'memorial_id' => familyPage()->id]);
         actingAs($page->owner ?? throw new RuntimeException('no owner'));
 
         Livewire::test(PersonPhotoForm::class, ['person' => $person])->call('start', 'photo', 1000, 'image/jpeg')->assertForbidden();
@@ -313,6 +336,18 @@ describe('when it goes', function () {
         expect($entry->fresh()?->memorial_id)->toBe($own->id)->and(Storage::disk('public')->allFiles())->toBe([]);
     });
 
+    it('goes when whoever gave it leaves the family and takes their photos along, but not otherwise', function () {
+        $page = openPage();
+        $person = livingOn($page);
+        foreach ([[false, 1], [true, 0]] as [$takeAway, $left]) {
+            PersonPhoto::query()->delete();
+            $user = memberOf($page);
+            photoFor($person)->update(['uploaded_by' => $user->id]);
+            app(LeaveFamily::class)->handle($page->members()->where('user_id', $user->id)->firstOrFail(), $takeAway);
+            expect(PersonPhoto::query()->count())->toBe($left);
+        }
+    });
+
     it('is forgotten when it was never finished', function () {
         $person = livingOn(openPage());
         $kept = photoFor($person);
@@ -321,6 +356,139 @@ describe('when it goes', function () {
         artisan('model:prune', ['--model' => [PersonPhoto::class]]);
 
         expect(PersonPhoto::query()->pluck('id')->all())->toBe([$kept->id])->and(Storage::disk('local')->allFiles())->toBe([]);
+    });
+});
+
+describe('of someone who has died and has only a name', function () {
+    it('starts one family-only page from their name and years, with the photo as its portrait', function () {
+        [$page, $person, $member] = nameOnly();
+        actingAs($member);
+        $form = Livewire::test(PersonPhotoForm::class, ['person' => $person])->assertSee(__('tree.photo_page_warning'));
+        $form->call('finish', sentPhoto($person, plainJpeg(), by: $member)->id)->assertRedirect(route('people.show', $person));
+
+        $own = $person->refresh()->memorial ?? throw new RuntimeException('no page');
+        expect($own->only(['owner_id', 'name_bn', 'name_en', 'birth_year', 'birth_precision', 'death_year', 'death_precision', 'visibility', 'is_living', 'show_on_anniversary']))->toBe([
+            'owner_id' => $member->id, 'name_bn' => 'নমুনা দাদা', 'name_en' => 'Sample Grandfather',
+            'birth_year' => 1920, 'birth_precision' => DatePrecision::About, 'death_year' => 1990, 'death_precision' => DatePrecision::Year,
+            'visibility' => Visibility::Family, 'is_living' => false, 'show_on_anniversary' => false,
+        ])
+            ->and($own->portrait?->width)->toBe(1000)
+            ->and($own->media()->count())->toBe(1)
+            ->and(Storage::disk('local')->allFiles())->toBe([]);
+    });
+
+    it('shows that photo to the family of the tree, but not the page or its later photos', function () {
+        [$page, $person, $member] = nameOnly();
+        startPageFor($person, $member);
+        $own = $person->refresh()->memorial ?? throw new RuntimeException('no page');
+        $own->media()->get()->each->delete();
+        Media::factory()->create(['memorial_id' => $own->id]);
+        $tree = FamilyTree::open($page, $page->owner);
+
+        $photo = $person->photo ?? throw new RuntimeException('no photo');
+        expect($tree->photoOf($person))->toBe($photo->url())
+            ->and($tree->pageUrl($person))->toBeNull();
+        actingAs($page->owner ?? throw new RuntimeException('no owner'));
+        expect(get(route('memorials.show', $own))->isOk())->toBeFalse();
+    });
+
+    it('hides them from guests, and relatives reached only through them', function () {
+        [$page, $person, $member] = nameOnly();
+        linkUp(LinkType::ParentOf, $beyond = relativeOn($page), $person);
+        expect(FamilyTree::open($page, null)->people->keys()->all())->toContain($person->id, $beyond->id);
+        startPageFor($person, $member);
+
+        $guest = FamilyTree::open($page, null);
+        expect($guest->people->only([$person->id, $beyond->id])->all())->toBe([])
+            ->and($guest->photoOf($person->refresh()))->toBeNull();
+    });
+
+    it('starts no page when the photo cannot be used', function (string $bytes, string $error) {
+        [, $person, $member] = nameOnly();
+        MediaLimits::save(['photo_max_mb' => 1]);
+        actingAs($member);
+        $photo = sentPhoto($person, $bytes, by: $member);
+        Livewire::test(PersonPhotoForm::class, ['person' => $person])->call('finish', $photo->id)
+            ->assertNoRedirect()->assertSee(__('media.error.'.$error));
+
+        expect($photo->fresh()?->error)->toBe($error)
+            ->and($person->refresh()->memorial_id)->toBeNull()
+            ->and(Storage::disk('local')->allFiles())->toBe([]);
+    })->with([
+        'not a photo' => ['words', Media::ERROR_UNREADABLE],
+        'too big' => [str_repeat('x', 1024 * 1024 + 1), Media::ERROR_TOO_BIG],
+        'never arrived' => ['', Media::ERROR_MISSING],
+    ]);
+
+    it('starts one page when two photos come together, and leaves nothing of the second', function () {
+        [$page, $person, $member] = nameOnly();
+        $first = sentPhoto($person, plainJpeg(), MediaStatus::Processing, $member);
+        $second = sentPhoto($person, plainJpeg(), MediaStatus::Processing, $page->owner);
+        $pages = Memorial::query()->count();
+        foreach ([$first, $second] as $photo) {
+            (new ProcessPersonPhoto($photo->id, startsPage: true))->handle();
+        }
+
+        expect(Memorial::query()->count())->toBe($pages + 1)
+            ->and($person->refresh()->memorial?->owner_id)->toBe($member->id)
+            ->and($person->photo?->id)->toBe($first->id)
+            ->and($second->fresh())->toBeNull()
+            ->and(Storage::disk('local')->allFiles())->toBe([])
+            ->and(Storage::disk('public')->allFiles())->toHaveCount(3);
+    });
+
+    it('starts no page when they turn out to be living, or the sender has left the family', function (Closure $change) {
+        [$page, $person, $member] = nameOnly();
+        $photo = sentPhoto($person, plainJpeg(), MediaStatus::Processing, $member);
+        $change($page, $person);
+        (new ProcessPersonPhoto($photo->id, startsPage: true))->handle();
+
+        expect($person->refresh()->memorial_id)->toBeNull()
+            ->and([...Storage::disk('public')->allFiles(), ...Storage::disk('local')->allFiles()])->toBe([]);
+    })->with([
+        'living' => [fn (Memorial $page, Person $person) => $person->update(['is_living' => true])],
+        'left' => [fn (Memorial $page, Person $person) => $page->members()->delete()],
+    ]);
+
+    it('never starts a page from a screen that did not say so', function () {
+        [$person, $form] = ownersForm();
+        $person->update(['is_living' => false]);
+
+        expect(fn () => $form->start('photo', 1000, 'image/jpeg'))->toThrow(AuthorizationException::class);
+    });
+
+    it('is only for the family of the tree', function () {
+        [$page, $person] = nameOnly();
+        foreach ([User::factory()->create(), User::factory()->create(['is_admin' => true]), memberOf($page, ['status' => MemberStatus::Pending])] as $user) {
+            actingAs($user);
+            Livewire::test(PersonPhotoForm::class, ['person' => $person])->assertForbidden();
+        }
+    });
+
+    it('lets a member take back only their own unfinished upload', function () {
+        [$page, $person, $member] = nameOnly();
+        $own = sentPhoto($person, 'x', by: $member);
+        $other = sentPhoto($person, 'x', by: $page->owner);
+        actingAs($member);
+
+        Livewire::test(PersonPhotoForm::class, ['person' => $person])->call('remove', $own->id)->assertOk();
+        Livewire::test(PersonPhotoForm::class, ['person' => $person])->call('remove', $other->id)->assertForbidden();
+        expect($own->fresh())->toBeNull()->and($other->fresh())->not->toBeNull();
+    });
+
+    it('can be taken out of the tree by whoever looks after the new page, and goes with that page', function () {
+        [, $person, $member] = nameOnly();
+        startPageFor($person, $member);
+        actingAs($member);
+        get(route('people.show', $person))->assertOk()->assertSee(__('tree.photo_remove'));
+        Livewire::test(PersonPhotoForm::class, ['person' => $person->refresh()])->call('remove', $person->photo?->id);
+        expect(PersonPhoto::query()->count())->toBe(0);
+
+        [, $another, $member] = nameOnly();
+        startPageFor($another, $member);
+        $person->memorial?->delete();
+        $another->refresh()->memorial?->delete();
+        expect(Storage::disk('public')->allFiles())->toBe([])->and($another->fresh()?->memorial_id)->toBeNull();
     });
 });
 

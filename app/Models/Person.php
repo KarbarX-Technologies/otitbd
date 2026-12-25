@@ -7,6 +7,7 @@ use App\Enums\Gender;
 use App\Enums\LinkType;
 use App\Enums\MediaStatus;
 use App\Enums\Relation;
+use App\Enums\Visibility;
 use App\Support\Age;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -97,6 +98,24 @@ class Person extends Model
             'death_year' => $memorial->death_date?->year,
             'death_about' => $memorial->death_precision === DatePrecision::About,
         ]);
+    }
+
+    /** Start the page of someone who has died and has only a name: family-only, looked after by this user. */
+    public function startPage(User $owner): Memorial
+    {
+        $page = Memorial::query()->create([
+            'owner_id' => $owner->id,
+            'name_bn' => $this->name_bn,
+            'name_en' => $this->name_en,
+            'birth_date' => $this->birth_year === null ? null : $this->birth_year.'-01-01',
+            'birth_precision' => $this->birth_year === null ? null : $this->birth_precision,
+            'death_date' => $this->death_year === null ? null : $this->death_year.'-01-01',
+            'death_precision' => $this->death_year === null ? null : $this->death_precision,
+            'visibility' => Visibility::Family,
+        ]);
+        $this->update(['memorial_id' => $page->id]);
+
+        return $page;
     }
 
     /** Mark this entry as someone's own, unless it is taken or they are in this page's tree already. */

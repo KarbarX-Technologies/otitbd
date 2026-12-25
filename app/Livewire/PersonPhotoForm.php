@@ -21,6 +21,8 @@ use Livewire\Component;
  * The photo of one person in a family tree, seen by the family only. The browser works as on
  * MediaManager: start() gives an address, the file goes straight to storage, finish() checks it.
  * Every call checks again that this viewer may do it.
+ *
+ * For someone who has died and has only a name, the photo starts their family-only page.
  */
 class PersonPhotoForm extends Component
 {
@@ -34,9 +36,14 @@ class PersonPhotoForm extends Component
     #[Locked]
     public bool $busy = false;
 
+    /** What the screen has told the viewer: this photo starts a page. */
+    #[Locked]
+    public bool $startsPage = false;
+
     public function mount(Person $person): void
     {
-        Gate::authorize('update', $person);
+        $this->startsPage = Gate::allows('makePage', $person);
+        abort_unless($this->startsPage || Gate::allows('removePhoto', $person), 403);
         $this->personId = $person->id;
         $this->busy = $this->latest($person)?->status === MediaStatus::Processing;
     }
@@ -44,7 +51,7 @@ class PersonPhotoForm extends Component
     /** @return array{id?: int, url?: string, error?: string} */
     public function start(string $kind, int $size, string $type): array
     {
-        $person = $this->person('changePhoto');
+        $person = $this->person($this->sending());
         $store = MediaStore::current();
 
         if ($store === null) {
@@ -78,7 +85,7 @@ class PersonPhotoForm extends Component
     /** The browser says the file is there: check it, then make the small copy in the background. */
     public function finish(int $id): void
     {
-        $photo = $this->person('changePhoto')->photos()->find($id);
+        $photo = $this->person($this->sending())->photos()->find($id);
         if ($photo === null || $photo->status !== MediaStatus::Uploading || $photo->upload_path === null) {
             return;
         }
@@ -94,14 +101,16 @@ class PersonPhotoForm extends Component
 
         $photo->update(['status' => MediaStatus::Processing]);
         $this->busy = true;
-        ProcessPersonPhoto::dispatch($photo->id);
+        ProcessPersonPhoto::dispatch($photo->id, $this->startsPage);
     }
 
     /** Take the photo away, or an upload the browser gave up on. */
     public function remove(int $id): void
     {
-        $person = $this->person('update');
+        $person = Person::query()->findOrFail($this->personId);
         $photo = $person->photos()->find($id);
+        $isOwnUpload = $photo?->status === MediaStatus::Uploading && $photo->uploaded_by === Auth::id();
+        abort_unless(Gate::allows('removePhoto', $person) || ($isOwnUpload && Gate::allows($this->sending(), $person)), 403);
         $photo?->delete();
 
         if ($photo?->status === MediaStatus::Ready) {
@@ -112,10 +121,14 @@ class PersonPhotoForm extends Component
 
     public function render(): View
     {
-        $person = $this->person('update');
+        $person = $this->person($this->startsPage ? 'view' : 'removePhoto');
         $latest = $this->latest($person);
 
-        if ($this->busy && $latest?->status !== MediaStatus::Processing) {
+        if ($this->startsPage && $person->memorial_id !== null) {
+            $this->busy = false;
+            session()->flash('status', __($person->memorial?->owner_id === Auth::id() ? 'tree.photo_page_made' : 'tree.photo_page_exists'));
+            $this->redirectRoute('people.show', $person);
+        } elseif ($this->busy && $latest?->status !== MediaStatus::Processing) {
             $this->busy = false;
             if ($latest?->status === MediaStatus::Ready) {
                 session()->flash('status', __('tree.photo_saved'));
@@ -126,9 +139,15 @@ class PersonPhotoForm extends Component
         return view('livewire.person-photo-form', [
             'photo' => $person->photo,
             'error' => $latest?->status === MediaStatus::Failed ? $latest->error : null,
-            'mayAdd' => Gate::allows('changePhoto', $person),
+            'mayAdd' => Gate::allows($this->sending(), $person),
+            'mayRemove' => Gate::allows('removePhoto', $person),
             'offered' => MediaStore::current() !== null,
         ]);
+    }
+
+    private function sending(): string
+    {
+        return $this->startsPage ? 'makePage' : 'changePhoto';
     }
 
     private function person(string $ability): Person

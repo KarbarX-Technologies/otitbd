@@ -15,8 +15,9 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
- * The photo of someone in a family tree, given while they are living. Who may see it:
- * App\Support\FamilyTree::photoOf(). The browser sends the file straight to storage
+ * The photo of someone in a family tree: given while they are living, or the one that started the
+ * page of someone who has died, whose family sees it here while the page stays closed to them.
+ * Who may see it: App\Support\FamilyTree::photoOf(). The browser sends the file straight to storage
  * (upload_path); a queued job makes one small WebP of it (path) and removes the upload.
  *
  * @property int $id

@@ -2,9 +2,13 @@
 
 namespace App\Jobs;
 
+use App\Enums\Audience;
+use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Models\Media;
+use App\Models\Person;
 use App\Models\PersonPhoto;
+use App\Models\User;
 use App\Support\MediaStore;
 use App\Support\Photo;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,6 +21,9 @@ use Throwable;
  * Turn the uploaded photo of someone in a family tree into one small WebP, upright, with EXIF
  * (and so any location) gone. It then takes the place of the one before. Tried once, like
  * ProcessMedia: a file that could not be read would fail again.
+ *
+ * For someone who has died and has only a name ($startsPage) it first makes sure that the photo
+ * can be read, then starts their family-only page and hands the upload on to be its portrait.
  */
 class ProcessPersonPhoto implements ShouldQueue
 {
@@ -26,7 +33,7 @@ class ProcessPersonPhoto implements ShouldQueue
 
     public int $timeout = 60;
 
-    public function __construct(public int $photoId) {}
+    public function __construct(public int $photoId, public bool $startsPage = false) {}
 
     public function handle(): void
     {
@@ -37,6 +44,7 @@ class ProcessPersonPhoto implements ShouldQueue
 
         $uploads = MediaStore::uploads($photo->disk);
         $work = (string) tempnam(sys_get_temp_dir(), 'otitbd-person-');
+        $portrait = null;
 
         try {
             file_put_contents($work, (string) $uploads->get($photo->upload_path));
@@ -47,10 +55,16 @@ class ProcessPersonPhoto implements ShouldQueue
                 return;
             }
 
-            $this->keep($photo, Photo::webp($image, Photo::THUMB_SIDE)['bytes']);
+            $portrait = $this->keep($photo, Photo::webp($image, Photo::THUMB_SIDE)['bytes']);
         } finally {
             @unlink($work);
-            $uploads->delete($photo->upload_path);
+            if ($portrait === null) {
+                $uploads->delete($photo->upload_path);
+            }
+        }
+
+        if ($portrait !== null) {
+            ProcessPhoto::dispatch($portrait->id);
         }
     }
 
@@ -66,8 +80,12 @@ class ProcessPersonPhoto implements ShouldQueue
         }
     }
 
-    /** Save the file and let it take its place, unless the photo was removed meanwhile. */
-    private function keep(PersonPhoto $photo, string $bytes): void
+    /**
+     * Save the file and let it take its place, unless the photo was removed meanwhile.
+     *
+     * @return Media|null the portrait of the page it started, which now has the upload
+     */
+    private function keep(PersonPhoto $photo, string $bytes): ?Media
     {
         $files = MediaStore::files($photo->disk);
         $path = 'people/'.Str::random(32).'.webp';
@@ -78,12 +96,18 @@ class ProcessPersonPhoto implements ShouldQueue
             report($e);
             $this->fail($photo->id, Media::ERROR_NOT_STORED);
 
-            return;
+            return null;
         }
 
-        $kept = DB::transaction(function () use ($photo, $path, $bytes): bool {
+        $portrait = null;
+        $kept = DB::transaction(function () use ($photo, $path, $bytes, &$portrait): bool {
             $fresh = PersonPhoto::query()->lockForUpdate()->find($photo->id);
             if ($fresh === null || $fresh->status !== MediaStatus::Processing) {
+                return false;
+            }
+            if ($this->startsPage && ($portrait = $this->startPage($fresh)) === null) {
+                $fresh->delete();
+
                 return false;
             }
 
@@ -93,12 +117,34 @@ class ProcessPersonPhoto implements ShouldQueue
         if (! $kept) {
             $files->delete($path);
 
-            return;
+            return null;
         }
 
         // One still being sent is left alone: pruning takes it if it never arrives.
         PersonPhoto::query()->where('person_id', $photo->person_id)->where('id', '<', $photo->id)
             ->where('status', '!=', MediaStatus::Uploading)->get()->each(fn (PersonPhoto $old) => $old->delete());
+
+        return $portrait;
+    }
+
+    /** Null when the sender may not start one any more, also because someone else just did. */
+    private function startPage(PersonPhoto $photo): ?Media
+    {
+        $person = Person::query()->lockForUpdate()->find($photo->person_id);
+        $sender = User::query()->find($photo->uploaded_by);
+        if ($person === null || $sender === null || $sender->cannot('makePage', $person)) {
+            return null;
+        }
+
+        return $person->startPage($sender)->media()->create([
+            'uploaded_by' => $sender->id,
+            'kind' => MediaKind::Photo,
+            'status' => MediaStatus::Processing,
+            'audience' => Audience::Everyone,
+            'disk' => $photo->disk,
+            'upload_path' => $photo->upload_path,
+            'position' => 1,
+        ]);
     }
 
     private function fail(int $id, string $reason): void

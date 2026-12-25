@@ -82,7 +82,7 @@
                         <a href="{{ route('people.phone', $person) }}" class="{{ $row }}">{{ __('tree.phone_title') }}<x-icon name="chevron-right" class="size-5 text-sage" /></a>
                     @endcan
                 </div>
-                @if (Gate::allows('changePhoto', $person) || ($person->photo && Gate::allows('update', $person)))
+                @if (Gate::any(['changePhoto', 'makePage'], $person) || ($person->photo && Gate::allows('removePhoto', $person)))
                     <livewire:person-photo-form :person="$person" />
                 @endif
                 @if ($pages->isNotEmpty())

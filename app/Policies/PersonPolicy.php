@@ -33,10 +33,16 @@ class PersonPolicy
         return $person->isAlive() && $this->update($user, $person);
     }
 
-    /** Give or change the photo of someone living. Taking it away needs only update(). Who sees it: App\Support\FamilyTree::photoOf(). */
+    /** Give or change the photo of someone living; for someone who has died, makePage(). Who sees it: App\Support\FamilyTree::photoOf(). */
     public function changePhoto(User $user, Person $person): bool
     {
         return $person->isAlive() && $this->update($user, $person);
+    }
+
+    /** Take the photo out of the tree: also the owner of their own page, who may have put it there. */
+    public function removePhoto(User $user, Person $person): bool
+    {
+        return $this->update($user, $person) || $person->memorial?->owner_id === $user->id;
     }
 
     /** Read the number on its form: the family it was given to, and the person whose it is. */

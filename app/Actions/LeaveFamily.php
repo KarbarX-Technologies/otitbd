@@ -7,6 +7,7 @@ use App\Enums\TransferStatus;
 use App\Models\Media;
 use App\Models\Memorial;
 use App\Models\MemorialMember;
+use App\Models\PersonPhoto;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +50,8 @@ class LeaveFamily
         if ($gone && $takeAway) {
             // One by one, so each file goes with its row.
             $memorial->media()->where('uploaded_by', $member->user_id)->get()->each(fn (Media $media) => $media->delete());
+            PersonPhoto::query()->where('uploaded_by', $member->user_id)->whereRelation('person', 'home_memorial_id', $memorial->id)
+                ->get()->each(fn (PersonPhoto $photo) => $photo->delete());
             $memorial->stories()->where('user_id', $member->user_id)->delete();
         }
     }

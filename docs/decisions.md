@@ -400,8 +400,8 @@ the owner answers it; then move it to Decided with the date.
   those who may see a phone number given there: the owner and joined members of the page
   they were added from. It is kept in the media bucket under a random name, like photos
   of a family-only page. A photo of someone who has died and has only a name starts
-  their family-only page; that family sees the portrait in the tree, but the page stays
-  closed to them. Guests then no longer see that person, or relatives reached only
+  their family-only page; that family sees that one photo in the tree, but the page and
+  its later photos stay closed to them. Guests then no longer see that person, or relatives reached only
   through them, and the form says so before the upload.
 - An age worked out from years alone is shown as "আনু."; with no birth year it
   is left out (2026-12-25).
