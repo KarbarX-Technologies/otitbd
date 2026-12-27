@@ -397,8 +397,8 @@ it('focuses on the viewer by default and offers two generations in either direct
         ->assertSee('data-mode="focus"', false)->assertDontSee('data-viewport')
         ->assertSee('mode=descendants')->assertSee('mode=whole')->getContent();
     $focus = Str::betweenFirst($html, 'data-focus>', '<template');
-    expect($focus)->toContain($people['grandfather']->slug, $people['b']->slug, $people['son']->slug, $child->slug)
-        ->not->toContain($people['a2']->slug);
+    expect($focus)->toContain($people['grandfather']->slug, $people['b']->slug, $people['son']->slug, $child->slug);
+    expect($focus)->not->toContain($people['a2']->slug);
 });
 
 it('maps all visible branches while withholding private relatives and keeps link keys', function () {
