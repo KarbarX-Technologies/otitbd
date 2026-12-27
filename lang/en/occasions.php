@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'menu' => 'Occasions & guest lists',
+    'create' => 'Create an occasion',
+    'need_tree' => 'Start or join a family tree to create an occasion and pick guests.',
     'title' => 'Guest lists',
     'intro' => 'Pick from the tree whom to invite to a wedding or another occasion. Only you see these lists.',
     'none' => 'No lists yet.',

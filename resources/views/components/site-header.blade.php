@@ -2,7 +2,7 @@
     <div class="flex w-full max-w-280 items-center justify-between gap-2.5">
         <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-2.5 text-sage">
             <x-logo class="h-[35px] w-8" />
-            <span lang="en" class="font-serif text-[21px] leading-[1.4] font-medium tracking-[0.01em] whitespace-nowrap md:text-2xl">OtitBD</span>
+            <span lang="en" class="max-[385px]:sr-only font-serif text-[21px] leading-[1.4] font-medium tracking-[0.01em] whitespace-nowrap md:text-2xl">OtitBD</span>
         </a>
 
         <nav aria-label="{{ __('site.main_menu') }}" class="flex items-center gap-2 md:gap-6">
@@ -28,6 +28,7 @@
                         <li><a href="{{ route('my.memorials') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('editor.mine') }}</a></li>
                         @if (config('features.family_tree'))
                             <li><a href="{{ route('my.family') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('tree.menu') }}</a></li>
+                            <li><a href="{{ route('occasions.index') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('occasions.menu') }}</a></li>
                         @endif
                         <li><a href="{{ route('account.edit') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('account.title') }}</a></li>
                         @can('admin')

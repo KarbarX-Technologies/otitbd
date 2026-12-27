@@ -82,7 +82,10 @@
             {{-- What someone can do here; each row is one link. --}}
             @php
                 $actions = [
-                    ...(config('features.family_tree') ? [[route('my.family'), __('tree.menu'), __('tree.menu_text')]] : []),
+                    ...(config('features.family_tree') ? [
+                        [route('my.family'), __('tree.menu'), __('tree.menu_text')],
+                        [route('occasions.index'), __('occasions.menu'), __('occasions.intro')],
+                    ] : []),
                     [route('memorials.create'), __('editor.new'), __('editor.new_text')],
                     ...($hasOwnPage ? [] : [[route('memorials.create-own'), __('editor.own_new'), __('editor.own_new_text')]]),
                 ];

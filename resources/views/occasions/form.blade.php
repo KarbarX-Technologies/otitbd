@@ -3,7 +3,7 @@
     $field = 'w-full rounded-field border border-field bg-surface-raised px-3.5 text-ui text-ink aria-invalid:border-gold';
     $label = 'text-label font-medium text-ink';
     $error = 'text-meta leading-[1.6] text-gold';
-    $title = __($occasion ? 'occasions.edit' : 'occasions.new');
+    $title = __($occasion ? 'occasions.edit' : 'occasions.create');
 @endphp
 <x-layouts.app :title="$title" :noindex="true" mood="still">
     <div class="flex justify-center px-4 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">

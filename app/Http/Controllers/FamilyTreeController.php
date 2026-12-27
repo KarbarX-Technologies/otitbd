@@ -61,8 +61,8 @@ class FamilyTreeController extends Controller
     }
 
     /**
-     * Everyone from the eldest known couple down, one branch open at a time. "person" is the one
-     * chosen, "top" the eldest of another side of the family, "view=branch" keeps the panel shut.
+     * Focus on one person by default. The overview can show everyone or just their descendants.
+     * "top" keeps the chosen side of the family for the generation directory.
      * A tree with nobody else in it yet starts on the page of the close family.
      */
     public function whole(Request $request, Memorial $memorial): View|RedirectResponse
@@ -76,15 +76,11 @@ class FamilyTreeController extends Controller
         $chosen = $isChosen ? $root : $tree->you ?? $root;
         $top = $request->query('top');
         $layout = new TreeLayout($tree, $chosen, is_string($top) ? $tree->find($top) : null);
-        if (! $isChosen && ! $layout->isOwnSide()) {
-            // The viewer is on a side that is not drawn first.
-            $chosen = $root;
-            $layout = new TreeLayout($tree, $root);
-        }
-
+        $mode = $request->query('mode');
+        $overview = in_array($mode, ['whole', 'descendants'], true);
         $typed = $this->typed($request);
 
-        return view('tree.whole', [
+        return view($request->header('X-Tree-Search') === 'results' ? 'tree.results' : 'tree.whole', [
             'tree' => $tree,
             'typed' => $typed,
             'found' => $tree->named($typed),
@@ -93,7 +89,8 @@ class FamilyTreeController extends Controller
             'words' => new PersonWords($tree, $tree->labels($tree->root ?? $chosen)),
             'canAdd' => $tree->homeFor($chosen) !== null,
             'invitations' => $tree->viewer?->invitationsOf($chosen) ?? new Collection,
-            'isPanelOpen' => $isChosen && $request->query('view') !== 'branch',
+            'overview' => $overview,
+            'descendants' => $mode === 'descendants',
         ]);
     }
 
@@ -110,7 +107,7 @@ class FamilyTreeController extends Controller
         $with = $request->query('with');
         $typed = $this->typed($request);
 
-        return view('tree.both', [
+        return view($request->header('X-Tree-Search') === 'results' ? 'tree.results' : 'tree.both', [
             'tree' => $tree,
             'typed' => $typed,
             'found' => $tree->named($typed),

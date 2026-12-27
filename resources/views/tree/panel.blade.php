@@ -17,41 +17,48 @@
     $pageUrl = $tree->pageUrl($chosen);
     $more = 'inline-flex min-h-11 items-center justify-center text-center text-ui font-medium text-sage underline underline-offset-4';
 @endphp
-<section aria-labelledby="chosen-name" @class(['kin-panel', 'is-shut' => ! $isPanelOpen])>
-    <div class="flex items-start justify-between gap-3">
-        <span @class(['shrink-0 lg:hidden', 'is-passed' => ! $shown->is_living])><x-tree.badge :words="$words" :person="$chosen" class="is-large" /></span>
+<section aria-labelledby="chosen-name" class="kin-panel">
+    <div class="kin-person-heading flex items-start justify-between gap-3">
+        <span @class(['shrink-0', 'is-passed' => ! $shown->is_living])><x-tree.badge :words="$words" :person="$chosen" class="is-large" /></span>
         <div class="min-w-0 grow">
             <h2 id="chosen-name" tabindex="-1" data-tree-name class="font-serif text-[22px] leading-normal wrap-anywhere text-ink outline-none lg:text-[25px]">{{ $words->name($chosen) }}</h2>
             @if ($words->label($chosen) !== '')
-                <p>{{ $words->label($chosen) }}</p>
+                <p class="font-medium text-sage">
+                    @if ($tree->you && ! $words->isYou($chosen))
+                        {{ __('find.yours', ['relation' => $words->label($chosen)]) }}
+                    @elseif (! $tree->you && ! $chosen->is($tree->root))
+                        {{ __('tree.relative_of', ['of' => App\Support\Kinship::possessive($words->name($tree->root)), 'relation' => $words->label($chosen)]) }}
+                    @else
+                        {{ $words->label($chosen) }}
+                    @endif
+                </p>
             @endif
             <p class="flex items-center gap-2 text-ui"><span aria-hidden="true" @class(['kin-key shrink-0', 'is-passed' => ! $shown->is_living])></span>{{ $shown->is_living ? __('tree.living') : implode(' · ', array_filter([__('tree.passed'), $words->life($chosen)])) }}@if ($shown->is_living && $age)<span class="-ml-1 lg:hidden">· {{ $age->text() }}</span>@endif</p>
         </div>
-        <a href="{{ $layout->url($chosen, panel: false) }}#p-{{ $chosen->slug }}" data-tree-go aria-label="{{ __('tree.close') }}" class="flex size-11 shrink-0 items-center justify-center rounded-full border border-field text-ink lg:hidden">
-            <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13" /></svg>
-        </a>
     </div>
-    @if ($facts !== [])
-        <dl class="grid max-lg:hidden grid-cols-3 border-y border-line">
-            @foreach ($facts as [$value, $name])
-                <div class="flex flex-col-reverse justify-end py-2">
-                    <dt class="text-label text-muted">{{ $name }}</dt>
-                    <dd class="text-lg leading-[1.4] font-semibold text-ink">{{ $value }}</dd>
-                </div>
-            @endforeach
-        </dl>
-    @endif
-    @if ($about !== '')
-        <p class="text-ui leading-[1.6] max-lg:hidden">{{ $about }}</p>
-    @endif
-    <div class="grow max-lg:hidden">
+    @include('tree.relatives')
+    <details class="border-t border-line">
+        <summary class="min-h-11 cursor-pointer py-2.5 text-ui font-medium text-sage">{{ __('tree.family_details') }}</summary>
+        @if ($facts !== [])
+            <dl class="grid grid-cols-3 border-y border-line">
+                @foreach ($facts as [$value, $name])
+                    <div class="flex flex-col-reverse justify-end py-2">
+                        <dt class="text-label text-muted">{{ $name }}</dt>
+                        <dd class="text-lg leading-[1.4] font-semibold text-ink">{{ $value }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+        @endif
+        @if ($about !== '')
+            <p class="my-2 text-ui leading-[1.6]">{{ $about }}</p>
+        @endif
         <p class="kin-gold text-label">{{ __('tree.line') }}</p>
-        <ol class="kin-steps">
+        <ol class="kin-steps" data-trail="{{ implode(' ', array_column($layout->trail($chosen), 'slug')) }}" aria-label="{{ implode(' › ', $words->steps($layout, $chosen)) }}">
             @foreach ($words->steps($layout, $chosen) as $step)
                 <li>{{ $step }}</li>
             @endforeach
         </ol>
-    </div>
+    </details>
     @if ($phone)
         <div class="flex flex-col gap-1">
             <div class="flex gap-2.5 *:grow">

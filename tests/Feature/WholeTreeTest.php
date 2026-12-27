@@ -354,3 +354,70 @@ it('tells about the chosen person, and leaves out what is not recorded', functio
         ->and(str_contains($alone, __('tree.children_fact')))->toBeFalse()
         ->and($alone)->toContain(__('tree.siblings_fact'));
 });
+
+it('keeps the generation directory and live search within the visible family', function () {
+    $page = Memorial::factory()->create(['owner_id' => User::factory()->create()->id]);
+    $root = Person::ofPage($page);
+    $hidden = relativeOn($page, ['name_bn' => 'ব্যক্তিগত নাম', 'is_living' => true]);
+    linkUp(LinkType::ParentOf, $root, $hidden);
+    linkUp(LinkType::ParentOf, $root, relativeOn($page));
+    $url = route('memorials.family.tree', $page);
+    $headers = ['X-Tree-Search' => 'results'];
+    get($url)->assertOk()->assertSee('data-generations')->assertSee('data-tree-center')
+        ->assertDontSee($hidden->slug)->assertDontSeeText($hidden->name_bn)->assertDontSee(route('occasions.create'), false);
+    $search = $url.'?'.http_build_query(['q' => $hidden->name_bn]);
+    get($search, $headers)->assertOk()->assertSeeText(__('tree.search_none'))->assertDontSee('data-tree-columns');
+    actingAs($page->owner)->get($search, $headers)->assertOk()->assertSeeText($hidden->name_bn)->assertSee('person='.$hidden->slug);
+});
+
+it('lets a viewer follow a family relationship through the selected person to their children', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $people['a2']->update(['user_id' => $page->owner_id]);
+    $tree = FamilyTree::open($page, $page->owner);
+    $selected = $people['b'];
+    $child = $people['b1'];
+    $layout = new TreeLayout($tree, $selected);
+    $html = (string) actingAs($page->owner)->get($layout->url($selected))->assertOk()
+        ->assertSeeText(__('find.yours', ['relation' => $tree->labels($selected)[$selected->id]]))
+        ->assertSee('data-search-menu')->getContent();
+
+    $path = Str::betweenFirst($html, 'data-relationship', '</details>');
+    expect($path)->toContain($people['a2']->slug, $people['a']->slug, $selected->slug);
+    $children = Str::betweenFirst($html, 'data-relatives-group="children"', 'data-relatives-group="parents_group"');
+    expect($children)->toContain(e($layout->url($child)), $child->name_bn);
+    get($layout->url($child))->assertOk()->assertSee('data-chosen="'.$child->slug.'"', false);
+});
+
+it('focuses on the viewer by default and offers two generations in either direction', function () {
+    ['page' => $page, 'people' => $people] = thirtyRelatives(familyPage());
+    $people['b1']->update(['user_id' => $page->owner_id]);
+    $child = relativeOn($page);
+    linkUp(LinkType::ParentOf, $people['son'], $child);
+    $html = (string) actingAs($page->owner)->get(route('memorials.family.tree', $page))->assertOk()
+        ->assertSee('data-mode="focus"', false)->assertDontSee('data-viewport')
+        ->assertSee('mode=descendants')->assertSee('mode=whole')->getContent();
+    $focus = Str::betweenFirst($html, 'data-focus>', '<template');
+    expect($focus)->toContain($people['grandfather']->slug, $people['b']->slug, $people['son']->slug, $child->slug)
+        ->not->toContain($people['a2']->slug);
+});
+
+it('maps all visible branches while withholding private relatives and keeps link keys', function () {
+    $page = Memorial::factory()->linkOnly()->create(['owner_id' => User::factory()->create()->id]);
+    $root = Person::ofPage($page);
+    $mother = relativeOn($page, ['gender' => 'female']);
+    $father = relativeOn($page);
+    $other = relativeOn($page);
+    $private = relativeOn($page, ['is_living' => true]);
+    foreach ([[$other, $mother], [$mother, $root], [$father, $root], [$root, $private]] as [$from, $to]) {
+        linkUp(LinkType::ParentOf, $from, $to);
+    }
+
+    foreach (['whole', 'descendants'] as $mode) {
+        get(route('memorials.family.tree', [$page, 'mode' => $mode]))->assertNotFound();
+        get(route('memorials.family.tree', [$page, 'mode' => $mode, 'key' => $page->link_token]))
+            ->assertOk()->assertSee('data-mode="'.$mode.'"', false)
+            ->assertSee('data-viewport')->assertSee('data-minimap')
+            ->assertSee('data-node="'.$other->slug.'"', false)
+            ->assertSee('key='.$page->link_token)->assertDontSee($private->slug);
+    }
+});

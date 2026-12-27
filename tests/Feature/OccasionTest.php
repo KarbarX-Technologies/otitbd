@@ -234,3 +234,32 @@ it('is reached from the tree by the family, not by a visitor', function () {
     get(route('memorials.family', $page))->assertOk()->assertDontSee(route('occasions.index'), false);
     actingAs($page->owner)->get(route('memorials.family', $page))->assertOk()->assertSee(route('occasions.index'), false);
 });
+
+it('offers the current tree when creating an occasion from any family view', function () {
+    [$page, $child, $occasion] = weddingList();
+    familyPage(['owner_id' => $occasion->user_id, 'name_bn' => 'আমিনা']);
+    actingAs($occasion->user);
+    $create = route('occasions.create', ['page' => $page->slug]);
+    foreach (['memorials.family', 'memorials.family.tree', 'memorials.family.both'] as $view) {
+        get(route($view, $page))->assertOk()->assertSee($create, false)->assertSeeText(__('occasions.menu'));
+    }
+    get($create)->assertOk()->assertSee('value="'.$page->slug.'" selected', false);
+    get(route('memorials.family.both', [$page, 'list' => $occasion->slug]))->assertDontSee($create, false);
+});
+
+it('offers a path to start a tree before the first occasion', function () {
+    actingAs(User::factory()->create())->get(route('occasions.index'))->assertOk()
+        ->assertSeeText(__('occasions.need_tree'))->assertSee(route('my.family'), false)
+        ->assertDontSee(route('occasions.create'), false);
+});
+
+it('limits live search to the requested private guest list and returns just the results', function () {
+    [$page, $child, $occasion] = weddingList();
+    $url = route('memorials.family.both', [$page, 'list' => $occasion->slug, 'q' => 'সন্তান']);
+    $headers = ['X-Tree-Search' => 'results'];
+    actingAs(memberOf($page))->get($url, $headers)->assertNotFound();
+    actingAs($occasion->user)->get($url, $headers)->assertOk()
+        ->assertSee('data-tree-found')->assertDontSee('data-bracket')
+        ->assertSee(route('occasions.guests.add', [$occasion, $child]), false)
+        ->assertSee('list='.$occasion->slug, false);
+});

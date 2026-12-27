@@ -40,7 +40,6 @@ async function tick(url, body) {
     const here = location.href;
     try {
         const sent = await fetch(url, { method: 'POST', body, headers: { Accept: 'text/html' } });
-        waiting--;
         if (!sent.ok) {
             throw new Error('not saved');
         }
@@ -48,21 +47,34 @@ async function tick(url, body) {
         if (!next) {
             throw new Error('not a bracket');
         }
-        if (mine !== latest || waiting > 0) {
+        if (mine !== latest || waiting > 1) {
             return;
         }
         const hadFocus = document.activeElement?.closest('[data-tick]')?.dataset.tick;
+        const input = find().querySelector('input[type=search]');
+        const query = input.value;
+        const searching = find().querySelector('[data-tree-found]').childElementCount || document.activeElement === input;
         const left = board.scrollLeft;
         find().replaceWith(next);
         showTrail(history.state?.trail ?? []);
         prepare();
         board.scrollLeft = left;
+        if (searching && query) {
+            const nextInput = find().querySelector('input[type=search]');
+            nextInput.closest('details').open = true;
+            nextInput.value = query;
+            nextInput.focus({ preventScroll: true });
+            nextInput.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
+        }
         // Back to the one that was ticked, unless the reader has moved on.
         if (hadFocus) {
             [...find().querySelectorAll(`[data-tick="${hadFocus}"] button`)].find((one) => one.offsetParent !== null)?.focus({ preventScroll: true });
         }
     } catch {
         location.assign(here);
+    } finally {
+        waiting--;
     }
 }
 
@@ -137,6 +149,12 @@ if (find()) {
     });
 
     document.addEventListener('click', (event) => {
+        const done = event.target.closest('[data-picking-done]');
+        if (done && waiting && !event.ctrlKey && !event.metaKey) {
+            event.preventDefault();
+            ticks.then(() => location.assign(done.href));
+            return;
+        }
         // The end of a drag is not a choice.
         if (wasDragged && board.contains(event.target)) {
             wasDragged = false;

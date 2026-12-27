@@ -54,7 +54,7 @@
                     <a href="{{ route('memorials.create', ['person' => $person->slug]) }}" class="{{ $main }}">{{ __('tree.make_page') }}</a>
                 @endcan
                 @can('claim', $person)
-                    <form method="POST" action="{{ route('people.claim', $person) }}">@csrf<button type="submit" class="{{ $main }}">{{ __('tree.claim') }}</button></form>
+                    <form id="claim" method="POST" action="{{ route('people.claim', $person) }}">@csrf<button type="submit" class="{{ $main }}">{{ __('tree.claim') }}</button></form>
                 @endcan
                 @can('invite', $person)
                     <form method="POST" action="{{ route('people.invite', $person) }}" class="flex flex-col gap-2">

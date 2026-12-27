@@ -10,16 +10,18 @@
     $living = $tree->people->filter($words->isLiving(...))->count();
     $pageUrl = $tree->pageUrl($chosen);
     $phone = $tree->phoneOf($chosen);
+    $searchOptions = ['searchIn' => 'memorials.family.both', 'keep' => [...($bracket->partner ? ['with' => $bracket->partner->slug] : []), ...$bracket->listKey()]];
 @endphp
 <x-layouts.app :title="$title" :noindex="true" mood="calm">
     <div data-bracket data-chosen="{{ $chosen->slug }}" data-name="{{ $words->name($chosen) }}" class="kin mx-auto flex w-full max-w-340 flex-col gap-5 px-3.5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-16">
         @if ($bracket->list)
-            <section aria-label="{{ __('occasions.picking') }}" class="kin-picking lg:-order-3">
+            <section aria-label="{{ __('occasions.picking') }}" class="kin-picking flex-wrap lg:-order-3">
                 <div class="min-w-0 flex-1">
-                    <p class="font-serif text-lg leading-normal wrap-anywhere text-ink">{{ $bracket->list->name }}</p>
+                    <p class="line-clamp-2 font-serif text-lg leading-normal wrap-anywhere text-ink">{{ $bracket->list->name }}</p>
                     <p class="text-ui" role="status">{{ $guestCount === 0 ? __('occasions.pick_hint') : $words->count('occasions.guests', $guestCount) }}</p>
                 </div>
-                <a href="{{ route('occasions.show', $bracket->list) }}" class="{{ $main }} shrink-0">{{ __('occasions.done') }}</a>
+                @include('tree.search-menu', $searchOptions)
+                <a data-picking-done href="{{ route('occasions.show', $bracket->list) }}" class="{{ $main }} shrink-0">{{ __('occasions.done') }}</a>
             </section>
         @endif
         <div class="flex flex-col gap-4 lg:-order-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
@@ -34,12 +36,15 @@
                     @endforeach
                 </p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-                @include('tree.search', ['searchIn' => 'memorials.family.both', 'keep' => [...($bracket->partner ? ['with' => $bracket->partner->slug] : []), ...$bracket->listKey()], 'list' => $bracket->list, 'urlOf' => $bracket->url(...)])
+            <div class="relative flex flex-wrap items-center gap-3">
+                @unless ($bracket->list)
+                    @include('tree.search-menu', $searchOptions)
+                @endunless
                 @if ($tree->you && ! $tree->you->is($chosen))
                     <a href="{{ $bracket->url($tree->you) }}" data-tree-go class="{{ $outline }}">{{ __('tree.to_me') }}</a>
                 @endif
                 @unless ($bracket->list)
+                    @include('tree.occasion-links')
                     <a href="{{ $tree->url('memorials.family.tree', ['person' => $chosen->slug]) }}" class="{{ $outline }}">{{ __('tree.whole') }}</a>
                 @endunless
             </div>

@@ -200,6 +200,20 @@ class FamilyTree extends PeopleGraph
         return $this->page->visibility === Visibility::Link && ! $this->isFamily() ? ['key' => $this->page->link_token] : [];
     }
 
+    /** Reuse the same walk for the relationship names and the path to a selected relative. */
+    private ?Kinship $viewerKinship = null;
+
+    public function kinship(Person $middle): Kinship
+    {
+        $words = ($this->isFamily() ? $this->viewer?->kin_words : null) ?? $this->page->owner->kin_words ?? KinWords::Dada;
+
+        if ($this->you !== null) {
+            return $this->viewerKinship ??= new Kinship($this, $this->you, $words);
+        }
+
+        return new Kinship($this, $middle, $words);
+    }
+
     /**
      * What each person is called: from the viewer's own side once they are in the tree,
      * otherwise from the side of the person in the middle.
@@ -208,8 +222,7 @@ class FamilyTree extends PeopleGraph
      */
     public function labels(Person $middle): array
     {
-        $words = ($this->isFamily() ? $this->viewer?->kin_words : null) ?? $this->page->owner->kin_words ?? KinWords::Dada;
-        $kin = new Kinship($this, $this->you ?? $middle, $words);
+        $kin = $this->kinship($middle);
 
         return $this->people->map(fn (Person $person): string => $kin->name($person)
             ?? ($this->you !== null ? __('kinship.you') : ($person->id === $this->root?->id ? __('kinship.middle') : '')))->all();

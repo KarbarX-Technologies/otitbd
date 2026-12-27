@@ -1,11 +1,9 @@
-{{-- A plain form; on the whole tree the script asks for the names while typing. "searchIn", "keep", "urlOf" and "list" are for another drawing. --}}
+{{-- The same GET form works with and without live results. --}}
 @php
-    $list ??= null;
     $searchIn ??= 'memorials.family.tree';
     $keep ??= ['view' => 'branch', ...($layout->isOwnSide() ? [] : ['top' => $layout->top->slug])];
-    $urlOf ??= fn ($person) => $layout->has($person) ? $layout->url($person) : $tree->url('memorials.family.tree', ['person' => $person->slug]);
 @endphp
-<search class="relative z-10 w-full lg:w-80">
+<search class="relative w-full">
     <form method="GET" action="{{ $tree->url($searchIn) }}" data-tree-search class="flex gap-2">
         @foreach ([...$tree->key(), 'person' => $chosen->slug, ...$keep] as $field => $value)
             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
@@ -15,26 +13,9 @@
             <span class="sr-only">{{ __('tree.search') }}</span>
             <input type="search" name="q" value="{{ $typed }}" maxlength="120" autocomplete="off" placeholder="{{ __('tree.search') }}" class="h-11 min-w-0 grow bg-transparent text-ui text-ink outline-none placeholder:text-muted">
         </label>
-        <button type="submit" class="inline-flex min-h-12.5 cursor-pointer items-center rounded-[14px] border border-sage-mid bg-surface-raised px-4 text-ui font-medium text-sage hover:bg-sage-tint">{{ __('tree.search_button') }}</button>
+        <button type="submit" aria-label="{{ __('tree.search_button') }}" class="inline-flex min-h-12.5 cursor-pointer items-center rounded-[14px] border border-sage-mid bg-surface-raised px-4 text-ui font-medium text-sage hover:bg-sage-tint">
+            <span>{{ __('tree.search_button') }}</span>
+        </button>
     </form>
-    <div data-tree-found aria-live="polite">
-        @if ($typed !== '')
-            <div class="absolute inset-x-0 top-14 rounded-[14px] border border-field bg-surface-raised p-1.5 shadow-raised">
-                @foreach ($found->take(8) as $person)
-                    @php($isPick = $list !== null && $tree->mayInvite($person))
-                    @if ($isPick)<div class="kin-pick">@endif
-                    <a href="{{ $urlOf($person) }}" data-tree-go @class(['kin-row', 'is-passed' => ! $words->isLiving($person)])>
-                        <x-tree.badge :words="$words" :person="$person" />
-                        <span class="kin-text"><span class="kin-name">{{ $words->name($person) }}</span><span class="kin-line">{{ $words->line($person) }}</span></span>
-                    </a>
-                    @if ($isPick)<x-tree.tick :list="$list" :person="$person" :name="$words->name($person)" /></div>@endif
-                @endforeach
-                @if ($found->isEmpty())
-                    <p class="px-2.5 py-3 text-meta text-muted">{{ __('tree.search_none') }}</p>
-                @elseif ($found->count() > 8)
-                    <p class="px-2.5 py-2 text-label text-muted">{{ __('tree.search_more', ['count' => $words->number($found->count() - 8)]) }}</p>
-                @endif
-            </div>
-        @endif
-    </div>
+    @include('tree.results')
 </search>
