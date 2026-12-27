@@ -27,6 +27,20 @@ it('shows the home page in Bangla with Bengali numerals', function () {
         ->assertDontSeeText('1948 – 2019');
 });
 
+it('offers a standalone installation covering the whole site', function () {
+    get(route('home'))->assertOk()
+        ->assertSee('rel="manifest" href="/manifest.json"', false)
+        ->assertSee('hidden data-install-banner', false);
+
+    $manifest = json_decode(file_get_contents(public_path('manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+    expect($manifest)->toMatchArray(['id' => '/', 'scope' => '/', 'start_url' => '/', 'display' => 'standalone']);
+    expect(array_column($manifest['icons'], 'sizes'))->toContain('192x192', '512x512');
+    foreach ($manifest['icons'] as $icon) {
+        [$width, $height] = getimagesize(public_path($icon['src']));
+        expect($icon['sizes'])->toBe($width.'x'.$height);
+    }
+});
+
 it('labels every area filter', function () {
     get(route('home'))
         ->assertSee('<label for="filter-district"', false)

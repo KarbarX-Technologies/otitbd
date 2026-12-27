@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'install' => 'OtitBD ইনস্টল করুন',
+    'install_hint' => 'হোম স্ক্রিন থেকে OtitBD খুলুন।',
+    'install_action' => 'ইনস্টল করুন',
+    'install_later' => 'পরে করব',
     'main_menu' => 'প্রধান মেনু',
     'language' => 'ভাষা',
     'languages' => ['bn' => 'বাংলা', 'en' => 'English'],

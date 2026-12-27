@@ -30,6 +30,7 @@
                             <li><a href="{{ route('my.family') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('tree.menu') }}</a></li>
                             <li><a href="{{ route('occasions.index') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('occasions.menu') }}</a></li>
                         @endif
+                        <li hidden data-install-option><button type="button" data-install class="min-h-11 w-full rounded-field px-3 text-left text-ui hover:bg-sage-tint">{{ __('site.install') }}</button></li>
                         <li><a href="{{ route('account.edit') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('account.title') }}</a></li>
                         @can('admin')
                             <li><a href="{{ route('admin.dashboard') }}" class="flex min-h-11 items-center rounded-field px-3 text-ui whitespace-nowrap hover:bg-sage-tint">{{ __('admin.title') }}</a></li>

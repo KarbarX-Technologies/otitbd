@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'install' => 'Install OtitBD',
+    'install_hint' => 'Open OtitBD from your home screen.',
+    'install_action' => 'Install',
+    'install_later' => 'Maybe later',
     'main_menu' => 'Main menu',
     'language' => 'Language',
     'languages' => ['bn' => 'বাংলা', 'en' => 'English'],

@@ -7,6 +7,7 @@
         </div>
 
         <nav aria-label="{{ __('site.footer_menu') }}" class="grid grid-cols-2 gap-x-3 md:row-span-2 md:flex md:flex-wrap md:gap-x-8">
+            <button type="button" hidden data-install-option data-install class="min-h-11 text-left text-base font-medium text-sage">{{ __('site.install') }}</button>
             @foreach (['about', 'ledger', 'privacy', 'contact'] as $page)
                 <a href="{{ route($page) }}" class="inline-flex min-h-11 items-center text-base text-body hover:text-sage">{{ __("site.$page") }}</a>
             @endforeach

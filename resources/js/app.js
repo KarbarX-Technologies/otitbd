@@ -5,6 +5,7 @@ import claimUpload from './claim-upload.js';
 import './family-tree.js';
 import './tree-search.js';
 import './family-bracket.js';
+import './install-app.js';
 
 /* Alpine ships inside Livewire; register before it starts. */
 document.addEventListener('alpine:init', () => {

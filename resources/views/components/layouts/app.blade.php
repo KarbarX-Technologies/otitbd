@@ -18,7 +18,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="manifest" href="/site.webmanifest">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="{{ $scene?->skyColour() ?? '#f7f3ea' }}">
     @fonts(['noto-sans-bengali', $scene ? 'noto-serif-bengali-scene' : 'noto-serif-bengali'])
     @vite(['resources/css/app.css', 'resources/js/app.js', ...($scene ? ['resources/css/scene.css', 'resources/js/scene.js'] : [])])
@@ -30,6 +31,15 @@
     @endif
 
     <x-site-header />
+
+    <aside hidden data-install-banner aria-label="{{ __('site.install') }}" class="relative z-10 mx-auto mt-3 w-full max-w-lg px-4">
+        <div class="flex items-center gap-2 rounded-panel border border-line bg-surface-raised py-2 pr-1 pl-3 shadow-card">
+            <img src="/android-chrome-192x192.png" loading="lazy" width="36" height="36" alt="" class="size-9 shrink-0 rounded-lg">
+            <p class="grow text-meta leading-snug text-ink">{{ __('site.install_hint') }}</p>
+            <button type="button" data-install class="min-h-11 shrink-0 rounded-full bg-sage px-3 text-meta font-semibold text-surface-raised">{{ __('site.install_action') }}</button>
+            <button type="button" data-install-dismiss aria-label="{{ __('site.install_later') }}" class="size-11 shrink-0 rounded-full text-2xl text-muted">×</button>
+        </div>
+    </aside>
 
     <main class="flex grow flex-col">
         {{ $slot }}
