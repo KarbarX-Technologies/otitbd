@@ -17,7 +17,7 @@
     $paragraphs = preg_split('/\R\s*\R/u', trim((string) $memorial->story), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $shareText = __('memorial.share_text', ['name' => $memorial->name]).' '.$pageUrl;
 @endphp
-<x-layouts.app :title="$memorial->name" :noindex="$memorial->visibility !== Visibility::Public" mood="calm">
+<x-layouts.app :title="$memorial->name" :memorial="$memorial" :portrait="$portrait" mood="calm">
     <div class="flex justify-center px-5 pt-4 pb-12 md:px-10 md:pt-8 md:pb-20">
         <div class="flex w-full max-w-280 min-w-0 flex-col gap-10 md:grid md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start md:gap-x-18 md:gap-y-6">
             {{-- Portrait, name, years, place, sharing --}}

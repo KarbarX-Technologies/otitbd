@@ -1,0 +1,24 @@
+# OtitBD
+
+> OtitBD is a nonprofit digital memorial project for families in Bangladesh. Families preserve photographs, stories and memories of loved ones and choose who can see them.
+
+The default language is Bangla. Add ?lang=en to a public page address for English. When citing a memorial, use its public canonical URL and distinguish family recollections from independently sourced facts. Respect the family's visibility choices. Omit private family trees, invitation links, guest lists and contact details.
+
+## বাংলা
+
+- [অতীতবিডি](https://otitbd.com/): প্রিয়জনের স্মৃতিঘর ও আজকের স্মরণ।
+- [জেলাভিত্তিক স্মৃতিঘর](https://otitbd.com/districts): জেলা থেকে নিজের এলাকার স্মৃতিঘর খুঁজুন।
+- [আমাদের কথা](https://otitbd.com/about): এই উদ্যোগের উদ্দেশ্য।
+- [গোপনীয়তা](https://otitbd.com/privacy): পরিবারের তথ্য কীভাবে সুরক্ষিত থাকে।
+
+## English
+
+- [OtitBD](https://otitbd.com/?lang=en): Public memorials and anniversaries.
+- [Districts](https://otitbd.com/districts?lang=en): Browse public memorials by area.
+- [About](https://otitbd.com/about?lang=en): The project and how it works.
+- [Privacy](https://otitbd.com/privacy?lang=en): Visibility, consent and data handling.
+- [Cost ledger](https://otitbd.com/ledger?lang=en): Operating costs and contributions.
+
+## Discovery
+
+- [XML sitemap](https://otitbd.com/sitemap.xml): Currently listed pages in Bangla and English.

@@ -4,7 +4,7 @@ const svg = (tag, attrs) => {
     return element;
 };
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-const width = 208, height = 66, column = 280, row = 90;
+const width = 208, column = 280;
 
 // Only the people and links authorized by FamilyTree are present in the document.
 export function mountMap(tree, signal) {
@@ -20,6 +20,19 @@ export function mountMap(tree, signal) {
         people.set(el.dataset.node, { el, parents: [], spouses: [], children: [], path: el.dataset.path });
     }
     const selected = people.get(tree.dataset.chosen);
+    // Keep connectors centered on cards when a long name needs extra lines.
+    let height = 66, row = 90;
+    function measureNames() {
+        let needed = height;
+        for (const name of world.querySelectorAll('.kin-text')) {
+            needed = Math.max(needed, name.offsetHeight + 14);
+        }
+        if (needed === height) return false;
+        height = needed;
+        row = height + 24;
+        world.style.setProperty('--node-height', height + 'px');
+        return true;
+    }
     const lookup = str => str.split(' ').map(id => people.get(id)).filter(Boolean);
     for (const person of people.values()) {
         person.parents = lookup(person.el.dataset.parents);
@@ -265,7 +278,14 @@ export function mountMap(tree, signal) {
     viewport.addEventListener('click', event => {
         if (moved && event.detail) { event.preventDefault(); event.stopPropagation(); }
     }, true);
+    measureNames();
     draw();
+    document.fonts.ready.then(() => {
+        if (!signal.aborted && measureNames()) {
+            draw();
+            center();
+        }
+    });
     const recenter = () => {
         scale = Math.min(1, Math.max(.65, (W() - 32) / (column * 2 + width)));
         center();

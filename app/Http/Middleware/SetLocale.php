@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PublicPages;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +16,11 @@ class SetLocale
 
     public function handle(Request $request, Closure $next): Response
     {
+        $language = $request->query('lang');
+        if ($request->isMethod('GET') && in_array($language, self::SUPPORTED, true)
+            && ($request->routeIs('memorials.show') || isset(PublicPages::DESCRIPTIONS[$request->route()?->getName()]))) {
+            $request->session()->put('locale', $language);
+        }
         $locale = $request->session()->get('locale');
 
         if (in_array($locale, self::SUPPORTED, true)) {

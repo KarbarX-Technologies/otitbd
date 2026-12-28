@@ -24,7 +24,7 @@ class FamilyBracket
 
     public const COLUMN = 262;
 
-    public const ROW = 52;
+    public const ROW = 74;
 
     public const LABEL = 26;
 

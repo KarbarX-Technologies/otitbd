@@ -20,7 +20,7 @@ function mountFocus(tree, signal) {
                 const rect = bounds(card);
                 if (rect.width && rect.left >= left - 1 && rect.right <= right + 1) {
                     visible.set(card.firstElementChild.dataset.focusPerson, {
-                        x: rect.left + rect.width / 2 - base.left, y: rect.top - base.top,
+                        x: rect.left + rect.width / 2 - base.left, y: rect.top - base.top + focus.scrollTop,
                         w: rect.width, h: rect.height, card,
                     });
                 }
@@ -54,9 +54,9 @@ function mountFocus(tree, signal) {
             const total = rank.children.length;
             const available = band.clientWidth;
             const mobile = matchMedia('(width < 64rem)').matches;
-            const pages = !mobile && (side ? total > 1 : total * 158 - 10 > available);
+            const pages = !mobile && (side ? total > 1 : total * 182 - 10 > available);
             band.classList.toggle('is-paged', pages);
-            const count = side ? 1 : Math.max(1, Math.min(total, Math.floor((rank.clientWidth + 10) / 158)));
+            const count = side ? 1 : Math.max(1, Math.min(total, Math.floor((rank.clientWidth + 10) / 182)));
             const maxWidth = pages ? Infinity : side ? 232 : 186;
             rank.style.setProperty('--rank-width', Math.min(maxWidth, (rank.clientWidth + 10) / count - 10) + 'px');
         }

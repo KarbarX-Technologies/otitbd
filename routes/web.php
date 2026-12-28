@@ -26,11 +26,14 @@ use App\Http\Controllers\PageRequestController;
 use App\Http\Controllers\PersonController;
 use App\Http\Controllers\RelativeRequestController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\FamilyTreeOn;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('/sitemap-{part}.xml', SitemapController::class)->whereNumber('part')->name('sitemap.part');
 
 Route::get('/locale/{locale}', LocaleController::class)
     ->whereIn('locale', SetLocale::SUPPORTED)

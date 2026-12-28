@@ -1,4 +1,4 @@
-@props(['title' => null, 'noindex' => false, 'mood' => 'quiet', 'scene' => null, 'shore' => null])
+@props(['title' => null, 'noindex' => false, 'mood' => 'quiet', 'scene' => null, 'shore' => null, 'memorial' => null, 'portrait' => null])
 {{--
     mood: how much of the scene stands behind the page.
       full: the home page. quiet: pages to read. calm: a memorial. still: forms, nothing moves. off: the admin panel.
@@ -10,10 +10,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    @if ($noindex)
+    @if ($noindex || ! App\Support\PublicPages::indexable(request()->route()?->getName(), $memorial))
         <meta name="robots" content="noindex">
+        <title>{{ $title ? $title.' · OtitBD' : 'OtitBD' }}</title>
+    @else
+        @include('components.layouts.metadata')
     @endif
-    <title>{{ $title ? $title.' · OtitBD' : 'OtitBD' }}</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
