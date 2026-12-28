@@ -24,7 +24,7 @@ return [
     'next' => 'Next page',
     'page_of' => 'Page :page of :last',
     'name_label' => 'Name of your loved one',
-    'placeholder' => 'Type the name of your loved one',
+    'placeholder' => 'Search by name',
     'submit' => 'Search',
     'area_hint' => 'Choose an area if you like: district, upazila, union, village',
     'district' => 'District',

@@ -18,6 +18,7 @@
                 <a href="{{ route('occasions.create') }}" class="{{ $main }}">{{ __('occasions.create') }}</a>
             @else
                 <p class="text-center">{{ __('occasions.need_tree') }}</p>
+                <a href="{{ route('my.family') }}" class="{{ $main }}">{{ __('guides.tree.action') }}</a>
             @endif
             @if ($occasions->isEmpty() && $canMake)
                 <p class="text-center">{{ __('occasions.none') }}</p>

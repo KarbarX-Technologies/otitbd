@@ -5,13 +5,27 @@
 <x-layouts.app :title="__('home.title')" mood="full" :scene="$scene">
     {{-- Title and search --}}
     <section class="hero" data-p=".09">
-        <h1>{{ __('home.title') }}</h1>
-        <p class="mx-auto mt-3 max-w-155 text-balance text-ink">{{ __('home.intro') }}
-            <a href="{{ route('memorials.create') }}" class="py-2.5 font-semibold whitespace-nowrap text-ink underline underline-offset-5">{{ __('home.hero_create') }}</a>
-        </p>
-
-        <div class="glass search-panel mt-5 text-left">
-            <p class="flex flex-wrap items-center gap-x-2 px-3.5 pt-1 pb-2 text-label leading-normal text-muted">
+        @if (config('features.family_tree'))
+            <h1>{{ __('guides.title') }}</h1>
+            <p class="mt-3 text-balance text-ink">{{ __('guides.intro') }}</p>
+            <nav class="family-choices" aria-label="{{ __('guides.other') }}">
+                @foreach (['memorials', 'tree', 'guests'] as $feature)
+                    <a href="{{ route('guide.'.$feature) }}" class="glass lift">
+                        <span class="family-art art-{{ $feature }}" aria-hidden="true"></span>
+                        <span>{{ __("guides.$feature.title") }}</span>
+                        <x-icon name="arrow-right" class="size-5 shrink-0 text-sage" />
+                    </a>
+                @endforeach
+            </nav>
+        @else
+            <h1>{{ __('home.title') }}</h1>
+            <p class="mx-auto mt-3 max-w-155 text-balance text-ink">{{ __('home.intro') }}
+                <a href="{{ route('guide.memorials') }}" class="py-2.5 font-semibold whitespace-nowrap text-ink underline underline-offset-5">{{ __('home.hero_create') }}</a>
+            </p>
+        @endif
+        <div class="glass search-panel mx-auto mt-6 text-left">
+            <livewire:search-form />
+            <p class="scene-weather flex items-center gap-x-2 text-label leading-normal text-muted">
                 <x-icon name="pin" class="size-4" />
                 <strong class="font-semibold text-ink">{{ __('home.scene_place') }}</strong>
                 <span data-theme-words>{{ $scene->words() }}</span>
@@ -20,9 +34,7 @@
                     <span>{{ __("home.weather.{$scene->weather}") }}, @digits(__('home.temperature', ['degrees' => $scene->temperature]))</span>
                 @endif
             </p>
-            <livewire:search-form />
         </div>
-        <p class="mt-2.5 text-label text-ink" aria-hidden="true">{{ __('search.area_hint') }}</p>
     </section>
 
     {{-- আজ স্মরণে: only public pages whose family agreed (enforced in HomeController's query) --}}
@@ -71,6 +83,8 @@
             </div>
         @endif
     </section>
+
+    <x-scene.nest />
 
     {{-- Browse by village --}}
     <section aria-labelledby="villages-heading" class="band">
@@ -140,20 +154,6 @@
             </ul>
         </section>
     @endif
-
-    {{-- How it works --}}
-    <section aria-labelledby="how-heading" class="band">
-        <h2 id="how-heading" class="section-title mb-9 text-center" data-rv="in">{{ __('home.how_heading') }}</h2>
-        <ol class="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-7 gap-y-9">
-            @foreach ([1, 2, 3] as $step)
-                <li class="text-center" data-rv="in" style="animation-delay: {{ $loop->index * 0.16 }}s">
-                    <span aria-hidden="true" class="step-leaf">@digits($step)</span>
-                    <h3 class="mt-4 mb-1 text-xl">{{ __("home.step_{$step}_title") }}</h3>
-                    <p class="mx-auto max-w-68 text-balance">{{ __("home.step_{$step}_text") }}</p>
-                </li>
-            @endforeach
-        </ol>
-    </section>
 
     {{-- Transparency --}}
     <section aria-labelledby="open-heading" class="band">

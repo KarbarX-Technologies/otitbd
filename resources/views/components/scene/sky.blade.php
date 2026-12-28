@@ -20,6 +20,9 @@
         <div class="mist" style="left: -10%; top: 640px; height: 130px"></div>
         <div class="mist" style="left: -20%; top: 740px; height: 150px"></div>
         <div class="mist cloud" style="left: -10%; top: 40px; height: 420px"></div>
+        <div class="village"></div>
+        <div class="kash"></div>
+        <div data-birds></div>
         <canvas class="trunk" data-k="trunk" data-p=".06" data-m="10"></canvas>
         <canvas class="far" data-k="far" data-p=".16" data-m="7"></canvas>
     @else

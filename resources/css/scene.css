@@ -104,19 +104,6 @@
 .section-title { font-size: clamp(28px, 3vw, 40px); }
 .scene .kicker { margin-top: 4px; font-family: var(--font-sans); font-size: 17px; font-weight: 400; color: var(--mute); }
 
-.step-leaf {
-    display: block;
-    width: 60px;
-    height: 60px;
-    margin: 0 auto;
-    border-radius: 4px 100%;
-    background: var(--btn);
-    color: var(--btn-ink);
-    font-size: 23px;
-    font-weight: 600;
-    line-height: 60px;
-}
-
 .button-main {
     display: inline-flex;
     align-items: center;
@@ -707,3 +694,138 @@
 .kin-map.is-tiny .kin-badge { display: none; }
 .kin-map.is-tiny .kin-links path { vector-effect: non-scaling-stroke; stroke-width: 1; }
 .kin-map.is-tiny .kin-links .route { stroke-width: 2.5; }
+
+/* One small sheet serves the three entry points and their inside pages. */
+.family-art {
+    display: block; width: 160px; aspect-ratio: 600/580; flex: none;
+    background: url('../art/family.webp') no-repeat 48% 50% / 256% auto;
+}
+.art-memorials { background-position-x: -4%; clip-path: polygon(7% 0, 81% 0, 81% 59%, 93% 86%, 93% 100%, 7% 100%); }
+.art-tree { clip-path: polygon(2% 0, 99% 0, 99% 100%, 14% 100%, 14% 80%, 2% 64%); }
+.art-guests { background-position-x: 103%; clip-path: inset(0 0 0 14%); }
+.hero:has(.family-choices) { max-width: 1000px; padding-block: clamp(95px, 8vw, 125px) 114px; }
+.family-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 32px auto 0; }
+.family-choices a {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px;
+    padding: 18px 8px; border-radius: 26px; color: var(--ink); font: 600 clamp(20px, 1.75vw, 25px)/1.5 var(--font-serif);
+}
+.family-choices a:hover { border-color: var(--link); }
+.family-choices .family-art { margin-inline: calc(50% - 80px); }
+.guide-lead { display: flex; align-items: center; gap: 26px; }
+.search-panel { position: relative; max-width: 670px; }
+.search-panel:has(details[open]) { max-width: 860px; }
+.search-panel [name=q] { height: 44px; font-size: 17px; }
+.search-panel [type=submit] { height: 44px; font-size: 16px; }
+.scene-weather { position: absolute; bottom: 19px; right: 22px; }
+.search-panel:has(details[open]) .scene-weather { display: none; }
+.area-toggle[open] summary svg { transform: rotate(180deg); }
+.village, .kash, .bulbul::before { background-image: url('../art/village.webp'); background-repeat: no-repeat; pointer-events: none; }
+.village { width: max(100%, 980px); top: 455px; left: 50%; transform: translateX(-50%); aspect-ratio: 5; background-size: 100% auto; opacity: .78; }
+.kash { width: clamp(100px, 17vw, 290px); top: 570px; left: -1%; aspect-ratio: 1.08; background-size: 206% auto; background-position: left bottom; mask-image: linear-gradient(black 75%, transparent); }
+.nest-branch { position: relative; pointer-events: none; }
+.bulbul { position: absolute; width: min(16vw, 235px); right: 0; bottom: -115px; aspect-ratio: 480/390; transform-origin: 100% 31%; mask-image: linear-gradient(black 88%, transparent); }
+/* Keep the watercolor branch and woven rim beneath the articulated birds. */
+.bulbul::before {
+    content: ''; position: absolute; inset: 0; background-size: 200% auto; background-position: right bottom;
+    clip-path: polygon(0 0, 37% 0, 37% 29%, 30% 37%, 30% 44%, 26% 46%, 33% 54%,
+        48% 54%, 61% 49%, 65% 45%, 66% 55%, 73% 50%, 72% 33%, 100% 0, 100% 100%, 86% 100%,
+        86% 50%, 81% 49%, 74% 57%, 80% 100%, 0 100%);
+}
+.bulbul svg { position: relative; overflow: visible; width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+    .scene:not(.light) .bulbul { animation: branch-breeze 12s ease-in-out infinite; }
+    .scene[data-wind=windy] .bulbul { animation-duration: 5.8s; }
+    .scene[data-wind=still] .bulbul { animation: none; }
+    .bulbul-body { transform-origin: 296px 171px; animation: bulbul-lean 12s ease-in-out infinite; }
+    .bulbul-head { transform-origin: 248px 89px; animation: look-around 12s ease-in-out infinite; }
+    .bulbul-tail { transform-origin: 336px 166px; animation: tail-flick 12s ease-in-out infinite; }
+    .bulbul-wing { transform-origin: 270px 82px; animation: wing-settle 12s ease-in-out infinite; }
+    .bulbul-bill { transform-origin: 218px 88px; animation: chirp 12s ease-in-out infinite; }
+    .bulbul-eye { transform-origin: 233px 76px; animation: blink 6s linear infinite; }
+    .nestling { transform-origin: 20px 60px; animation: reach 12s ease-in-out infinite; }
+    .chick-bill { transform-origin: 37px 2px; animation: beg 12s ease-in-out infinite; }
+    .nestling-2, .nestling-2 .chick-bill { animation-delay: .55s; }
+    .scene:is(.light, [data-theme=night]) .bulbul svg * { animation: none; }
+}
+@keyframes branch-breeze {
+    0%, 100% { transform: rotate(-.45deg); }
+    34% { transform: rotate(.85deg); }
+    56% { transform: rotate(.1deg); }
+    76% { transform: rotate(.56deg); }
+}
+@keyframes bulbul-lean {
+    0%, 25%, 53%, 100% { transform: rotate(0); }
+    35%, 44% { transform: rotate(-16deg); }
+    40% { transform: rotate(-13deg); }
+    80% { transform: rotate(2deg); }
+}
+@keyframes look-around {
+    0%, 8%, 22%, 54%, 90%, 100% { transform: rotate(0); }
+    10%, 17%, 72%, 78% { transform: rotate(12deg); }
+    28%, 39% { transform: rotate(-16deg); }
+    34%, 44% { transform: rotate(-30deg); }
+    60%, 68% { transform: rotate(-7deg); }
+}
+@keyframes tail-flick {
+    0%, 15%, 20%, 27%, 52%, 76%, 83%, 100% { transform: rotate(0); }
+    17%, 80% { transform: rotate(-12deg); }
+    36%, 43% { transform: rotate(9deg); }
+}
+@keyframes wing-settle {
+    0%, 51%, 59%, 100% { transform: rotate(0); }
+    54%, 57% { transform: rotate(-7deg); }
+}
+@keyframes blink {
+    0%, 28%, 31%, 87%, 90%, 100% { transform: scaleY(1); }
+    29.5%, 88.5% { transform: scaleY(.08); }
+}
+@keyframes chirp {
+    0%, 11%, 14%, 17%, 73%, 76%, 100% { transform: rotate(0); }
+    12.5%, 15%, 74% { transform: rotate(-18deg); }
+}
+@keyframes reach {
+    0%, 15%, 53%, 70%, 80%, 100% { transform: translateY(9px); }
+    22%, 31%, 41%, 74% { transform: translateY(-6px) rotate(-7deg); }
+    26%, 36%, 46% { transform: translateY(3px); }
+}
+@keyframes beg {
+    0%, 17%, 27%, 38%, 50%, 71%, 78%, 100% { transform: rotate(0); }
+    22%, 32%, 43%, 74% { transform: rotate(39deg); }
+}
+.scene[data-theme=night] :is(.village, .kash, .bulbul) { filter: brightness(.5) saturate(.6) hue-rotate(40deg); }
+.scene[data-theme=night] .family-art { filter: brightness(.88); }
+.sky .flight { left: 0; color: #35493e; opacity: .72; }
+.flight svg { overflow: visible; }
+.flight path { animation: wingbeat .62s ease-in-out infinite alternate; transform-origin: 0 0; }
+@keyframes wingbeat { 0%, 35% { transform: scaleY(1); } 100% { transform: scaleY(-.58); } }
+@media (max-width: 1250px) {
+    .bulbul { bottom: 8px; width: 144px; }
+    .nest-branch { margin-top: 42px; }
+}
+@media (max-width: 760px) {
+    .hero:has(.family-choices) { padding-block: 104px 85px; max-width: 530px; }
+    .family-choices { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 23px; }
+    .family-choices a { font-size: clamp(18px, 5vw, 22px); padding: 8px 15px 8px 9px; gap: 12px; border-radius: 20px; text-align: left; flex-wrap: nowrap; justify-content: start; }
+    .family-choices .family-art { width: clamp(58px, 18vw, 84px); margin: 0; }
+    .family-choices svg { margin-left: auto; }
+    .guide-lead { flex-direction: column; gap: 12px; text-align: center; }
+    .guide-lead .family-art { width: 128px; }
+    .sky .village { display: none; }
+    .family-choices::before {
+        content: ''; display: block; height: 88px; margin: -10px -16px -6px;
+        background: url('../art/village.webp') center top / 490px auto no-repeat;
+        mask-image: linear-gradient(black 85%, transparent);
+    }
+    .scene[data-theme=night] .family-choices::before { filter: brightness(.45) saturate(.55) hue-rotate(40deg); }
+    .kash { top: 851px; }
+    .search-panel [name=q] { font-size: 15px; }
+    .search-panel [type=submit] { padding-inline: 13px; }
+    .scene[data-mood=full] .trunk { right: -25vw; }
+    .nest-branch { margin-top: 65px; }
+    .scene-weather { font-size: 13px; right: 14px; gap: 4px; }
+    .scene-weather span:last-child:not([data-theme-words]), .scene-weather [aria-hidden] { display: none; }
+}
+@media (width < 360px) {
+    .scene-weather { display: none; }
+    .family-choices a { gap: 7px; }
+}

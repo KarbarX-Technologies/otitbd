@@ -9,6 +9,9 @@ final class PublicPages
     /** Indexable routes and the copy describing each page. */
     public const DESCRIPTIONS = [
         'home' => 'seo.home_description',
+        'guide.memorials' => 'guides.memorials.intro',
+        'guide.tree' => 'guides.tree.intro',
+        'guide.guests' => 'guides.guests.intro',
         'districts.index' => 'seo.districts_description',
         'about' => 'about.lead',
         'privacy' => 'privacy.summary',

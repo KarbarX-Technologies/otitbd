@@ -34,6 +34,9 @@ final class SitemapController
         } else {
             if ($part === null || $part === 1) {
                 foreach (PublicPages::DESCRIPTIONS as $route => $description) {
+                    if (! config('features.family_tree') && in_array($route, ['guide.tree', 'guide.guests'], true)) {
+                        continue;
+                    }
                     if ($route !== 'notable.index' || NotableSection::enabled()) {
                         $this->add($xml, route($route));
                     }

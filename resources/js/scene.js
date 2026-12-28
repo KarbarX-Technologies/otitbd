@@ -36,7 +36,7 @@ function rng(seed) {
 /* ---------- Brushes ---------- */
 
 function leaf(g, x, y, length, angle, colours) {
-    const width = length * 0.36;
+    const width = length * (0.34 + 0.045 * Math.sin(angle * 5));
     g.save();
     g.translate(x, y);
     g.rotate(angle);
@@ -44,7 +44,7 @@ function leaf(g, x, y, length, angle, colours) {
         g.fillStyle = colours[i];
         g.beginPath();
         g.moveTo(0, 0);
-        g.bezierCurveTo(length * 0.16, side * width * 1.2, length * 0.66, side * width, length, 0);
+        g.bezierCurveTo(length * 0.16, side * width * 1.2, length * 0.67, side * width, length, 0);
         g.lineTo(0, 0);
         g.fill();
     });
@@ -54,6 +54,15 @@ function leaf(g, x, y, length, angle, colours) {
         g.beginPath();
         g.moveTo(0, 0);
         g.lineTo(length * 0.92, 0);
+        if (length > 18) {
+            for (const side of [-1, 1]) {
+                for (let i = 1; i <= 3; i++) {
+                    const start = length * i * .17;
+                    g.moveTo(start, 0);
+                    g.quadraticCurveTo(start + length * .08, side * width * .4, start + length * .24, side * width * (.85 - i * .12));
+                }
+            }
+        }
         g.stroke();
     }
     g.restore();
@@ -680,6 +689,48 @@ function watchSpeed() {
     setTimeout(() => requestAnimationFrame(next), 1500);
 }
 
+// Only a few distant birds at a time, confined to the open sky above the title.
+function watchBirds(sky) {
+    let timer;
+    function schedule() {
+        clearTimeout(timer);
+        sky.replaceChildren();
+        if (document.hidden || calm.matches || navigator.connection?.saveData) return;
+        timer = setTimeout(cross, 2400 + Math.random() * 2500);
+    }
+    function cross() {
+        if (!isNight() && !root.classList.contains('light') && root.dataset.weather !== 'rain' && window.scrollY < 100) {
+            const flock = document.createElement('div');
+            flock.className = 'flight';
+            const count = 1 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < count; i++) {
+                const bird = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                bird.setAttribute('width', '28');
+                bird.setAttribute('height', '14');
+                bird.style.translate = '0 ' + (Math.random() * 12) + 'px';
+                const wings = document.createElementNS(bird.namespaceURI, 'path');
+                wings.setAttribute('d', 'M0 0 Q5 -3 10 1 Q15 -3 20 0 Q14 -1 10 4 Q6 -1 0 0');
+                wings.setAttribute('fill', 'currentColor');
+                wings.style.animationDelay = -Math.random() + 's';
+                bird.append(wings);
+                flock.append(bird);
+            }
+            sky.append(flock);
+            const y = 102 + Math.random() * 15;
+            const animation = flock.animate([
+                { transform: `translate(-100px, ${y}px)` },
+                { transform: `translate(48vw, ${y - 15}px)` },
+                { transform: `translate(105vw, ${y + 12}px)` },
+            ], { duration: phone.matches ? 7800 : 13500, direction: Math.random() < .5 ? 'normal' : 'reverse' });
+            animation.onfinish = () => flock.remove();
+        }
+        timer = setTimeout(cross, 36000 + Math.random() * 39000);
+    }
+    document.addEventListener('visibilitychange', schedule);
+    calm.addEventListener('change', schedule);
+    schedule();
+}
+
 /* ---------- Start ---------- */
 
 const canvases = () => document.querySelectorAll('canvas[data-k]');
@@ -738,6 +789,7 @@ function followClock() {
 }
 
 furnish();
+if (isFull) watchBirds(document.querySelector('[data-birds]'));
 watch();
 measure();
 followClock();

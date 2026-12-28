@@ -32,6 +32,11 @@ use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::view('/memorials', 'guide', ['feature' => 'memorials'])->name('guide.memorials');
+Route::middleware(FamilyTreeOn::class)->group(function () {
+    Route::view('/family-tree', 'guide', ['feature' => 'tree'])->name('guide.tree');
+    Route::view('/guest-lists', 'guide', ['feature' => 'guests'])->name('guide.guests');
+});
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/sitemap-{part}.xml', SitemapController::class)->whereNumber('part')->name('sitemap.part');
 

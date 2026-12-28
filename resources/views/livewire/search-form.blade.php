@@ -8,6 +8,10 @@
         <button type="submit" class="inline-flex h-13 shrink-0 cursor-pointer items-center justify-center rounded-[13px] bg-sage px-4.5 text-md font-medium text-surface-raised hover:bg-sage-dark md:h-15 md:px-8.5 md:text-[19px]">{{ __('search.submit') }}</button>
     </div>
 
+    @if ($layout === 'home')
+        <details class="area-toggle" wire:ignore.self>
+            <summary class="inline-flex min-h-11 cursor-pointer items-center gap-1 px-3 text-label font-medium text-sage">{{ __('guides.area') }} <x-icon name="chevron-down" class="size-4" /></summary>
+    @endif
     <fieldset @class(['min-w-0', 'md:col-start-1 md:row-span-2 md:row-start-1 md:self-start md:rounded-card md:border md:border-line md:bg-surface md:p-6' => $layout === 'results'])>
         <legend class="sr-only">{{ __('search.area_hint') }}</legend>
         @if ($layout === 'results')
@@ -38,4 +42,7 @@
             @endif
         </div>
     </fieldset>
+    @if ($layout === 'home')
+        </details>
+    @endif
 </form>
