@@ -10,7 +10,8 @@
 <a href="{{ route('memorials.show', $memorial->slug) }}"
     class="flex flex-col gap-3.5 rounded-card border border-line bg-surface p-4 text-body shadow-card hover:border-sage-mid md:flex-row md:items-center md:gap-6 md:p-5">
     <span class="flex items-start gap-3.5 md:contents">
-        <x-portrait-placeholder :tone="$tone" class="w-19 rounded-[10px] md:w-23 md:rounded-field" />
+        <x-portrait :src="$memorial->portrait?->thumbUrl() ?? $memorial->portrait?->url()" :tone="$tone"
+            class="w-19 rounded-[10px] md:w-23 md:rounded-field" />
         <span class="flex min-w-0 flex-col gap-0.5 md:hidden">
             <span class="font-serif text-[19px] leading-normal font-medium text-ink">{{ $memorial->name }}</span>
             <x-life-years :memorial="$memorial" class="text-ui leading-[1.6] tracking-[0.02em] text-gold" />

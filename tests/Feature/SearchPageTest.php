@@ -1,6 +1,10 @@
 <?php
 
+use App\Enums\Audience;
 use App\Enums\DatePrecision;
+use App\Enums\MediaKind;
+use App\Enums\MediaStatus;
+use App\Models\Media;
 use App\Models\Memorial;
 use App\Models\Union;
 
@@ -28,6 +32,39 @@ it('lists what it found, with Bengali numerals and the place', function () {
         ->assertSee('আনু. ১৯৫০ – ২০১৯')
         ->assertDontSee('মৃত্যু ২০১৯')
         ->assertSee('<meta name="robots" content="noindex">', false);
+});
+
+it('shows the first ready public portrait in the family’s chosen order', function () {
+    $page = Memorial::factory()->create();
+    $later = Media::factory()->for($page)->create(['position' => 3]);
+    $portrait = Media::factory()->for($page)->create(['position' => 2]);
+
+    get(route('search', ['q' => 'rahima']))->assertOk()
+        ->assertSee('src="'.$portrait->thumbUrl().'"', false)
+        ->assertDontSee((string) $portrait->path)
+        ->assertDontSee((string) $later->thumb_path);
+});
+
+it('keeps the placeholder when a result has no publishable photo', function () {
+    $page = Memorial::factory()->create();
+    $media = Media::factory()->for($page)->createMany([
+        ['audience' => Audience::Family],
+        ['audience' => Audience::Waiting],
+        ['status' => MediaStatus::Failed],
+        ['kind' => MediaKind::Video],
+    ]);
+
+    $response = get(route('search', ['q' => 'rahima']))->assertOk()
+        ->assertSee($page->name)->assertSee('viewBox="0 0 80 100"', false);
+    foreach ($media as $item) {
+        $response->assertDontSee((string) $item->thumb_path)->assertDontSee((string) $item->path);
+    }
+});
+
+it('uses the public photo when a thumbnail is unavailable', function () {
+    $photo = Media::factory()->create(['thumb_path' => null]);
+
+    get(route('search', ['q' => 'rahima']))->assertOk()->assertSee('src="'.$photo->url().'"', false);
 });
 
 it('says which year it is when only one is known', function () {

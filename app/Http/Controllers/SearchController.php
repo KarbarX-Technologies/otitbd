@@ -26,7 +26,7 @@ class SearchController extends Controller
         $asked = $text !== '' || $village !== '' || $district !== null;
 
         $results = $search->query($text, $district?->id, $upazila?->id, $union?->id, $village)
-            ->with(['district', 'upazila', 'union'])
+            ->with(['district', 'upazila', 'union', 'portrait'])
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
