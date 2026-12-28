@@ -722,7 +722,7 @@
 .village, .kash, .bulbul::before { background-image: url('../art/village.webp'); background-repeat: no-repeat; pointer-events: none; }
 .village { width: max(100%, 980px); top: 455px; left: 50%; transform: translateX(-50%); aspect-ratio: 5; background-size: 100% auto; opacity: .78; }
 .kash { width: clamp(100px, 17vw, 290px); top: 570px; left: -1%; aspect-ratio: 1.08; background-size: 206% auto; background-position: left bottom; mask-image: linear-gradient(black 75%, transparent); }
-.nest-branch { position: relative; pointer-events: none; }
+.nest-branch { position: relative; overflow-x: clip; pointer-events: none; }
 .bulbul { position: absolute; width: min(16vw, 235px); right: 0; bottom: -115px; aspect-ratio: 480/390; transform-origin: 100% 31%; mask-image: linear-gradient(black 88%, transparent); }
 /* Keep the watercolor branch and woven rim beneath the articulated birds. */
 .bulbul::before {
